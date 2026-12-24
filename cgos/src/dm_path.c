@@ -153,7 +153,7 @@ static void gantt(proj_t const *p)
     cs_pic_end();
 }
 
-static cs_field_t const f_cpa[] = { { "Activities:", CF_SHEET, NULL, "", &s_acts }, { "Change activity:", CF_WORD, NULL, "" }, { "Its new duration=", CF_NUM, NULL, "" }, { "Shorten one by=", CF_NUM, NULL, "" } };
+static cs_field_t const f_cpa[] = { { "Activities:", CF_SHEET, NULL, "", &s_acts }, { "Change activity:", CF_NODES, NULL, "" }, { "Its new duration=", CF_NUM, NULL, "" }, { "Shorten one by=", CF_NUM, NULL, "" } };
 static bool s_cpa(int i) { return i != 2 || cs_txt(1)[0]; }
 static bool run_cpa(void)
 {
@@ -278,12 +278,26 @@ static int histogram(proj_t const *p, num_t const *st, num_t end, int limit, boo
     cs_pic(H + 28);
     if(!split) for(int i = 0; i < p->n; i++) { if(p->a[i].w && p->a[i].d) box(tx(p, st[i], end), H - (h[i] + p->a[i].w) * u + 4, tx(p, st[i] + p->a[i].d, end), H - h[i] * u + 4, PC_FILL, p->a[i].name); }
     else {
-        for(int i = 0; i < p->n; i++) {         /* from each start and finish to the next one */
-            for(int e = 0; e < 2; e++) {
-                num_t a = st[i] + (e ? p->a[i].d : 0), b = end;
-                int s = 0;
-                for(int j = 0; j < p->n; j++) { if(st[j] > a && st[j] < b) b = st[j]; if(st[j] + p->a[j].d > a && st[j] + p->a[j].d < b) b = st[j] + p->a[j].d; if(st[j] <= a && a < st[j] + p->a[j].d) s += p->a[j].w; }
-                if(a < end && s) { cs_prect(tx(p, a, end), H - s * u + 4, tx(p, b, end), H + 4, PC_BLACK); cs_prect(tx(p, a, end) + 1, H - s * u + 5, tx(p, b, end) - 1, H + 3, PC_FILL); }
+        /* pieces, from each start or finish to the next: the activities on top of each other, a letter in the widest piece */
+        num_t widest[AN] = { 0 };
+        int put[AN];
+        for(int i = 0; i < p->n; i++) { h[i] = -1; put[i] = -1; }
+        for(int pass = 0; pass < 2; pass++) for(num_t a = 0, b; a < end; a = b) {
+            b = end;
+            for(int j = 0; j < p->n; j++) { if(st[j] > a && st[j] < b) b = st[j]; if(st[j] + p->a[j].d > a && st[j] + p->a[j].d < b) b = st[j] + p->a[j].d; }
+            for(int k = 0, s = 0; k < p->n; k++) {
+                int i = order[k];
+                act_t const *c = &p->a[i];
+                if(!c->w || st[i] > a || st[i] + c->d <= a) continue;
+                int x0 = tx(p, a, end), x1 = tx(p, b, end), y0 = H - (s + c->w) * u + 4, y1 = H - s * u + 4;
+                if(!pass) {
+                    cs_prect(x0, y0, x1, y1, PC_BLACK);
+                    cs_prect(x0 + (st[i] == a || h[i] != s), y0 + 1, x1 - (st[i] + c->d == b), y1 - 1, PC_FILL);       /* (no line across one that goes on) */
+                    if(b - a > widest[i]) widest[i] = b - a;
+                    h[i] = s;
+                }
+                else if(put[i] < 0 && b - a == widest[i]) { int z = 10 * (int)strlen(c->name); if(z < x1 - x0 && u * c->w >= 13) cs_ptext((x0 + x1 - z) / 2 + 1, (y0 + y1) / 2 - 8, PC_BLACK, "%s", c->name); put[i] = 1; }
+                s += c->w;
             }
         }
     }

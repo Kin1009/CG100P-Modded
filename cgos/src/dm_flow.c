@@ -25,7 +25,7 @@ static bool read_pipes(flow_t *w)
         if(!a[0] && !b[0] && !l[0] && !u[0]) continue;
         if(!a[0] || !b[0]) return row_err(r, "From and To: a letter each");
         int x = fnode(w, a, true), y = fnode(w, b, true);
-        if(x < 0 || y < 0) return cs_err("At most 14 nodes", NULL);
+        if(x < 0 || y < 0) return cs_err("At most 20 nodes", NULL);
         if(x == y) return row_err(r, "a pipe to itself");
         pipe_t p = { (int8_t)x, (int8_t)y, 0, 0, 0, 0 };
         if(l[0] && (!dm_num(l, &p.lo) || p.lo < 0)) return row_err(r, "Lower capacity: a number");
@@ -187,7 +187,35 @@ static bool feasible(flow_t *w)
     return ok;
 }
 
-static cs_field_t const f_flow[] = { { "Pipes:", CF_SHEET, NULL, "", &s_pipes }, { "Find", CF_CHOICE, "Maximum flow|Minimum flow", "0" }, { "Source:", CF_WORD, NULL, "" }, { "Sink:", CF_WORD, NULL, "" }, { "Node limits:", CF_WORD, NULL, "" } };
+static cs_field_t const f_flow[] = { { "Pipes:", CF_SHEET, NULL, "", &s_pipes }, { "Find", CF_CHOICE, "Maximum flow|Minimum flow", "0" }, { "Source:", CF_NODES, NULL, "" }, { "Sink:", CF_NODES, NULL, "" }, { "Node limits:", CF_WORD, NULL, "" }, { "Pipe shut:", CF_NODES, NULL, "" } };
+/* the most (or least) without the pipe typed, against v; its flow at the most: all of it or a part finds another way */
+static bool pipe_shut(flow_t *w, char const *s, num_t v, bool least)
+{
+    int z = -1, way[FA], n;
+    for(int j = 0; j < w->m; j++) { char t[20]; snprintf(t, sizeof t, "%s%s", w->name[(int)w->p[j].a], w->name[(int)w->p[j].b]); if(!w->p[j].kind && !strcmp(t, s)) z = j; }
+    if(z < 0) return cs_err("Pipe shut: no such arc", "From and To, e.g. AB");
+    num_t had = w->p[z].f, room;
+    pipe_t *was = cs_mem(w->m * (int)sizeof *was);
+    if(!was) return false;
+    memcpy(was, w->p, w->m * sizeof *was);
+    w->p[z].lo = w->p[z].up = 0;
+    for(int j = 0; j < w->m; j++) { if(w->p[j].kind) w->p[j].lo = 0; w->p[j].f = 0; }
+    if(w->lower && !feasible(w)) cs_answer("Without %s: no flow is possible (lower capacities)", s);
+    else {
+        uint8_t from[FN] = { 0 }, to[FN] = { 0 }, seen[FN];
+        from[least ? w->t : w->s] = 1;
+        to[least ? w->s : w->t] = 1;
+        while((n = find_way(w, from, to, way, &room, seen))) push(w, way, n, room);
+        num_t x = value(w), less = v - x;
+        if(least) cs_answer("Without %s: %s", s, dm_str(x));
+        else if(!less) cs_answer("Without %s: still %s", s, dm_str(x));
+        else cs_answer("Without %s: %s, %s less", s, dm_str(x), dm_str(less));
+        if(!least && less) cs_say(less == had ? "(%s carried %s: none of it can go another way, the other arcs of the minimum cut are full)" : "(%s carried %s: a part of it can go another way)", s, dm_str(had));
+        else if(!least) cs_say("(%s carried %s: all of it can go another way)", s, dm_str(had));
+    }
+    memcpy(w->p, was, w->m * sizeof *was);
+    return true;
+}
 static void say_cut(flow_t const *w, uint8_t const *in, bool least)
 {
     char t[260] = "";
@@ -232,6 +260,7 @@ static bool run_flow(void)
     while((n = find_way(w, from, to, way, &room, seen))) { push(w, way, n, room); paths++; }        /* (the answer comes first; the same paths are written below) */
     num_t v = value(w);
     cs_answer("%s flow = %s", least ? "Minimum" : "Maximum", dm_str(v));
+    if(cs_txt(5)[0] && !pipe_shut(w, cs_txt(5), v, least)) return false;
     cs_working();
     if(many) {
         cs_note("Supersource and supersink");
@@ -296,7 +325,7 @@ static bool run_flow(void)
     return true;
 }
 
-static cs_field_t const f_cut[] = { { "Pipes:", CF_SHEET, NULL, "", &s_pipes }, { "Source's side:", CF_WORD, NULL, "" } };
+static cs_field_t const f_cut[] = { { "Pipes:", CF_SHEET, NULL, "", &s_pipes }, { "Source's side:", CF_NODES, NULL, "" } };
 static bool run_cut(void)
 {
     flow_t *w = cs_mem((int)sizeof *w);
@@ -333,7 +362,7 @@ static bool run_cut(void)
 }
 #define EX_PIPES "S:A::20/S:B::15/A:C::10/A:D::12/B:A::5/B:D::9/C:T::14/D:C::6/D:T::16"
 static cs_tool_t const tools[] = {
-    { "Maximum Flow", "Maximum Flow", "maximum flow augmentation augmenting path supersource supersink source sink pipes capacity minimum cut saturated lower upper capacities feasible flow minimum flow restricted node network flows", 5, f_flow, run_flow, NULL, NULL, EX_PIPES ";0;;;" },
+    { "Maximum Flow", "Maximum Flow", "maximum flow augmentation augmenting path supersource supersink source sink pipes capacity minimum cut saturated lower upper capacities feasible flow minimum flow restricted node network flows initial pipe turned off shut", 6, f_flow, run_flow, NULL, NULL, EX_PIPES ";0;;;" },
     { "Value of a Cut", "Value of a Cut", "cut value of the cut capacity network flow pipes", 2, f_cut, run_cut, NULL, NULL, EX_PIPES ";S,A" },
 };
 cs_topic_t const dm_flows = { "Network Flows", (int)(sizeof tools / sizeof *tools), tools };

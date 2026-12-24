@@ -179,7 +179,7 @@ static bool two_lines(game_t const *g, int i, int k, unsigned cols, char const *
     return true;
     #undef M
 }
-static cs_field_t const f_game[] = { { "Pay-offs:", CF_SHEET, NULL, "", &s_pay }, { "Opponent plays:", CF_WORD, NULL, "" } };
+static cs_field_t const f_game[] = { { "Pay-offs:", CF_SHEET, NULL, "", &s_pay }, { "Opponent plays:", CF_NODES, NULL, "" } };
 static bool run_game(void)
 {
     game_t *g = cs_mem((int)sizeof *g), *h = cs_mem((int)sizeof *h);

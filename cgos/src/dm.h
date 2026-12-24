@@ -23,7 +23,7 @@ bool dm_num(char const *s, num_t *v);   /* "2.5", "7/2"; false: not a number */
 char *dm_str(num_t v);                  /* its text, in one of eight buffers used in turn */
 
 /* A network */
-#define DN 14                           /* nodes */
+#define DN 20                           /* nodes (a road network on a paper has 17) */
 #define DARCS 60
 typedef struct { int a, b; num_t w; } arc_t;
 typedef struct {

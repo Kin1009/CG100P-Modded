@@ -51,7 +51,7 @@ bool dm_net(net_t *g, int how)
             if(!a[0] && !b[0] && !w[0]) continue;
             if(!a[0] || !b[0]) return bad_row(r, "From and To: a letter each");
             int x = dm_node(g, a, true), y = dm_node(g, b, true);
-            if(x < 0 || y < 0) return cs_err("At most 14 nodes", "names of 1 to 5 letters");
+            if(x < 0 || y < 0) return cs_err("At most 20 nodes", "names of 1 to 5 letters");
             if(x == y) return bad_row(r, "an arc to itself");
             num_t v;
             if(!dm_num(w, &v) || v < 0) return bad_row(r, "Length: a number, not negative");
@@ -198,8 +198,8 @@ void dm_draw(net_t const *g, uint8_t const *mark, bool weights)
 #define NET_ROWS { "Network as:", CF_CHOICE, "List of arcs|Distance table", "0", NULL, 1 }, { "Arcs:", CF_SHEET, NULL, "", &dm_arcs }, { "Table:", CF_SHEET, NULL, "", &dm_dist }
 static bool net_row(int i) { return i == 1 ? !cs_opt(0) : i == 2 ? cs_opt(0) : true; }
 
-static cs_field_t const f_mst[] = { NET_ROWS, { "Method", CF_CHOICE, "Kruskal: shortest first|Prim: from a node", "0" }, { "Start=", CF_WORD, NULL, "A" },
-    { "Find", CF_CHOICE, "Minimum|Maximum", "0" }, { "Must use:", CF_WORD, NULL, "" }, { "Not allowed:", CF_WORD, NULL, "" } };
+static cs_field_t const f_mst[] = { NET_ROWS, { "Method", CF_CHOICE, "Kruskal: shortest first|Prim: from a node", "0" }, { "Start=", CF_NODES, NULL, "A" },
+    { "Find", CF_CHOICE, "Minimum|Maximum", "0" }, { "Must use:", CF_NODES, NULL, "" }, { "Not allowed:", CF_NODES, NULL, "" } };
 static bool s_mst(int i) { return i == 4 ? cs_opt(3) == 1 : net_row(i); }
 static bool run_mst(void)
 {
@@ -266,6 +266,7 @@ static bool run_mst(void)
     cs_note(cs_opt(3) ? "Prim: each time the %s arc from a joined node to a new one" : "Kruskal: arcs from the %s on, leaving out one that makes a cycle", cs_opt(3) ? (sign < 0 ? "longest" : "shortest") : (sign < 0 ? "longest" : "shortest"));
     cs_tab_end();
     cs_say("%d nodes, so %d arcs join them all", n, n - 1);
+    cs_say("(A limitation: there is one way only between two nodes, so if one arc fails some are cut off)");
     cs_say("%s = %s", add, dm_str(sum));
     /* an arc outside it as long as one on its cycle: another tree is as good */
     for(int i = 0; i < m; i++) if(!tree[i] && !(mark[i] & 2)) {
@@ -315,7 +316,7 @@ static void pair_up(pairs_t *p, int done, num_t sum)
         p->mate[i] = p->mate[j] = -1;
     }
 }
-static cs_field_t const f_cpp[] = { NET_ROWS, { "Ends:", CF_CHOICE, "At the same place|Anywhere, two places|At two given places", "0" }, { "Start=", CF_WORD, NULL, "A" }, { "Finish=", CF_WORD, NULL, "" } };
+static cs_field_t const f_cpp[] = { NET_ROWS, { "Ends:", CF_CHOICE, "At the same place|Anywhere, two places|At two given places", "0" }, { "Start=", CF_NODES, NULL, "A" }, { "Finish=", CF_NODES, NULL, "" } };
 static bool s_cpp(int i) { return i >= 4 ? cs_opt(3) == 2 || (i == 4 && cs_opt(3) == 0) : net_row(i); }
 static bool run_cpp(void)
 {
@@ -442,9 +443,28 @@ static num_t lower(net_t *g, num_t d[DN][DN], int x, bool say)
     }
     return s + two;
 }
-static cs_field_t const f_tsp[] = { NET_ROWS, { "Start=", CF_WORD, NULL, "A" }, { "Delete=", CF_WORD, NULL, "A" } };
+static cs_field_t const f_tsp[] = { NET_ROWS, { "Start=", CF_NODES, NULL, "A" }, { "Delete=", CF_NODES, NULL, "A" }, { "Lower bounds:", CF_WORD, NULL, "" }, { "Upper bounds:", CF_WORD, NULL, "" } };
+/* bounds that the question gives: which are the best */
+static bool given_bounds(void)
+{
+    char it[12][20], t[2][20] = { "", "" };
+    for(int e = 0; e < 2; e++) {
+        int n = cs_list(cs_txt(5 + e), it, 12);
+        num_t b = 0, v;
+        if(n < 1) return cs_err(e ? "Upper bounds: 48,51" : "Lower bounds: 15,19", "or leave both empty");
+        for(int i = 0; i < n; i++) { if(!dm_num(it[i], &v)) return cs_err("Bounds: numbers", it[i]); if(!i || (e ? v < b : v > b)) b = v; }
+        snprintf(t[e], sizeof t[e], "%s", dm_str(b));
+    }
+    cs_answer("Best lower bound: %s", t[0]);
+    cs_answer("Best upper bound: %s", t[1]);
+    cs_working();
+    cs_say("The largest lower bound and the smallest upper bound: the closest to the answer from each side");
+    cs_say("%s " CS_LE " T " CS_LE " %s", t[0], t[1]);
+    return true;
+}
 static bool run_tsp(void)
 {
+    if(cs_txt(5)[0] || cs_txt(6)[0]) return given_bounds();
     net_t *g = cs_mem((int)sizeof *g);
     num_t (*d)[DN] = cs_mem((int)sizeof(num_t[DN][DN]));
     int8_t (*via)[DN] = cs_mem(DN * DN);
@@ -529,7 +549,7 @@ static bool run_tsp(void)
 
 //--- Shortest path ------------------------------------------------------------------------------------
 
-static cs_field_t const f_sp[] = { NET_ROWS, { "Do", CF_CHOICE, "Dijkstra: A to B|Floyd: every pair", "0" }, { "Start=", CF_WORD, NULL, "A" }, { "End=", CF_WORD, NULL, "" }, { "Arcs go", CF_CHOICE, "Both ways|From, To only", "0" } };
+static cs_field_t const f_sp[] = { NET_ROWS, { "Do", CF_CHOICE, "Dijkstra: A to B|Floyd: every pair", "0" }, { "Start=", CF_NODES, NULL, "A" }, { "End=", CF_NODES, NULL, "" }, { "Arcs go", CF_CHOICE, "Both ways|From, To only", "0" } };
 static bool s_sp(int i) { return i == 4 || i == 5 ? !cs_opt(3) : i == 6 ? !cs_opt(0) : net_row(i); }
 static void two_tables(net_t const *g, num_t d[DN][DN], int8_t via[DN][DN])
 {
@@ -632,9 +652,9 @@ static bool run_sp(void)
 
 #define EX_NET "0;A:B:7/A:D:5/B:C:8/B:D:9/B:E:7/C:E:5/D:E:15/D:F:6/E:F:8;"
 static cs_tool_t const tools[] = {
-    { "Minimum Spanning Tree", "Spanning Tree", "kruskal prim minimum connector mst spanning tree cable pipe connect all the places least total length maximum network", 8, f_mst, run_mst, s_mst, NULL, EX_NET ";0;A;0;;" },
-    { "Route Inspection", "Route Inspection", "chinese postman route inspection every arc street road at least once odd nodes degree shortest walk along", 6, f_cpp, run_cpp, s_cpp, NULL, "0;A:B:7/A:C:9/A:D:6/B:C:5/B:E:8/C:D:4/C:E:10/D:F:11/E:F:6;;0;A;" },
-    { "Travelling Salesperson", "Travelling Salesperson", "travelling salesman salesperson tsp upper bound lower bound nearest neighbour algorithm deleting vertex hamiltonian cycle tour deliver visit every place return", 5, f_tsp, run_tsp, net_row, NULL, "1;;:12:9:15:20/::7:10:14/:::11:16/::::8;A;A" },
-    { "Shortest Path", "Shortest Path", "dijkstra shortest path route quickest floyd warshall complete table of least distances", 7, f_sp, run_sp, s_sp, NULL, EX_NET ";0;A;F;0" },
+    { "Minimum Spanning Tree", "Spanning Tree", "kruskal prim minimum connector mst spanning tree cable pipe connect connected connections install all the places least total length time cost maximum network", 8, f_mst, run_mst, s_mst, NULL, EX_NET ";0;A;0;;" },
+    { "Route Inspection", "Route Inspection", "chinese postman route inspection every each arc street road roads streets at least once travel drive odd nodes degree shortest walk along", 6, f_cpp, run_cpp, s_cpp, NULL, "0;A:B:7/A:C:9/A:D:6/B:C:5/B:E:8/C:D:4/C:E:10/D:F:11/E:F:6;;0;A;" },
+    { "Travelling Salesperson", "Travelling Salesperson", "travelling salesman salesperson tsp upper bound lower bound nearest neighbour algorithm deleting vertex hamiltonian cycle tour deliver visit every place return best bounds", 7, f_tsp, run_tsp, net_row, NULL, "1;;:12:9:15:20/::7:10:14/:::11:16/::::8;A;A" },
+    { "Least Distance: Dijkstra", "Dijkstra, Floyd", "dijkstra shortest path route quickest floyd warshall complete table of least distances", 7, f_sp, run_sp, s_sp, NULL, EX_NET ";0;A;F;0" },
 };
 cs_topic_t const dm_nets = { "Networks", (int)(sizeof tools / sizeof *tools), tools };

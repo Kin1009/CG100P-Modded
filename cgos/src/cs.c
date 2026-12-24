@@ -807,10 +807,15 @@ static bool run_form(void)
 {
     line = top = 0;
     fresh = true;
-    bool result = !T->nf && execute(), home = false;
+    bool result = !T->nf && execute(), home = false, locked = false;
     if(!T->nf && !result) return false;
     key_wait_release();
     while(1) {
+#if CG_CS
+        if(!result) list_rows();
+        bool nodes = !result && line < nrows && rows[line] >= 0 && kind_of(rows[line]) == CF_NODES;
+        if(nodes != locked) { cs_lock(nodes); locked = nodes; }
+#endif
         if(result) draw_result(); else draw_form();
         dupdate();
         int k = key_wait();
@@ -895,6 +900,9 @@ static bool run_form(void)
         char c = typed_char(k, mod, kind);
         if(c) add_text(i, (char[2]){ c, 0 });
     }
+#if CG_CS
+    if(locked) cs_lock(false);
+#endif
     lines_free();
     return home;
 }
@@ -1017,13 +1025,14 @@ bool cs_term(char const *q)
         "network flow", "maximum flow", "max flow", "minimum cut", "augmenting", "flow augment", "supersource", "supersink", "critical path", "critical activit", "activity network", "gantt", "cascade diagram", "resource histogram", "resource level",
         "simplex", "slack variable", "linear programming", "graphical method", "objective line", "play safe", "zero sum", "pay off", "payoff", "mixed strategy", "dominated strateg", "game theory",
         "planar", "kuratowski", "eulerian", "semi eulerian", "hamiltonian", "isomorphic graph", "bipartite", "bin packing", "first fit", "quick sort", "shuttle sort", "hungarian", "transportation", "stepping stone", "dynamic program", "decision tree",
-        "tableau", "read tableau", "expected pay", "expected monetary", "euler formula", "eulers formula", "handshaking", "degree sequence", "complete graph", "minimum flow", "warshall", "floyd",
+        "tableau", "each road", "every road", "each street", "every street", "graph simple", "simple graph", "simple connected", "stable solution", "upper capacity", "lower capacity", "lower and upper cap", "lower upper cap", "optimal strategy", "expected pay", "expected monetary", "euler formula", "eulers formula", "handshaking", "degree sequence", "complete graph", "minimum flow", "warshall", "floyd",
 #endif
     };
     int n = (int)strlen(q);
     while(n && q[n - 1] == ' ') n--;
     for(int i = 0; i < (int)(sizeof terms / sizeof *terms); i++) {
         int w = (int)strcspn(terms[i], " "), l = (int)strlen(terms[i]);
+        for(char const *p = q; n > l && (p = strstr(p, terms[i])); p++) if((p == q || p[-1] == ' ') && (!p[l] || p[l] == ' ' || p[l] == 's')) return true;       /* (anywhere in it: INITIAL SIMPLEX TABLEAU) */
         if(l == w ? n >= 5 && n <= l && !strncmp(q, terms[i], n) : n >= w + 2 && !strncmp(q, terms[i], n < l ? n : l)) return true;   /* (one more letter may follow: gates, circuits) */
     }
     return false;

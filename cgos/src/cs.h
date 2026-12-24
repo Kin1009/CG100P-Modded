@@ -27,6 +27,7 @@ enum {
     CF_WORD,                    /* anything: lists, names, expressions */
     CF_BOOL,                    /* a Boolean expression: A-F on their keys, + - x / for OR NOT AND XOR */
     CF_PROG,                    /* the last field: lines, one more as each is filled */
+    CF_NODES,                   /* names of nodes: the letters come without ALPHA */
     CF_SHEET,                   /* a table with an editor of its own (dm_sheet.c), the same one in every tool that has it */
 };
 /* V200DISC: a table typed once and used by several tools: arcs, distances, activities, a pay-off matrix */
@@ -102,6 +103,7 @@ char const *cs_rname(cs_sheet_t const *s, int r);
 char const *cs_cname(cs_sheet_t const *s, int c);
 void cs_sheet_fill(cs_sheet_t const *s, char const *v, int n);      /* "A:B:5/A:C:7"; a grid may begin with its names: "=A:B:C/" or "=A:B|X:Y/"; n < 0: emptied */
 void cs_sheet_text(cs_sheet_t const *s, char *out, int size);
+void cs_lock(bool on);                                      /* letters without ALPHA, or not */
 bool cs_sheet_edit(cs_sheet_t const *s);                    /* true: HOME */
 char cs_typed_char(int k, int mod, int kind);
 void *cs_mem(int size);         /* zeroed, freed when the run is over; NULL: no memory (cs_err was called) */

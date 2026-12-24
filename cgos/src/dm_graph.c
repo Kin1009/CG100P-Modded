@@ -1,10 +1,11 @@
 /* CG100+: Discrete, graphs (dm.h; 7367 section DA): what a graph is (Eulerian, Hamiltonian, planar, bipartite...), isomorphism, Euler's formula. */
 #include "dm.h"
 
+static cs_sheet_t const s_edges = { "Arcs", SH_ARCS, SK_ROWS, 40, 2, "LFrom|LTo", "arc", "arcs", NULL };       /* the networks' arcs, the lengths not shown */
 static cs_sheet_t const s_arcs2 = { "Arcs of graph 2", SH_ARCS2, SK_ROWS, 40, 2, "LFrom|LTo", "arc", "arcs", NULL };
 static cs_sheet_t const s_adj = { "Adjacency matrix", SH_ADJ, SK_SYM, 12, 12, "A", "node", "nodes", NULL };
 
-typedef struct { int n, e, loops; bool simple; net_t g; uint8_t a[DN][DN]; uint16_t adj[DN]; int deg[DN]; } gr_t;     /* a: how many arcs between two; adj: the neighbours as bits */
+typedef struct { int n, e, loops; bool simple; net_t g; uint8_t a[DN][DN]; uint32_t adj[DN]; int deg[DN]; } gr_t;     /* a: how many arcs between two; adj: the neighbours as bits */
 static int bits(unsigned v) { return __builtin_popcount(v); }
 
 static bool read_graph(gr_t *q, cs_sheet_t const *s)
@@ -31,7 +32,7 @@ static bool read_graph(gr_t *q, cs_sheet_t const *s)
             snprintf(t, sizeof t, "Row %d:", r + 1);
             if(!a[0]) return cs_err(t, "From: a letter");
             int x = dm_node(g, a, true), y = b[0] ? dm_node(g, b, true) : -2;     /* (From alone: a node without arcs) */
-            if(x < 0 || y == -1) return cs_err("At most 14 nodes", "names of 1 to 5 letters");
+            if(x < 0 || y == -1) return cs_err("At most 20 nodes", "names of 1 to 5 letters");
             if(!pass) { if(r == nr - 1) dm_sort_nodes(g); continue; }
             if(y < 0) continue;
             q->a[x][y]++;
@@ -51,7 +52,7 @@ static bool read_graph(gr_t *q, cs_sheet_t const *s)
     }
     return true;
 }
-static unsigned reach(uint16_t const *adj, unsigned from, unsigned in)
+static unsigned reach(uint32_t const *adj, unsigned from, unsigned in)
 {
     unsigned seen = from & in, old = 0;
     while(seen != old) { old = seen; for(int i = 0; i < DN; i++) if(old >> i & 1) seen |= adj[i] & in; }
@@ -71,9 +72,9 @@ static char *names(gr_t const *q, unsigned set)
 //--- Planar? (Demoucron, Malgrange and Pertuiset: one block at a time, path by path into a face) ------
 
 typedef struct { int n; int8_t v[40]; } face_t;
-static bool block_planar(uint16_t const *full, unsigned in, face_t *f)          /* in: a block of 3 nodes or more */
+static bool block_planar(uint32_t const *full, unsigned in, face_t *f)          /* in: a block of 3 nodes or more */
 {
-    uint16_t left[DN], adj[DN];
+    uint32_t left[DN], adj[DN];
     int nf = 0;
     memset(left, 0, sizeof left);
     for(int i = 0; i < DN; i++) adj[i] = in >> i & 1 ? full[i] & in : 0;
@@ -124,9 +125,9 @@ static bool block_planar(uint16_t const *full, unsigned in, face_t *f)          
     }
 }
 /* every block: two arcs at a node are in the same one when their ends still meet without it */
-static bool planar(uint16_t const *adj, int n, face_t *f)
+static bool planar(uint32_t const *adj, int n, face_t *f)
 {
-    uint16_t did[DN] = { 0 };
+    uint32_t did[DN] = { 0 };
     for(int u = 0; u < n; u++) for(int v = 0; v < n; v++) if(adj[u] >> v & 1 && !(did[u] >> v & 1)) {
         /* the block of the arc u-v: grown by nodes on a cycle with it */
         unsigned block = 1u << u | 1u << v;
@@ -150,7 +151,7 @@ static bool planar(uint16_t const *adj, int n, face_t *f)
 /* Kuratowski: arcs taken out as long as it stays non-planar: what is left is a subdivision of K5 or K3,3 */
 static void say_kuratowski(gr_t const *q, face_t *f)
 {
-    uint16_t a[DN];
+    uint32_t a[DN];
     memcpy(a, q->adj, sizeof a);
     for(int u = 0; u < q->n; u++) for(int v = u + 1; v < q->n; v++) if(a[u] >> v & 1) {
         a[u] &= ~(1 << v); a[v] &= ~(1 << u);
@@ -183,10 +184,23 @@ static void say_kuratowski(gr_t const *q, face_t *f)
 //--- What a graph is ----------------------------------------------------------------------------------
 
 /* a cycle through every node: which last nodes are possible for each set that begins with node 0 */
-static bool hamilton(gr_t const *q, int8_t *way)
+static long ham_steps;
+static int ham_from(uint32_t const *adj, int n, int k, unsigned seen, int8_t *way)      /* 1 yes, 0 no, -1 not settled */
+{
+    int u = way[k - 1];
+    unsigned all = (1u << n) - 1, rest = all & ~seen;
+    if(!rest) return adj[u] & 1;
+    if(++ham_steps > 150000) return -1;
+    for(int i = 0; i < n; i++) if(rest >> i & 1 && bits(adj[i] & (rest | 1u << u | 1)) < 2) return 0;     /* a node with one way only: no cycle through it */
+    if((reach(adj, rest & -rest, rest) & rest) != rest) return 0;
+    for(int v = 1; v < n; v++) if(rest & adj[u] & 1u << v) { way[k] = (int8_t)v; int r = ham_from(adj, n, k + 1, seen | 1u << v, way); if(r) return r; }
+    return 0;
+}
+static int hamilton(gr_t const *q, int8_t *way)
 {
     int n = q->n;
     if(n < 3) return false;
+    if(n > 14) { way[0] = 0; ham_steps = 0; return ham_from(q->adj, n, 1, 1, way); }
     uint16_t *end = cs_mem((1 << (n - 1)) * (int)sizeof *end);
     if(!end) return false;
     for(int i = 1; i < n; i++) if(q->adj[0] >> i & 1) end[1 << (i - 1)] = (uint16_t)(1 << i);
@@ -217,22 +231,22 @@ static void euler(gr_t const *q, int st, char *out, int size)
         stack[n++] = v;
     }
 }
-static cs_field_t const f_props[] = { { "Graph as:", CF_CHOICE, "Arcs (A to B)|Adjacency matrix", "0" }, { "Arcs:", CF_SHEET, NULL, "", &dm_arcs }, { "Matrix:", CF_SHEET, NULL, "", &s_adj } };
+static cs_field_t const f_props[] = { { "Graph as:", CF_CHOICE, "Arcs (A to B)|Adjacency matrix", "0" }, { "Arcs:", CF_SHEET, NULL, "", &s_edges }, { "Matrix:", CF_SHEET, NULL, "", &s_adj } };
 static bool s_props(int i) { return i == 1 ? !cs_opt(0) : i == 2 ? cs_opt(0) : true; }
 static bool run_props(void)
 {
     gr_t *q = cs_mem((int)sizeof *q);
     face_t *f = cs_mem(64 * (int)sizeof *f);
-    if(!q || !f || !read_graph(q, cs_opt(0) ? &s_adj : &dm_arcs)) return false;
+    if(!q || !f || !read_graph(q, cs_opt(0) ? &s_adj : &s_edges)) return false;
     int n = q->n, odd = 0, half = n * (n - 1) / 2, on = 0, first = 0;
     unsigned oddset = 0, all = (1u << n) - 1;
     bool con = reach(q->adj, 1, all) == all, pl = planar(q->adj, n, f);
     for(int i = 0; i < n; i++) if(q->deg[i] & 1) { odd++; oddset |= 1u << i; }
     for(int i = n - 1; i >= 0; i--) if(oddset >> i & 1) first = i;
     int8_t way[DN];
-    bool ham = con && hamilton(q, way);
+    int ham = con ? hamilton(q, way) : 0;
     int faces = 2 - n + q->e;
-    cs_answer("%s, %s", !con ? "Not connected" : !odd ? "Eulerian" : odd == 2 ? "Semi-Eulerian" : "Not Eulerian (nor semi-)", ham ? "Hamiltonian" : "not Hamiltonian");
+    cs_answer("%s, %s", !con ? "Not connected" : !odd ? "Eulerian" : odd == 2 ? "Semi-Eulerian" : "Not Eulerian (nor semi-)", ham > 0 ? "Hamiltonian" : ham ? "Hamiltonian: not settled" : "not Hamiltonian");
     if(pl && con) cs_answer("Planar, %d face%s", faces, faces == 1 ? "" : "s"); else cs_answer(pl ? "Planar" : "Not planar");
     cs_answer("%d vertices, %d edges, %s", n, q->e, !q->simple ? "not simple" : con && q->e == n - 1 ? "a tree" : "simple");
     cs_working();
@@ -244,6 +258,7 @@ static bool run_props(void)
     for(int i = 0; i < n; i++) { cs_cell("%d", q->deg[i]); on += q->deg[i]; }
     cs_tab_end();
     cs_say("They add up to %d = 2 x %d edges", on, q->e);
+    cs_say("A graph with the same degrees may be isomorphic to this one, but need not be");
     cs_note("Eulerian: a closed trail along every edge once");
     if(!con) cs_say("Not connected: %s can't be reached from %s", names(q, all & ~reach(q->adj, 1, all)), q->g.name[0]);
     else {
@@ -255,13 +270,13 @@ static bool run_props(void)
         if(odd <= 2) { euler(q, odd ? first : 0, t, 400); cs_say("A trail: %s", t); }
     }
     cs_note("Hamiltonian: a cycle through every vertex once");
-    if(ham) {
+    if(ham > 0) {
         char t[120] = "";
         int k = 0;
         for(int i = 0; i <= n; i++) CS_APP(t, k, "%s%s", k ? dm_sep(&q->g) : "", q->g.name[way[i % n]]);
         cs_say("A Hamiltonian cycle: %s", t);
     }
-    else cs_say("There is none (all ways tried)");
+    else cs_say(ham ? "Too many ways to try them all" : "There is none (all ways tried)");
     if(q->simple && n >= 3) {
         int bad = 0, pairs = 0;
         for(int i = 0; i < n; i++) for(int j = i + 1; j < n; j++) if(!(q->adj[i] >> j & 1)) { pairs++; if(q->deg[i] + q->deg[j] < n) bad++; }
@@ -271,7 +286,7 @@ static bool run_props(void)
             for(int i = 0; i < n; i++) for(int j = i + 1; j < n; j++) if(!(q->adj[i] >> j & 1)) cs_say("%s and %s: %d + %d = %d", q->g.name[i], q->g.name[j], q->deg[i], q->deg[j], q->deg[i] + q->deg[j]);
             cs_say("So it is Hamiltonian");
         }
-        else if(ham) cs_say("(Ore's theorem doesn't show it: two that are not adjacent have degrees adding to less than %d)", n);
+        else if(ham > 0) cs_say("(Ore's theorem doesn't show it: two that are not adjacent have degrees adding to less than %d)", n);
     }
     cs_note("Planar: can be drawn without edges crossing");
     if(pl) {
@@ -324,7 +339,7 @@ static bool run_props(void)
 
 //--- Isomorphic? --------------------------------------------------------------------------------------
 
-static cs_field_t const f_iso[] = { { "Graph 1:", CF_SHEET, NULL, "", &dm_arcs }, { "Graph 2:", CF_SHEET, NULL, "", &s_arcs2 } };
+static cs_field_t const f_iso[] = { { "Graph 1:", CF_SHEET, NULL, "", &s_edges }, { "Graph 2:", CF_SHEET, NULL, "", &s_arcs2 } };
 static bool match(gr_t const *p, gr_t const *q, int8_t *to, int at, unsigned used)
 {
     if(at == p->n) return true;
@@ -355,7 +370,7 @@ static int short_cycles(gr_t const *q, int len)
 static bool run_iso(void)
 {
     gr_t *p = cs_mem((int)sizeof *p), *q = cs_mem((int)sizeof *q);
-    if(!p || !q || !read_graph(p, &dm_arcs)) return false;
+    if(!p || !q || !read_graph(p, &s_edges)) return false;
     if(!read_graph(q, &s_arcs2)) return false;
     char a[90], b[90];
     int8_t to[DN];
@@ -517,7 +532,7 @@ static bool run_deg(void)
         char it[DN][20];
         int n = cs_list(cs_txt(1), it, DN), odd = 0;
         long d[DN], sum = 0;
-        if(n < 1) return cs_err("Degrees: 2,3,3,4", n < 0 ? "at most 14" : "a comma between them");
+        if(n < 1) return cs_err("Degrees: 2,3,3,4", n < 0 ? "at most 20" : "a comma between them");
         for(int i = 0; i < n; i++) { if(!cs_int(it[i], &d[i]) || d[i] < 0 || d[i] > 60) return cs_err("Degrees: whole numbers", it[i]); sum += d[i]; odd += d[i] & 1; }
         if(sum & 1) { cs_answer("No graph has these degrees"); cs_working(); cs_say("They add up to %ld, an odd number. The sum of the degrees is 2 x edges, so it is even", sum); return true; }
         cs_answer("%ld edges", sum / 2);
@@ -603,7 +618,7 @@ static bool run_deg(void)
 }
 
 static cs_tool_t const tools[] = {
-    { "Properties of a Graph", "Properties of a Graph", "eulerian semi-eulerian hamiltonian planar kuratowski ore theorem bipartite complement adjacency matrix degree vertex vertices edges faces simple connected tree k5 k3,3 subdivision", 3, f_props, run_props, s_props, NULL, "0;A:B/A:C/A:E/B:C/B:E/C:D/C:E/D:E;" },
+    { "Properties of a Graph", "Properties of a Graph", "eulerian semi-eulerian hamiltonian planar graph simple-connected kuratowski ore theorem bipartite complement adjacency matrix degree vertex vertices edges faces simple connected tree k5 k3,3 subdivision", 3, f_props, run_props, s_props, NULL, "0;A:B/A:C/A:E/B:C/B:E/C:D/C:E/D:E;" },
     { "Isomorphic Graphs", "Isomorphic Graphs", "isomorphism isomorphic graphs same graph correspondence", 2, f_iso, run_iso, NULL, NULL, "A:B/B:C/C:D/D:A/A:C;P:Q/Q:R/R:S/S:P/Q:S" },
     { "Euler's Formula, v-e+f=2", "Euler's Formula", "euler formula connected planar graph faces vertices edges x y", 3, f_euler, run_euler, NULL, NULL, "2X+1;X^2+X-1;2X", NULL, "X", NULL, "v-e+f=2" },
     { "Kn, Trees, Degrees", "Kn, Trees, Degrees", "handshaking lemma complete graph kn km,n k6 bipartite tree degree sequence number of edges hamiltonian cycles", 5, f_deg, run_deg, s_deg, NULL, "0;1,2,2,3,4;;;" },

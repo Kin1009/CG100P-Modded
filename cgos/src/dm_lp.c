@@ -318,6 +318,7 @@ static bool run_simplex(void)
         cs_say("%s", s);
         cs_say("(a variable with 1 and 0s in its column has its row's value; the others are 0)");
         if(least) cs_say("P = -Q = %s", rat_str(val));
+        else { rat_t neg = { -val.n, val.d }; cs_say("(if the question wants the minimum of Q = -P: %s, at the same place)", rat_str(neg)); }
         for(int i = 0; i < l->m; i++) if(slack[i] >= 0) {
             rat_t r = sx_var(t, slack[i]);
             if(r.n) cs_say("Constraint %d: %s %s", i + 1, rat_str(r), l->sign[i] == 1 ? "to spare" : "over what is needed"); else cs_say("Constraint %d: nothing %s", i + 1, l->sign[i] == 1 ? "to spare" : "over");
@@ -392,7 +393,7 @@ static bool run_tab(void)
 #define EX_LP ";5:4/6:4::::24/1:2::::6/-1:1::::1"
 static cs_tool_t const tools[] = {
     { "Graphical Method", "Graphical Method", "linear programming graph feasible region objective line vertex method maximise minimise profit cost inequalities constraints integer solution", 3, f_graph, run_graph, NULL, NULL, "0" EX_LP ";0", NULL, NULL, NULL, "x and y" },
-    { "Simplex Algorithm", "Simplex Algorithm", "simplex tableau linear programming slack surplus artificial variables two stage big m maximise minimise pivot iteration optimal", 3, f_simplex, run_simplex, NULL, NULL, "0" EX_LP ";0" },
+    { "Simplex Algorithm", "Simplex Algorithm", "simplex initial tableau linear programming slack surplus artificial variables two stage big m maximise minimise pivot iteration optimal", 3, f_simplex, run_simplex, NULL, NULL, "0" EX_LP ";0" },
     { "Read a Tableau", "Read a Tableau", "simplex tableau optimal iteration pivot next iteration interpret value of the variable slack", 2, f_tab, run_tab, NULL, NULL, "0;1:-3:-2:0:0:0/0:2:1:1:0:18/0:2:3:0:1:42" },
 };
 cs_topic_t const dm_lp = { "Linear Programming", (int)(sizeof tools / sizeof *tools), tools };

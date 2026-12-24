@@ -18,22 +18,23 @@ enum { MOD_NONE, MOD_SHIFT, MOD_ALPHA, MOD_ALOCK, MOD_ALOCK_SHIFT };    /* calc.
 
 #define CELL 12
 #define NAME 6
+#define WIDE(s) ((s)->id == SH_ARCS ? 3 : (s)->cols)     /* cells kept for a row: a graph's arcs are a network's without the lengths */
 typedef struct { uint8_t nr, nc; char *cell, *rn, *cn; } data_t;
 static data_t *all[SH_N];
 
 static data_t *data(cs_sheet_t const *s)
 {
     data_t *d = all[s->id];
-    if(d) return d;
-    d = calloc(1, sizeof *d + (size_t)s->rows * s->cols * CELL + (s->rows + s->cols) * NAME);
+    if(d) { if(s->kind == SK_ROWS) d->nc = s->cols; return d; }
+    d = calloc(1, sizeof *d + (size_t)s->rows * WIDE(s) * CELL + (s->rows + s->cols) * NAME);
     if(!d) return NULL;
     d->cell = (char *)(d + 1);
-    d->rn = d->cell + (size_t)s->rows * s->cols * CELL;
+    d->rn = d->cell + (size_t)s->rows * WIDE(s) * CELL;
     d->cn = d->rn + s->rows * NAME;
     d->nc = s->kind == SK_ROWS ? s->cols : 0;
     return all[s->id] = d;
 }
-static char *cell(cs_sheet_t const *s, data_t *d, int r, int c) { return d->cell + (r * s->cols + c) * CELL; }
+static char *cell(cs_sheet_t const *s, data_t *d, int r, int c) { return d->cell + (r * WIDE(s) + c) * CELL; }
 char const *cs_cellat(cs_sheet_t const *s, int r, int c)
 {
     data_t *d = data(s);
@@ -83,6 +84,7 @@ char const *cs_cname(cs_sheet_t const *s, int c)
         if(d->cn[c * NAME]) return d->cn + c * NAME;
         if(s->id == SH_TAB) return dm_tab_name(c, d->nc);
         char const *h = s->heads + strcspn(s->heads, "|") + 1;
+        if(s->id == SH_PAY && d->nc > 3) return nth("W", 1, c - (d->nc - 4));      /* four are W, X, Y, Z */
         return nth(h, (int)strlen(h), c);
     }
     static char t[14];
@@ -103,7 +105,7 @@ static char type_of(cs_sheet_t const *s, int c)
 }
 static void clear(cs_sheet_t const *s, data_t *d)
 {
-    memset(d->cell, 0, (size_t)s->rows * s->cols * CELL + (s->rows + s->cols) * NAME);
+    memset(d->cell, 0, (size_t)s->rows * WIDE(s) * CELL + (s->rows + s->cols) * NAME);
     d->nr = 0;
     if(s->kind != SK_ROWS) d->nc = 0;
 }
@@ -259,14 +261,16 @@ static void draw(void)
     if(getenv("SIM_TEXTLOG")) fprintf(stderr, "SHEET %s %d,%d of %d,%d\n", E->name, er, ec, n, D->nc);
 #endif
 }
-/* a number from a list; -1: BACK */
-static int how_many(char const *title, int from, int to, int now)
+/* a number from a list; -1: BACK. It starts at 1 always: the digit pressed is the number taken */
+static int how_many(char const *title, int least, int to, int now)
 {
+    int const from = 1;
     popitem_t it[24];
     static char t[24][4];
     int n = 0;
-    for(int i = from; i <= to && n < 24; i++, n++) { snprintf(t[n], sizeof t[n], "%d", i); it[n] = (popitem_t){ t[n], NULL, 0 }; }
-    int p = popup_list(title, it, n, now >= from && now <= to ? now - from : from < 3 && to > 2 ? 1 : 0, draw);
+    for(int i = from; i <= to && n < 24; i++, n++) { snprintf(t[n], sizeof t[n], "%d", i); it[n] = (popitem_t){ t[n], i < least ? "2 or more" : NULL, 0 }; }
+    int p = now >= least && now <= to ? now - from : to > 2 ? 2 : 0;
+    do p = popup_list(title, it, n, p, draw); while(p >= 0 && from + p < least);
     return p < 0 ? -1 : from + p;
 }
 static bool ask_size(void)
@@ -285,7 +289,7 @@ static bool ask_size(void)
     return true;
 }
 /* letters come without ALPHA in a cell for names */
-static void lock(bool on)
+void cs_lock(bool on)
 {
     cursor_t none = { NULL, 0 };
     int m = keypad_mod();
@@ -301,7 +305,7 @@ static void go(int r, int c)
 {
     er = r; ec = c;
     fresh = true;
-    lock(names_here());
+    cs_lock(names_here());
 }
 /* EXE: the next cell; false: that was the last */
 static bool next(void)
@@ -337,7 +341,7 @@ static void changed(void)
 }
 static void move_rows(int r, bool in)           /* a row put in before r, or r taken out */
 {
-    int w = E->cols * CELL;
+    int w = WIDE(E) * CELL;
     char *at = cell(E, D, r, 0);
     if(in) {
         if(D->nr >= E->rows) return;
@@ -418,7 +422,7 @@ bool cs_sheet_edit(cs_sheet_t const *s)
         fresh = false;
         changed();
     }
-    lock(false);
+    cs_lock(false);
     key_wait_release();
     return home;
 }

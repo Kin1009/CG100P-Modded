@@ -380,7 +380,7 @@ static bool run_trans(void)
 
 //--- Dynamic programming ------------------------------------------------------------------------------
 
-static cs_field_t const f_dp[] = { { "Arcs:", CF_SHEET, NULL, "", &dm_arcs }, { "Route", CF_CHOICE, "Shortest|Longest|Minimax: least worst|Maximin: best weakest", "0" }, { "Start=", CF_WORD, NULL, "" }, { "End=", CF_WORD, NULL, "" } };
+static cs_field_t const f_dp[] = { { "Arcs:", CF_SHEET, NULL, "", &dm_arcs }, { "Route", CF_CHOICE, "Shortest|Longest|Minimax: least worst|Maximin: best weakest", "0" }, { "Start=", CF_NODES, NULL, "" }, { "End=", CF_NODES, NULL, "" } };
 /* the best routes, by the best actions: count, and the text of those after the first */
 static void dp_ways(net_t const *g, int8_t const best[DN][DN], int i, int en, char *way, int len, int *count, char *out, int size)
 {
@@ -538,7 +538,7 @@ static bool run_tree(void)
 #define EX_COST "=A:B:C|1:2:3/8:6:7/5:9:4/6:7:8"
 static cs_tool_t const tools[] = {
     { "Bin Packing", "Bin Packing", "bin packing first fit decreasing full bin lower bound number of bins lengths cut", 3, f_bin, run_bin, NULL, NULL, "8,7,14,9,6,9,5,15,6,7,8;;20" },
-    { "Bubble, Shuttle, Quick Sort", "Sorting", "quick sort quicksort shuttle sort bubble sort pivot pass comparisons swaps descending ascending order", 3, f_sort, run_sort, NULL, NULL, "9,4,12,7,3,10,6;2;0" },
+    { "Quick Sort, Shuttle Sort", "Sorting", "quick sort quicksort shuttle sort bubble sort pivot pass comparisons swaps descending ascending order", 3, f_sort, run_sort, NULL, NULL, "9,4,12,7,3,10,6;2;0" },
     { "Allocation, Hungarian", "Allocation", "allocation hungarian algorithm assignment workers tasks reduce rows columns opportunity cost", 2, f_alloc, run_alloc, NULL, NULL, EX_COST ";0" },
     { "Transportation", "Transportation", "transportation problem north west corner stepping stone shadow costs improvement indices supply demand", 3, f_trans, run_trans, NULL, NULL, EX_COST ";20,30,25;25,30,20" },
     { "Dynamic Programming", "Dynamic Programming", "dynamic programming stage state action minimax maximin bellman longest shortest route", 4, f_dp, run_dp, NULL, NULL, "S:A:4/S:B:3/A:C:5/A:D:2/B:C:6/B:D:7/C:T:3/D:T:8;0;;" },

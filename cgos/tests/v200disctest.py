@@ -194,14 +194,14 @@ def shortest():
         used = sorted({x for e in es for x in e[:2]}); s, t = R.sample(used, 2)
         d = dists(n, es, one)
         w = d[s][t]
-        l.append(('Shortest Path;0;%s;;0;%s;%s;%d' % (arcs(es), L[s], L[t], one), lambda o, w=w: (None if 'no way' in o.text else 'no way') if w >= 10**9 else eq(o.num('length ' + NUM), w, 'length')))
+        l.append(('Least Distance: Dijkstra;0;%s;;0;%s;%s;%d' % (arcs(es), L[s], L[t], one), lambda o, w=w: (None if 'no way' in o.text else 'no way') if w >= 10**9 else eq(o.num('length ' + NUM), w, 'length')))
         def chk(o, d=d, used=used):
             rows = o.tabs[0][1:]
             for i, r in zip(used, rows):
                 for j, c in zip(used, r[1:]):
                     want = '-' if i == j else 'inf' if d[i][j] >= 10**9 else fmt(d[i][j])
                     if c != want: return '%s%s %s not %s' % (L[i], L[j], c, want)
-        l.append(('Shortest Path;0;%s;;1;;;%d' % (arcs(es), one), chk))
+        l.append(('Least Distance: Dijkstra;0;%s;;1;;;%d' % (arcs(es), one), chk))
     cases('shortest path', l)
 
 # ---- flows
@@ -566,7 +566,7 @@ def more():
     for k in range(40):
         v = [R.randint(1, 30) for _ in range(R.randint(1, 10))]; down = k % 2; how = k // 2 % 4
         inv = sum((x < y) if down else (x > y) for x, y in itertools.combinations(v, 2))
-        l.append(('Bubble, Shuttle, Quick Sort;%s;%d;%d' % (','.join(map(str, v)), how, down), lambda o, v=v, down=down, inv=inv, how=how: first(eq(o.ans[0], 'Sorted: ' + ' '.join(map(str, sorted(v, reverse=bool(down))))), eq(o.num(NUM + ' swaps'), inv, 'swaps') if how < 2 else None)))
+        l.append(('Quick Sort, Shuttle Sort;%s;%d;%d' % (','.join(map(str, v)), how, down), lambda o, v=v, down=down, inv=inv, how=how: first(eq(o.ans[0], 'Sorted: ' + ' '.join(map(str, sorted(v, reverse=bool(down))))), eq(o.num(NUM + ' swaps'), inv, 'swaps') if how < 2 else None)))
     for k in range(50):
         r, c = (R.choice([(3, 3), (4, 4), (3, 4), (4, 3), (5, 5)])); A = [[R.randint(1, 30) for _ in range(c)] for _ in range(r)]; big = k % 2
         t = [sum(A[i][p[i]] for i in range(r) if p[i] < c) for p in itertools.permutations(range(max(r, c)), r)] if r <= c else [sum(A[p[j]][j] for j in range(c)) for p in itertools.permutations(range(r), c)]
@@ -613,6 +613,84 @@ def more():
     l.append(('Decision Tree, EMV;A:B/A:C/B:D:0.6:50/B:E:0.4:-20/C:F:0.3:90/C:G:0.7:-5;0', lambda o: first(eq(o.num('value: ' + NUM), F(47, 2)), None if 'at A choose C' in o.text else 'choice')))
     l.append(('Decision Tree, EMV;A:B:0.6:5/A:C:0.3:4;0', lambda o: None if o.err and 'add up to 1' in o.err else 'chances'))
     cases('the other boards', l)
+
+# ---- what sitting two papers showed (numbers of our own)
+@test
+def sat():
+    ring = [(i, (i + 1) % 17, F(R.randint(2, 9))) for i in range(17)] + [(0, 8, F(5)), (3, 12, F(7))]
+    LL = 'ABCDEFGHIJKLMNOPQ'
+    big = '/'.join('%s:%s:%s' % (LL[a], LL[b], fmt(w)) for a, b, w in ring)
+    d = dists(17, ring); odd = [0, 3, 8, 12]; a, b, c, e = odd
+    least = min(d[a][b] + d[c][e], d[a][c] + d[b][e], d[a][e] + d[b][c])
+    big20 = '/'.join('%s:%s' % (chr(65 + i), chr(65 + (i + 1) % 20)) for i in range(20))
+    l = [('Route Inspection;0;%s;;0;A;' % big, lambda o: eq(o.num('= ' + NUM), sum(x[2] for x in ring) + least, '17 nodes')),
+         ('Properties of a Graph;0;%s;' % big20, lambda o: None if 'Eulerian, Hamiltonian' in o.ans[0] and '20 vertices' in o.text else '20 nodes'),
+         ('Properties of a Graph;0;%s;' % (big20 + '/A:C').replace('T:A', 'T:C'), lambda o: None if 'not Hamiltonian' in o.ans[0] else 'none on 20 nodes'),
+         ('Minimum Spanning Tree;0;%s;;0;A;0;;' % '/'.join('A%d:A%d:1' % (i, i + 1) for i in range(1, 22)), lambda o: None if o.err and 'At most 20' in o.err else '21 nodes'),
+         ('Travelling Salesperson;1;;;A;A;12,17;40,38,45', lambda o: None if o.ans == ['Best lower bound: 17', 'Best upper bound: 38'] else 'best bounds'),
+         ('Travelling Salesperson;1;;;A;A;12,q;40', lambda o: None if o.err else 'bounds: wrong input'),
+         ('Maximum Flow;S:A::6/S:B::4/A:T::5/B:T::9/A:B::3;0;;;;AB', lambda o: None if 'Without AB: 9, 1 less' in o.text else 'a pipe shut'),
+         ('Maximum Flow;S:A::6/S:B::4/A:T::9/B:T::9/A:B::3;0;;;;AB', lambda o: None if 'Without AB: still 10' in o.text else 'a pipe shut, no loss'),
+         ('Maximum Flow;S:A::6/A:T::9;0;;;;AX', lambda o: None if o.err and 'no such arc' in o.err else 'a pipe not there'),
+         ('Zero-Sum Game;4:1:3:2/1:4:2:3;', lambda o: None if o.tabs[0][0][1:5] == list('WXYZ') else 'four columns')]
+    for k in range(20):                          # each pipe in turn, against every cut
+        n = 6; ps = [(a, b, F(0), F(R.randint(1, 15))) for a in range(5) for b in range(1, 6) if a != b and R.random() < .55]
+        if not {0, 5} <= {x for p in ps for x in p[:2]}: continue
+        z = R.randrange(len(ps)); nm = lambda i: 'S' if i == 0 else 'T' if i == 5 else L[i]
+        was, now = cut_ok(n, ps, 0, 5), cut_ok(n, ps[:z] + ps[z + 1:], 0, 5)
+        l.append(('Maximum Flow;%s;0;S;T;;%s%s' % ('/'.join('%s:%s::%s' % (nm(a), nm(b), fmt(u)) for a, b, _, u in ps), nm(ps[z][0]), nm(ps[z][1])),
+            lambda o, was=was[1], now=now[1]: eq(o.num('Without ..: (?:still )?' + NUM), now, 'without it')))
+    cases('what two papers showed', l)
+
+# ---- the way there
+LET = dict(zip('ABCDEFGHIJKLMNOPQRSTUVWXYZ ', 'XTT FRAC SQRT POW SQUARE EXP COMMA SIN COS TAN LPAR RPAR 7 8 9 4 5 6 MUL DIV 1 2 3 PLUS MINUS 0 DOT'.split()))
+def keys(k, **more):
+    k = re.sub('"([^"]*)"', lambda m: ' '.join(LET[c] for c in m.group(1)), k)
+    return subprocess.run([SIM] + k.split(), capture_output=True, env=dict(base, SIM_APP='os', SIM_TEXTLOG='1', **more), timeout=60).stderr.decode('latin1')
+def screen(t): return [x.split(' ', 3)[3] for x in t[t.rfind('KEY '):].split('\n') if x.startswith('TEXT ') and x.count(' ') >= 3]
+def lines(t): return [x[7:] for x in t[t.rfind('KEY '):].split('\n') if x.startswith('BNLINE ')]
+def rows(*r):                                    # what a table's cells take: letters without ALPHA, EXE after each
+    return ' '.join(' '.join(LET[c] if c.isalpha() else {'-': 'MINUS', '.': 'DOT'}.get(c, c) for c in cell) + ' EXE' for x in r for cell in x.split(':'))
+@test
+def ways():
+    n0 = tot
+    ways = [
+        ('menu', '0 "DISCRETE DECISION" OK', ['Graphs', 'Networks', 'Network Flows', 'Linear Programming']),
+        ('spanning tree typed', '0 "KRUSKAL" OK DOWN OK ' + rows('A:B:4', 'B:C:3', 'A:C:6') + ' BACK DOWN DOWN DOWN DOWN EXE', ['Minimum spanning tree: total 7']),
+        ('route inspection', 'CATALOG "EACH ROAD AT LEAST ONCE" OK DOWN OK ' + rows('A:B:4', 'B:C:3', 'A:C:6', 'A:B:5') + ' BACK EXE EXE EXE EXE', ['Shortest route: 18 + 4 = 22']),
+        ('shortest path, ends without ALPHA', 'CATALOG "FLOYD" OK DOWN OK ' + rows('A:B:4', 'B:C:3', 'A:C:9') + ' BACK DOWN XTT EXE SQRT EXE DOWN EXE', ['Shortest path: ABC, length 7']),
+        ('salesperson, half a table', 'CATALOG "TRAVELLING SALESPERSON" OK EXE 2 OK 3 3 EXE 5 EXE 4 EXE DOWN DOWN DOWN DOWN EXE', ['ABCA', '12']),
+        ('maximum flow', 'CATALOG "MAXIMUM FLOW" OK OK ' + rows('S:A::6:', 'S:B::4:', 'A:T::5:', 'B:T::9:') + ' BACK DOWN DOWN DOWN DOWN DOWN EXE', ['Maximum flow = 9']),
+        ('cut, its nodes without ALPHA', 'CATALOG "CUT" DOWN DOWN DOWN OK OK ' + rows('S:A::6:', 'S:B::4:', 'A:T::5:', 'B:T::9:') + ' BACK MUL XTT EXE EXE', ['Value of the cut = 9']),
+        ('critical path', 'CATALOG "CRITICAL PATH" OK OK ' + rows('A:3::', 'B:5:A:', 'C:2:A:', 'D:4:BC:') + ' BACK EXE EXE EXE', ['Minimum completion time: 12', 'Critical path: ABD']),
+        ('histogram', 'CATALOG "RESOURCE HISTOGRAM" OK OK ' + rows('A:3::2', 'B:5:A:1', 'C:2:A:2') + ' BACK 2 EXE EXE', ['With 2: time 10']),
+        ('linear programming', 'CATALOG "LINEAR PROGRAMMING" OK DOWN OK 5 EXE 4 EXE EXE ' + '6 EXE 4 EXE EXE 2 4 EXE 1 EXE 2 EXE EXE 6 EXE BACK EXE EXE EXE', ['Maximum P = 21']),
+        ('simplex, y after x at once the sign', 'CATALOG "INITIAL SIMPLEX TABLEAU" OK DOWN OK 5 EXE 4 EXE EXE ' + '6 EXE 4 EXE EXE 2 4 EXE 1 EXE 2 EXE EXE 6 EXE BACK EXE EXE EXE', ['Maximum P = 21']),
+        ('game', 'CATALOG "PLAY SAFE" OK OK 2 2 1 EXE 4 EXE 3 EXE 2 EXE EXE EXE', ['No stable solution, value 5/2']),
+        ('graph, two cells an arc', 'CATALOG "PLANAR" OK DOWN OK ' + rows('A:B', 'B:C', 'C:A') + ' BACK EXE', ['Eulerian, Hamiltonian', 'Planar, 2 faces'])]
+    for name, k, want in ways:
+        t = keys(k); on = '\n'.join(lines(t) + screen(t))
+        miss = [w for w in want if w not in on]
+        check('ways/' + name, not miss, 'not on the screen: %s; there: %s' % (miss, on[:200]))
+    left = 'CATALOG "TRAVELLING SALESPERSON" OK EXE 2 OK 3 3 EXE 5 EXE 4 EXE'      # it ends on Start=, a field for letters
+    t = keys(left + ' BACK DOWN DOWN EXE DOWN DOWN DOWN DOWN 1 2 EXE UP')
+    check('ways/the letter lock ends with the form', '12' in ' '.join(screen(t)), screen(t))
+    t = keys(left + ' HOME 1 7 PLUS 6 EXE')
+    check('ways/no letter lock left in Calculate', 'ALPHA' not in t[t.rfind('KEY '):] and re.search(r'\b13\b', t[t.rfind('KEY '):]), t[t.rfind('KEY '):][:200])
+    S = {'KRUSKAL': 'Minimum Spanning', 'ROUTE INSPECTION': 'Route Insp', 'TRAVELLING SALESPERSON': 'Travelling', 'SUPERSOURCE': 'Maximum Flow', 'LOWER AND UPPER CAPACITY': 'Maximum Flow', 'CRITICAL PATH': 'Critical', 'CASCADE DIAGRAM': 'Critical',
+         'RESOURCE HISTOGRAM': 'Workers', 'SIMPLEX': 'Simplex', 'INITIAL SIMPLEX TABLEAU': 'Simplex', 'OBJECTIVE LINE': 'Graphical', 'ZERO SUM GAME': 'Zero-Sum', 'STABLE SOLUTION': 'Zero-Sum', 'EULERIAN': 'Properties', 'GRAPH SIMPLE': 'Properties', 'PLANAR': 'Properties',
+         'ISOMORPHIC GRAPHS': 'Isomorphic', 'EULERS FORMULA': 'Euler', 'HUNGARIAN': 'Allocation', 'TRANSPORTATION': 'Transportation', 'BIN PACKING': 'Bin', 'QUICK SORT': 'Quick', 'DYNAMIC PROGRAMMING': 'Dynamic', 'DECISION TREE': 'Decision'}
+    for w, name in S.items():
+        for lead in ('CATALOG', '0'):
+            f = [x for x in screen(keys(lead + ' "%s"' % w)) if not re.match('Search:|Question:', x)]
+            check('search/%s/%s' % (lead, w), any(x.startswith(name) for x in f[:1] + [x for x in f if x[:2] not in ('',)][:2]), f[:4])
+    for w in ('GRAPH', 'MATRIX', 'VECTOR', 'NORMAL', 'TANGENT', 'TREE DIAGRAM', 'PROBABILITY', 'DISCRETE', 'AT LEAST ONCE', 'MAXIMUM', 'MINIMUM', 'NETWORK DIAGRAM'):
+        f = [x for x in screen(keys('CATALOG "%s"' % w)) if not x.startswith('Search:') and x != 'HOME']
+        check('search/maths first/' + w, f and 'Discrete' not in f[0].split('  ')[-1:], f[:3])
+    check('ways/+ off', 'Discrete' not in keys('0 "KRUSKAL"', SIM_VANILLA='1'))
+    w = subprocess.run([SIM, 'SQUARE'], capture_output=True, env=dict(base, SIM_APP='basen', SIM_CSWIDE='1')).stderr.decode('latin1')
+    check('choices clear of the pencil', 'WIDE' not in w, w[:300])
+    print('%-34s %d checks' % ('From HOME', tot - n0))
 
 if __name__ == '__main__':
     for f in tests: f()
