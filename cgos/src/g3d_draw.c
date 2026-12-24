@@ -638,9 +638,12 @@ static void ruled(rule_t const *r, int from, int to)          /* its pieces from
         int16_t const *a = r->p[k], *b = r->p[k + 1];
         int x = a[0], y = a[1], dx = b[0] - x, dy = b[1] - y, n = abs(dx) > abs(dy) ? abs(dx) : abs(dy);
         if((y > by1 && y + dy > by1) || (y < by0 && y + dy < by0)) continue;
+        int px = x, py = y, ex = n, ey = n, ax = 2 * abs(dx), ay = 2 * abs(dy), sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1;
         for(int i = 0; i <= n; i++) {
-            int px = n ? (2 * i * abs(dx) + n) / (2 * n) : 0, py = n ? (2 * i * abs(dy) + n) / (2 * n) : 0;
-            dot(dx < 0 ? x - px : x + px, dy < 0 ? y - py : y + py, a[2] + (n ? (b[2] - a[2]) * i / n : 0), r->c, k == 23 && i == n ? BOXLINE : r->cover);
+            dot(px, py, quickly || !n ? a[2] : a[2] + (b[2] - a[2]) * i / n, r->c, k == 23 && i == n ? BOXLINE : r->cover);
+            ex += ax; ey += ay;         /* (to the nearest pixel, a half away from the start) */
+            if(ex >= 2 * n) { ex -= 2 * n; px += sx; }
+            if(ey >= 2 * n) { ey -= 2 * n; py += sy; }
         }
     }
 }
