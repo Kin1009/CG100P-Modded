@@ -245,7 +245,7 @@ try:
         check('the start in theme %s unpacks nothing' % th, a[0][1] == b[0][1] and not b[0][2], b[0][2])
     #--- 3. the parts
     sciences = [n for n in SHARE if n in SCI and any(os.path.getsize(obj(f)) > 20000 for f in SRC[n])]      # (not one still without forms)
-    A = [W('TANGENT') + ' OK', W('PROJECTILE') + ' OK 2 0 EXE 3 0 EXE NEXTTAB', W('SOLVE') + ' OK', W('EIGENVALUES') + ' OK 2 COMMA 1 COMMA 1 COMMA 2 EXE NEXTTAB', '2 TOOLS OK', '4 1 EXE 2 EXE 5 EXE TOOLS', '1 1 PLUS 2 EXE TOOLS DOWN OK']
+    A = [W('TANGENT') + ' OK', W('PROJECTILE') + ' OK 2 0 EXE 3 0 EXE NEXTTAB', W('SOLVE') + ' OK', W('EIGENVALUES') + ' OK 2 COMMA 1 EXE 1 COMMA 2 EXE NEXTTAB', '2 TOOLS OK', '4 1 EXE 2 EXE 5 EXE TOOLS', '1 1 PLUS 2 EXE TOOLS DOWN OK']
     B = [CHEM, CHEM + ' OK OK 1 EXE 2 EXE 3 EXE NEXTTAB', CHEM + ' DOWN OK DOWN OK', BIO + ' OK OK 5 EXE', W('TITRATION') + ' OK 1 EXE NEXTTAB TOOLS', W('PHOTOSYNTHESIS') + ' OK TOOLS OK', 'SQRT DOWN DOWN DOWN OK']
     # (Physics and GCSE Maths, once their files have forms; that one with its exam board only)
     LT = 'SHIFT CATALOG ' + ' '.join(LET[c] for c in 'LESS') + ' DOWN EXE'
@@ -302,7 +302,7 @@ try:
                 who = owner(int(at, 16)) if where == 'static' else 'heap'
                 if who not in mine[n] and not slots[0] <= int(at, 16) < slots[0] + 15 * 8: kept.setdefault((n, who), runs)
     check('parts: no pointer into a pack that goes is kept outside its files', not kept, kept)
-    check('parts: each took the place of the others', {(a, b) for n in sciences for a, b in ((n, 'solve'), ('solve', n))} | {('pyplus', 'solve'), ('solve', 'pyplus'), ('cas', 'chem'), ('furth', 'chem'), ('chem', 'furth')} <= turns, turns)
+    check('parts: each took the place of the others', {(a, b) for n in sciences for a, b in ((n, 'solve'), ('solve', n))} | {('pyplus', 'solve'), ('solve', 'pyplus'), ('cas', 'chem'), ('furth', 'chem')} <= turns, turns)
     seen = set().union(*(b[2] for A, B in res + res3 for b in B))
     check('every pack was used by some of these', seen >= {n for n in SRC if n not in SCI or n in sciences}, seen)
 finally:

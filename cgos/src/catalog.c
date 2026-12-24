@@ -1868,6 +1868,7 @@ static void typo_scan(void)
     for(int i = 0; i < CAT_ITEMS; i++) if(searchable(i)) typo_text(item_name(i));
     for(int h = 0; h < CAT_HELP_N; h++) typo_text(help_keys(h));
     for(unsigned l = 0; l < sizeof leads / sizeof *leads; l++) typo_text(leads[l].words);
+    typo_text("suspects");                  /* (a word of the papers', not a slip for My Subjects) */
     typo_whole = true;
     if(board_words()) for(char const *p = hs_board_words; *p; p += strcspn(p, "\n") + 1) if(*p == board_mark()) typo_text(p + 1);
     typo_whole = false;

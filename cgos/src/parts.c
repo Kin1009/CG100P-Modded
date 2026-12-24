@@ -340,6 +340,8 @@ uint32_t parts_idle(void) { return 0; }
 int parts_open_names(char *t, int size) { (void)size; t[0] = 0; return 0; }
 #ifdef CG_LATE_TEST
 bool part_is_open_(late_t const *p) { return late_test_is_open(p); }
+bool part_quiet_(late_t const *p, char const *name) { return part_open_(p, name) == PART_OK; }
+int part_state_(late_t const *p, char const *name) { (void)p; return why_not(name); }
 #else
 bool part_is_open_(late_t const *p) { (void)p; return true; }
 #endif

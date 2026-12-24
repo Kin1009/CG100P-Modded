@@ -60,8 +60,8 @@ OPEN = {'python': ['press=POW', 'wait=2500', 'press=NEXTTAB', 'wait=4500'],
         'maths': word('TANGENT') + ['press=DOWN', 'wait=600'] * 2 + ['press=OK', 'wait=3500'],
         'sciences': word('TITRATION') + ['press=OK', 'wait=2500'],
         'further': word('EIGENV') + ['press=OK', 'wait=3500'],
-        'biology': word('PHOTOS') + ['press=OK', 'wait=2500'],
-        'physics': word('RESISTI') + ['press=OK', 'wait=2500'],
+        'biology': word('MITOTIC') + ['press=OK', 'wait=2500'],
+        'physics': word('PHOTON') + ['press=DOWN', 'wait=600', 'press=OK', 'wait=2500'],
         'gcse': ['poke=%x:02' % (sym('set_v') + setting('SI_SUBJ') + 6)] + word('TAGGED') + ['press=OK', 'wait=2500'],       # (GCSE Maths is taken, with AQA)
         'cs': word('TURING') + ['press=OK', 'wait=2500'],
         'disc': word('KRUSKAL') + ['press=OK', 'wait=2500'],
@@ -146,7 +146,7 @@ hits = calls(o)
 check('nothing installed: the search has looked once', v[:1] == [int('02' * len(packs), 16)] and len(hits) == 1 and hits[0] < 900, (v, hits))
 check('nothing installed: nothing opened', not opened(v[1:]) and 'FAULT' not in o, v)
 o = A.drv('load=' + state(), 'slice=1', *['bpt=%s:50' % f for f in fr], 't0', *word('TITR'), *DONE)
-check('all installed: the search opens no part', not opened(peeks(o)) and len(calls(o)) == 1, o[-300:])
+check('all installed: the search opens no part, and HOME had looked for its icons', len(peeks(o)) == len(packs) and not opened(peeks(o)) and not calls(o), o[-300:])
 o = A.drv(*with_('missing', 'python'), 'press=POW', 'wait=2500', 'press=NEXTTAB', 'wait=2000', 'press=OK', 'wait=1000', 'slice=1', *['bpt=%s:50' % f for f in fr], 't0',
           *[x for k in '1234' for x in ('press=' + k, 'wait=500')])
 check('missing: no file calls at a key', 't0' in o and not calls(o), o[-300:])
@@ -230,5 +230,21 @@ if ld1:
         check('no memory: said, once', len(calls(o)) == 1, v)
         check('memory again: it opens', 'solve' in opened(v[2 * n:3 * n]), v)
         check('memory again: the one that was closed opens too', 'chem' in opened(v[3 * n:]), v)
+#--- My Subjects (V200SUBJ): the installer's answers, put beside the parts, are taken over at the next start, saved, and deleted once they are;
+#    and what HOME reads for it shows no busy ring on the status bar
+from PIL import Image
+ring = lambda p: sum(x != (0, 0, 0) for x in Image.open(p).convert('RGB').crop((354, 1, 384, 22)).getdata())
+ANS = os.path.join(A.WORK, 'CGSUBJ.TXT')
+open(ANS, 'w', newline='').write('CG100+ subjects 1\r\nmaths=edexcel\r\nphysics\r\nastronomy=aqa\r\n')
+SHOT = '%s/s_subj_%%d.png' % A.WORK
+taken = 'peek=%x:7' % (sym('set_v') + setting('SI_SUBJ'))
+o = A.drv('load=' + state(True, False), 'put=%s:CGSUBJ.TXT' % ANS, *START, 'panel=' + SHOT % 1, taken, 'wait=9000', 'panel=' + SHOT % 2,
+          'press=HOME', 'wait=300', 'press=TOOLS', 'wait=500', 'press=OK', 'wait=3000', 'press=EXE', 'wait=3000', taken,       # (left, and started again from the loader's list)
+          'call=%x@%x:CGSUBJ.TXT' % (sym('file_size'), sym('key_wait_timeout')), 'press=DOWN', 'wait=600')
+v = peeks(o)
+check("the installer's answers: Edexcel and Physics, nothing else", v[:1] == [0x03010101020101], (['%x' % x for x in v], o[-300:]))
+check('... still so after the next start', v[1:] == v[:1] and 'FAULT' not in o, (['%x' % x for x in v], o[-300:]))
+check('... and the file is gone', re.search(r'call ok -\d', o), o[-600:])
+check('no busy ring on HOME after a start', not ring(SHOT % 1) and not ring(SHOT % 2), (ring(SHOT % 1), ring(SHOT % 2)))
 if VERB: print('pictures in', A.WORK)
 print('passed %d of %d' % (passed, total))

@@ -119,7 +119,7 @@ def forms(sub, want, gcse=False):
 
 SOLVE = [word('PROJECTILE') + 'OK 2 0 EXE 3 0 EXE NEXTTAB'.split(), word('TANGENT') + ['OK'], word('SOLVE') + ['OK'], '2 TOOLS OK'.split()]
 MENU = [['TOOLS'], ['CATALOG'], ['VARIABLE'], ['SETTINGS'], ['TOOLS', 'OK'], ['TOOLS', 'DOWN', 'OK']]
-BOARD = 'HOME 1 SETTINGS UP UP UP UP UP UP UP EXE DOWN DOWN EXE'.split() + ['shot=%s/00-board.png', 'BACK']      # (Exam Board: GCSE; HOME comes next: twice it opens Recent Apps)
+BOARD = 'HOME 1 SETTINGS UP UP UP UP UP UP UP EXE OK OK OK UP OK DOWN OK OK OK UP OK DOWN OK DOWN OK DOWN OK DOWN OK DOWN OK OK'.split() + ['shot=%s/00-board.png', 'BACK']      # (My Subjects: no A-level maths, the sciences, GCSE Maths; HOME comes next: twice it opens Recent Apps)
 
 def steps(sub, fs):
     s = ['BACK', 'wait=500'] + BOARD * (sub == 'gcse')

@@ -458,8 +458,11 @@ static int home_pick(void)
         assets_unpack_rest();       /* V110CONIC: the apps' pictures, while HOME is on the screen (once) */
         if(!looked) {
             looked = true;
+            busy_quiet = true;              /* (nobody asked for these reads: no busy icon, not even the OS's) */
             subject_take();                 /* the installer's answers, put there since the last start */
-            if(taken_update(true)) { if(sel >= CELLS) sel = 0; if(scroll > MAX_SCROLL) scroll = MAX_SCROLL; keep_visible(); was = -1; continue; }
+            bool other = taken_update(true);
+            busy_quiet = false;
+            if(other) { if(sel >= CELLS) sel = 0; if(scroll > MAX_SCROLL) scroll = MAX_SCROLL; keep_visible(); was = -1; continue; }
         }
     wait:;
         /* V200KINFIX: a cable put in while HOME is showing opens the OS's box, as on Casio's HOME */
