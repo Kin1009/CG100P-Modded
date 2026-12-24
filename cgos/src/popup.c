@@ -896,7 +896,7 @@ int popup_ask(char const *title, char const *const *items, int n, void (*behind)
         dupdate();
         os_hotkeys = true;          /* V110KEYS (measured): not a digit after SHIFT or ALPHA */
         int k;
-        do k = popup_ask_off ? key_wait_timeout(150) : key_wait();
+        do k = popup_ask_off ? os_key_wait_watch(150) : key_wait();
         while(k < 0 && !(popup_ask_off && popup_ask_off()));
         os_hotkeys = false;
         if(k < 0) { sel = -1; break; }

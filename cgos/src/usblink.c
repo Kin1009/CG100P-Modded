@@ -91,7 +91,7 @@ int link_flash(void (*draw)(int cable))
     bool again = true;
     while(1) {
         if(again) { draw(cable); dupdate(); }
-        int k = key_wait_timeout(100), was = cable;
+        int k = os_key_wait_watch(100), was = cable;
         if(k == K_HOME) return LINK_HOME;
         if(k == K_BACK || k == K_AC) return LINK_BACK;
         if((k == K_EXE || k == K_OK) && cable == 1) break;
@@ -203,7 +203,7 @@ bool link_run(int go)
             continue;
         }
         if(say != shown) { link_draw(); dupdate(); shown = say; }
-        int k = key_wait_timeout(moved != steady ? 40 : 250);
+        int k = os_key_wait_watch(moved != steady ? 40 : 250);
         state_look(false);
         if(k < 0) continue;
         shown = -1;

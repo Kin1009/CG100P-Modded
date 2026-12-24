@@ -2812,7 +2812,7 @@ page title	19 characters	68	sysapp.c:719 sysapp.c:772	Licence
 page title	19 characters	99	sysapp.c:740 sysapp.c:772	Supporters
 popup title	300	105	cudb.c:1053 cudb.c:1231	Send to List
 popup title	300	71	explorer.c:427 explorer.c:606	New File
-popup title	300	202	g3d_graph.c:874	\xe6\x9e > Draw Cross Section
+popup title	300	202	g3d_graph.c:875	\xe6\x9e > Draw Cross Section
 popup title	300	259	gt_graph.c:2353	\xe6\x9e > Pre-set Windows > Square
 popup title	300	105	onboard.c:304 sysapp.c:434	Power Mode:
 popup title	300	38	sci.c:1982	Sign
@@ -6201,7 +6201,7 @@ row	250	30	fn_stat.c:83	Sxy
 row	250	39	g3d.c:315	Xst=
 row	250	39	g3d.c:315	Yst=
 row	250	39	g3d.c:315	Zst=
-row	250	141	g3d_graph.c:577	Enter %s-Value:
+row	250	141	g3d_graph.c:578	Enter %s-Value:
 row	250	71	geom.c:2628 geom.c:2628 geom_box.inc:372	Slide by
 row	250	177	geom.c:2628	Right (a minus: left)
 row	250	159	geom.c:2628	Up (a minus: down)
@@ -6429,8 +6429,8 @@ row	250	146	homesearch.c:653 sci_gcse_stat.inc:1919	Pairs of Numbers
 row	250	123	homesearch.c:654 sci_gcse_geo.inc:2418	Joined Shapes
 row	250	160	homesearch.c:654 sci_gcse_geo.inc:2387	3-D: Line and Base
 row	250	196	homesearch.c:655	hs_board_rows: codes
-row	250	77	keywait.c:281	cg-start
-row	250	72	keywait.c:295	cg-wake
+row	250	77	keywait.c:291	cg-start
+row	250	72	keywait.c:305	cg-wake
 row	250	275	letters.c:9	Type a number here, not a letter
 row	250	282	matrix.c:99	+ and - need two of the same size
 row	250	385	matrix.c:312	Powers and the inverse need a square matrix
@@ -6486,11 +6486,11 @@ row	250	105	mytheme.c:593	Save Theme?
 row	250	227	numineq.c:553	A coefficient must be real
 row	250	224	numineq.c:702 x_eqx.c:5839	The first coefficient is 0
 row	250	222	numineq.c:702	The numbers are too large
-row	250	86	offfx.c:74 offfx.c:284 offstyle.c:389 +1	ocbp @%0
-row	250	86	offfx.c:187 offfx.c:190 offfx.c:206	off-black
-row	250	79	offfx.c:189 offfx.c:206	off-still
-row	250	66	offfx.c:206	off-crt
-row	250	97	offfx.c:224	start-anim
+row	250	86	offfx.c:74 offfx.c:285 offstyle.c:389 +1	ocbp @%0
+row	250	86	offfx.c:188 offfx.c:191 offfx.c:207	off-black
+row	250	79	offfx.c:190 offfx.c:207	off-still
+row	250	66	offfx.c:207	off-crt
+row	250	97	offfx.c:225	start-anim
 row	250	58	offstyle.c:230	No file
 row	250	101	offstyle.c:230	File too big
 row	250	193	offstyle.c:230	Longer than 2 seconds

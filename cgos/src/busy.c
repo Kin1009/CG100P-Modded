@@ -107,7 +107,7 @@ static void work_turn(void)
     }
     if((int32_t)(now - work_next) < 0) return;
     work_next = now + WORK_TURN_MS;
-    if(work_bar) work_icon();
+    if(work_bar && !os_dimmed()) work_icon();       /* (V200POWER: on a dimmed screen nothing moves) */
 }
 /* the screen has just been drawn and says that it will take a while: the icon at once */
 void work_icon_now(void) { work_next = cg_ms(); work_turn(); }

@@ -103,6 +103,7 @@ bool off_show_first(void)
     return true;
 }
 
+bool off_panel_busy(void) { return sending || dma_busy(); }
 bool off_panel_take(void)
 {
     sending = true;

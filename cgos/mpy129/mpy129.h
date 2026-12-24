@@ -10,6 +10,7 @@
 #define mpy129_running mpy_running
 #define mpy129_line mpy_line
 #define mpy129_syntax_ok mpy_syntax_ok
+#define mpy129_poll() ((void)0)
 #else
 bool mpy129_start(void);
 void mpy129_stop(void);
@@ -21,6 +22,7 @@ bool mpy129_syntax_ok(char const *s, int n);
 //--- from the app, for this one only ------------------------------------------------------------
 uint32_t mpy_app_clock(void);           /* the calculator's clock: seconds since 1 Jan 2000 */
 uint32_t mpy_app_ms(void);              /* milliseconds that only go up */
+void mpy129_poll(void);                 /* AC looked for now (a loop that sleeps runs few instructions between two looks) */
 void mpy_app_sleep(int ms);             /* a short pause, the processor asleep */
 
 /* The storage (src/py_fs.c). Paths as Python has them ("notes.txt", "/Data/a.csv"); below 0: -MP_E... or PYFS_... */

@@ -306,7 +306,7 @@ static bool wait_until(uint32_t t)
         if(left <= 0) return false;
         int k = key_wait_timeout(left > 200 ? 200 : left);
         if(stop_key(k)) { conic_go_home = k == K_HOME; return true; }
-        if(k < 0 && (int)(t - cg_ms()) > 0) { busy(); dupdate(); }
+        if(k < 0 && (int)(t - cg_ms()) > 0) { busy(); cg_update_rect(FR_X + at_right(354), FR_Y, FR_X + at_right(383), FR_Y + 22); }     /* V200POWER: the icon alone */
     }
 }
 

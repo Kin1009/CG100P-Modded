@@ -372,7 +372,7 @@ static int home_pick(void)
         assets_unpack_rest();       /* V110CONIC: the apps' pictures, while HOME is on the screen (once) */
     wait:;
         /* V200KINFIX: a cable put in while HOME is showing: "Select Connection Mode", as on Casio's HOME */
-        int k = link_watched() ? key_wait_timeout(link_look()) : key_wait();
+        int k = link_watched() ? os_key_wait_watch(link_look()) : key_wait();
         if(k < 0) {
             if(!link_watched() || !link_watch(false)) goto wait;
             if(python_leave(draw_screen)) link_box(draw_screen);

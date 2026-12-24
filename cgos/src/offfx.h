@@ -48,3 +48,4 @@ void off_done(void);                    /* the panel is the screen's again */
 /* theme.c: around everything it sends to the panel. False: the off has the panel, send nothing */
 bool off_panel_take(void);
 void off_panel_give(void);
+bool off_panel_busy(void);              /* V200POWER: a frame is on its way */
