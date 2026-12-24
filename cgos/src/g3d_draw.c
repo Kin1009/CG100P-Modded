@@ -16,6 +16,7 @@
 #include "g3d_in.h"
 #include "theme.h"
 #include "elog.h"
+#include "lines.h"
 
 #define RULE_HAIR 5e-4                  /* (measured, and the scale a hair under 1024 / n: which side of a pixel's edge a corner falls) */
 #define HOT __attribute__((optimize("O2")))
@@ -88,12 +89,15 @@ static int fill_a = 24;
 static node_t *node;
 static int nnode, capnode;
 static uint16_t *head;
-#define BAND 48
+#define BAND 64
 static int bw, by0, by1, bx0, bx1;      /* its rows and columns, ends included */
 static bool full;
 static int32_t *side_l, *side_r;        /* a piece's ends in each row, while a frame is drawn */
 static uint16_t *page;                  /* what is drawn on */
 static bool quickly;
+static bool smooth;                     /* V200SMOOTH: Graph Lines Smooth */
+#define ROUGHEST 4
+static int coarse;                      /* how few points the quick picture has (quick_picture) */
 static int16_t row0[BAND], row1[BAND];  /* the columns something is in, a row */
 #define NINV 512
 
@@ -106,8 +110,16 @@ static inline __attribute__((always_inline)) void put_at(uint16_t *at, int w, ui
         if((node[k].a & ~63) == (a & ~63) && abs(node[k].w - w) < near_px / 3) return;
     while(*at) {
         node_t *n = &node[*at];
-        if(a & LINE && n->a & LINE && n->c == c && w - n->w < 500 && n->w - w < 500) return;    /* the same line twice */
-        if(n->w > w) break;
+        int d = n->w - w;
+        if(d <= -500) { at = &n->next; continue; }
+        if(d < 500 && a & LINE && n->a & LINE && n->c == c) {    /* the same line twice: the most it covers, as near as the nearer */
+            if(!smooth) return;
+            if(a <= n->a) a = n->a;
+            if(w <= n->w) { n->a = a; return; }
+            *at = n->next;
+            continue;
+        }
+        if(d > 0) break;
         at = &n->next;
     }
     if(nnode >= capnode) { full = true; return; }
@@ -271,10 +283,103 @@ static void dot(int x, int y, int w, uint16_t c, int a)
     put_at(&head[r * bw + x - bx0], w, c, a);
 }
 static bool on_top;                     /* a cross section's line: before everything (measured) */
+/* V200SMOOTH: Graph Lines Smooth: a line with edges mixed by how much of each pixel it covers (lines.h), across it in every column
+   (or row) whose middle it passes. Its colour is on the theme's page already (g3_page), so the mix is plain */
+#define THIN3 128                       /* half its width, 256ths of a pixel */
+#define WIDE3 400
+/* by the slope, 16ths: the cosine of the angle, 256ths, and ln_area's row */
+static uint8_t const cosine[17] = { 255, 255, 254, 252, 248, 244, 240, 235, 229, 223, 217, 211, 205, 199, 193, 187, 181 };
+static uint8_t const row_[17] = { 0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 13, 14, 15, 15 };
+/* a thin line covers three pixels across it at most: how much, 32nds, for each slope and each 32nd of a pixel its middle can
+   be at. Of the mesh (28 of 32 opaque) and of the box and axes. Behind inv, on the heap while there is a graph */
+typedef uint8_t thin_t[2][17][32][4];
+static thin_t *thin;
+static void thin_table(void)
+{
+    for(int e = 0; e < 2; e++) for(int k = 0; k < 17; k++) for(int f = 0; f < 32; f++) for(int p = 0; p < 4; p++) {
+        int d = ((p - 1) * 256 + 128 - 8 * f - 4) * cosine[k] >> 8, v = ln_band(ln_area[row_[k]], THIN3, d < 0 ? -d : d);
+        (*thin)[e][k][f][p] = p == 3 || v < 0 ? 0 : (v * (e ? 32 : 28) + 128) >> 8;
+    }
+}
+static int reach(int wide) { return !smooth ? wide : wide ? 3 : 1; }        /* how many rows from its middle something of it can be */
+HOT static void soft(s3_t const *a, s3_t const *b, uint16_t c, int cover, int wide, int ext)
+{
+    int dx = b->x - a->x, dy = b->y - a->y, ax = abs(dx), ay = abs(dy);
+    bool flat = ax >= ay;
+    if(!(ax | ay)) return;
+    if(5 * ax < 6 * ay && 5 * ay < 6 * ax) ext = 8;         /* (steep meets flat: no notch) */
+    if((flat ? dx : dy) < 0) { s3_t const *t = a; a = b; b = t; dx = -dx; dy = -dy; }
+    int n = flat ? dx : dy, m0 = flat ? a->x : a->y, m1 = flat ? b->x : b->y, o0 = flat ? a->y : a->x, r = reach(wide);
+    int from = (m0 + 7 - ext) >> 4, to = (m1 + 7 + ext) >> 4, f0 = flat ? bx0 : by0, t1 = (flat ? bx1 : by1) + 1;
+    int lo = flat ? by0 : bx0, hi = flat ? by1 : bx1;
+    if(from < f0) from = f0;
+    if(to > t1) to = t1;
+    if(from >= to) return;
+    int sl = slope(flat ? dy : dx, n), k = (abs(sl) + 512) >> 10, o = o0 * 16384 + sl * (16 * from + 8 - m0);
+    if(!wide && quickly) {              /* straight onto the page */
+        uint8_t const (*cov)[4] = (*thin)[(cover & 63) > 28][k];
+        int across = flat ? DWIDTH : 1, on = flat ? 1 : DWIDTH;
+        uint16_t *line = &page[DWIDTH * FR_Y + FR_X + from * on - across];
+        uint32_t const M_ = 0x07e0f81f, c2 = (c | (uint32_t)c << 16) & M_;     /* (the three colours apart in one number: one product mixes them) */
+        sl *= 16;
+        if(flat) { lo *= DWIDTH; hi *= DWIDTH; }
+        for(int m = to - from; m; m--, o += sl, line += on) {
+            int p = o >> 18;
+            if(flat) p *= DWIDTH;
+            if(p <= lo || p >= hi) continue;
+            uint8_t const *v = cov[o >> 13 & 31];
+            uint16_t *at = line + p;
+            #define MIX(q) { uint32_t u = *at; u = (u | u << 16) & M_; u = (u + ((c2 - u) * (q) >> 5)) & M_; *at = u | u >> 16; }
+            if(v[0] > 2) MIX(v[0])
+            at += across; MIX(v[1])
+            at += across; if(v[2] > 2) MIX(v[2])
+        }
+        return;
+    }
+    int sw = n < NINV ? (int)((int64_t)(b->w - a->w) * (int32_t)inv[n] >> 14) : ((b->w - a->w) * 1024) / n;
+    if(!wide) {
+        uint8_t const (*cov)[4] = (*thin)[(cover & 63) > 28][k];
+        int w = on_top ? 32000 << 10 : a->w * 1024 + sw * (16 * from + 8 - m0) + near_px * 1024, dw = on_top ? 0 : 16 * sw;
+        int across = flat ? bw : 1;
+        if(flat) {                      /* (the rows it is in: a little too much costs less than each pixel's own) */
+            int p = o >> 18, q = (o + 16 * sl * (to - 1 - from)) >> 18;
+            if(p > q) { int t = p; p = q; q = t; }
+            for(p = p <= lo ? lo : p - 1; p <= q + 1 && p <= hi; p++) { int y = p - by0; if(from < row0[y]) row0[y] = from; if(to - 1 > row1[y]) row1[y] = to - 1; }
+        }
+        sl *= 16;
+        for(int m = from; m < to; m++, o += sl, w += dw) {
+            uint8_t const *v = cov[o >> 13 & 31];
+            int p = (o >> 18) - 1, e = p + 2, d = w >> 10;
+            if(v[0] <= 2 || p < lo) { p++; v++; }               /* (a 16th or less: nobody sees it) */
+            if(e > hi || v[e - p] <= 2) e--;
+            if(p > e || p < lo || e > hi) { if(p < lo) { v += lo - p; p = lo; } if(e > hi) e = hi; if(p > e) continue; }
+            uint16_t *at = flat ? &head[(p - by0) * bw + m - bx0] : &head[(m - by0) * bw + p - bx0];
+            if(!flat) { int y = m - by0; if(p < row0[y]) row0[y] = p; if(e > row1[y]) row1[y] = e; }
+            for(; p <= e; p++, v++, at += across) put_at(at, d, c, LINE | *v);
+        }
+        return;
+    }
+    int cs = cosine[k], half = wide ? WIDE3 : THIN3, a32 = cover & 63, line = cover & ~63;
+    uint8_t const *t = ln_area[row_[k]];
+    if(a32 > 32) a32 = 32;
+    for(int m = from; m < to; m++, o += 16 * sl) {
+        int at = o >> 10, p = at >> 8, p0 = p - r, p1 = p + r;     /* its middle, 256ths */
+        if(p0 < lo) p0 = lo;
+        if(p1 > hi) p1 = hi;
+        int w = on_top ? 32000 : a->w + ((sw * (16 * m + 8 - m0)) >> 10) + near_px;
+        for(p = p0; p <= p1; p++) {
+            int d = ((p * 256 + 128 - at) * cs) >> 8, v = ln_band(t, half, d < 0 ? -d : d);
+            v = (v * a32 + 128) >> 8;
+            if(v <= 0) continue;
+            if(flat) dot(m, p, w, c, line | v); else dot(p, m, w, c, line | v);
+        }
+    }
+}
 /* one pixel in each column (or row) whose middle it passes, so a curve in short pieces is as thin as in one */
 HOT static void line2(s3_t const *a, s3_t const *b, uint16_t c, int cover, int wide)
 {
-    if((a->y > b->y ? a->y : b->y) < 16 * (by0 - wide) || (a->y < b->y ? a->y : b->y) > 16 * (by1 + 1 + wide)) return;
+    if((a->y > b->y ? a->y : b->y) < 16 * (by0 - reach(wide)) || (a->y < b->y ? a->y : b->y) > 16 * (by1 + 1 + reach(wide))) return;
+    if(smooth && (wide || !quickly || coarse < ROUGHEST)) { soft(a, b, c, cover | LINE, wide, 0); return; }
     int dx = b->x - a->x, dy = b->y - a->y, ax = abs(dx), ay = abs(dy);
     if(!(ax | ay)) return;
     if(5 * ax < 6 * ay && 5 * ay < 6 * ax) dot(a->x >> 4, a->y >> 4, a->w + near_px, c, cover);     /* (steep meets flat) */
@@ -484,7 +589,7 @@ HOT static void prepare(patch_t *q, int su, int sv)
 /* the rows each cell is on: every band of the picture asks */
 static void cell_rows(patch_t *q)
 {
-    int nv = q->nv, wide = q->flags & P_THICK ? 1 : 0, m = 16 * (wide + 1) + (fine > 1 && !(q->flags & P_FLAT && !(q->flags & P_WRAP)) ? 160 : 0);
+    int nv = q->nv, wide = q->flags & P_THICK ? 1 : 0, m = (smooth ? 16 * reach(wide) + 8 : 16 * (wide + 1)) + (fine > 1 && !(q->flags & P_FLAT && !(q->flags & P_WRAP)) ? 160 : 0);
     int l = 16 * bx0 - m, r = 16 * bx1 + 16 + m, t = 16 * PY0, h = PY1 - PY0;
     for(int i = 0; i < (q->flags & P_CURVE ? 1 : q->nu - 1); i++) for(int j = 0; j < nv - 1; j++) {
         int id = i * nv + j;
@@ -546,7 +651,7 @@ static void draw_patch(patch_t const *q)
     cut_line = q->line;
     fill_a = q->flags & P_TWICE ? 24 | (q->obj + 1) << 8 : 24;
     int f = q->flags & P_FLAT && !(q->flags & P_WRAP) ? 1 : fine;
-    int r0 = by0 - PY0, r1 = by1 - PY0;
+    int r0 = by0 - PY0, r1 = by1 - PY0, soft_ = smooth ? reach(wide) - wide : 0;
     for(int i = 0; i < (curve ? 1 : q->nu - 1); i++) for(int j = 0; j < nv - 1; j++) {
         int id = i * nv + j;
         if(q->top[id] > r1 || q->end[id] < r0) continue;
@@ -558,8 +663,10 @@ static void draw_patch(patch_t const *q)
         bool lu = i == q->nu - 2, lv = j == nv - 2 && !(q->flags & P_WRAP);
         if(q->flags & P_WRAP && q->flags & P_FLAT) mu = false;          /* (a cylinder's end: the side's mesh has its rim) */
         p3_t const *p = &q->p[id];
+        /* (a smooth line's edge reaches into this band, but nothing of the cell's area) */
+        bool only_line = q->top[id] + soft_ > r1 || (q->end[id] - soft_ < r0 && q->end[id] < PY1 - PY0);
         if(f == 1) {
-            if(!curve) lattice(q, p, a, 2, 2, nv, col, q->flags & P_FLAT ? NULL : &q->J[id]);
+            if(!curve && !only_line) lattice(q, p, a, 2, 2, nv, col, q->flags & P_FLAT ? NULL : &q->J[id]);
             #define SIDE(m, n) do { if((m)->code | (n)->code) line3(q->p[(m) - q->s], q->p[(n) - q->s], q->line, wide ? 32 : LINE | 28, wide); \
                 else line2(m, n, q->line, wide ? 32 : LINE | 28, wide); } while(0)
             if(mu) SIDE(a, d);
@@ -590,7 +697,7 @@ static void draw_patch(patch_t const *q)
             int64_t j0 = (int64_t)J[0] * (f - y) + (int64_t)J[1] * y, j1 = (int64_t)J[nv] * (f - y) + (int64_t)J[nv + 1] * y;
             fj[at] = J[0] && J[1] && J[nv] && J[nv + 1] ? (int32_t)((j0 * (f - x) + j1 * x) / (f * f)) : 0;
         }
-        if(!curve) lattice(q, fp, fs, k1, k1, k1, col, q->flags & P_FLAT ? NULL : fj);
+        if(!curve && !only_line) lattice(q, fp, fs, k1, k1, k1, col, q->flags & P_FLAT ? NULL : fj);
         #define ALONG(m, n) do { if(fs[m].code | fs[n].code) line3(fp[m], fp[n], q->line, wide ? 32 : LINE | 28, wide); \
             else line2(&fs[m], &fs[n], q->line, wide ? 32 : LINE | 28, wide); } while(0)
         for(int y = 0; y < f; y++) {
@@ -631,7 +738,7 @@ static void draw_loose(loose_t const *l)
 
 /* Casio's own lines (the box, the axes, a cross section's grid): in pieces, each from pixel to pixel (measured: an
    edge in four, an axis in 24). Their places are worked out once a frame, to the exact pixel */
-typedef struct { uint8_t pieces, cover; uint16_t c; int16_t p[25][3]; } rule_t;
+typedef struct { uint8_t pieces, cover; uint16_t c; int16_t p[25][3]; } rule_t;      /* (smooth: 16ths of a pixel) */
 #define MAXRULE 65
 static rule_t *rules;
 static int nrule;
@@ -658,6 +765,19 @@ static void rule(p3_t a, p3_t b, uint16_t c, int cover, int pieces)
     }
     int mx = at_mid_x(192), my = at_mid_y(121), under = cover == (LINE | 32) ? 60 : 0;      /* (an axis in a face: under it) */
     r->pieces = pieces; r->cover = cover; r->c = c;
+    if(smooth) {
+        if(cover == BOXLINE) r->cover = LINE | 31;
+        for(int m = 0; m < 3; m++) {
+            /* (straight up or level: on whole pixels, as sharp as the grid of a plane graph) */
+            bool still = m < 2 && abs(by[m] * pieces + over[m]) < 6554;
+            int mid = 16 * (m ? my : mx);
+            for(int i = 0; i <= pieces; i++) {
+                int v = still ? from[m] | 0x8000 : from[m] + by[m] * i + over[m] * i / pieces;
+                r->p[i][m] = m == 2 ? v - under : clamp16(mid + (still ? (v >> 16) * 16 + 8 : v >> 12));
+            }
+        }
+        return;
+    }
     for(int i = 0; i <= pieces; i++) {
         int32_t v[3];
         for(int m = 0; m < 3; m++) v[m] = from[m] + by[m] * i + over[m] * i / pieces;
@@ -668,6 +788,11 @@ static void ruled(rule_t const *r, int from, int to)          /* its pieces from
 {
     for(int k = from; k < to; k++) {
         int16_t const *a = r->p[k], *b = r->p[k + 1];
+        if(smooth) {
+            s3_t const p = { a[0], a[1], a[2] - near_px, 0 }, q = { b[0], b[1], b[2] - near_px, 0 };
+            if((p.y > q.y ? p.y : q.y) >= 16 * (by0 - 2) && (p.y < q.y ? p.y : q.y) <= 16 * (by1 + 3)) soft(&p, &q, r->c, r->cover, 0, k ? 0 : 4);
+            continue;
+        }
         int x = a[0], y = a[1], dx = b[0] - x, dy = b[1] - y, n = abs(dx) > abs(dy) ? abs(dx) : abs(dy);
         if((y > by1 && y + dy > by1) || (y < by0 && y + dy < by0)) continue;
         int px = x, py = y, ex = n, ey = n, ax = 2 * abs(dx), ay = 2 * abs(dy), sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1;
@@ -743,6 +868,23 @@ HOT static void show_band(void)
         if(x0 > x1) continue;               /* nothing in this row */
         uint16_t const *h = &head[(y - by0) * bw + x0 - bx0];
         uint16_t *v = &page[DWIDTH * (FR_Y + y) + FR_X + x0];
+        if(smooth) {                    /* (all three colours in one product: a twentieth of a second less) */
+            uint32_t const M_ = 0x07e0f81f, pg = (g3_page | (uint32_t)g3_page << 16) & M_;
+            for(int n = x1 - x0 + 1; n; n--, v++) {
+                int k = *h++;
+                if(!k) continue;
+                uint32_t u = pg;
+                do {
+                    node_t const *q = &node[k];
+                    uint32_t w = q->c;
+                    w = (w | w << 16) & M_;
+                    u = (u + ((w - u) * (q->a & 63) >> 5)) & M_;
+                    k = q->next;
+                } while(k);
+                *v = u | u >> 16;
+            }
+            continue;
+        }
         for(int x = x0; x <= x1; x++, v++) {
             if(!*h) { h++; continue; }
             unsigned c = g3_page;
@@ -761,8 +903,9 @@ HOT static void show_band(void)
    box's and axes' lines, painted from the farthest to the nearest: each is sorted by its middle's depth into one of NSLOT
    lists. A side that two cells share is drawn with the nearer one, whose colour would cover half of the line */
 #define NSLOT 1024
-static int coarse;                      /* 0: every point; 1: every second; 2: the mesh's corners, of a curved one
-                                           with many every second; 3: of a flat one too */
+/* coarse, 0: every point; 1: every second; 2: the mesh's corners, of a curved one
+                                           with many every second; 3: of a flat one too; ROUGHEST: and Graph Lines Smooth
+                                           has the mesh a pixel wide without edges, till the full picture */
 #define SLOW_MS 70                      /* a quick picture that takes longer: a coarser one next (ten a second with the rest) */
 #define FAST_MS 26
 typedef struct { uint16_t next, i; uint8_t j, k; } todo_t;      /* k: a patch, ITEM_FINE: a single cell of it; ITEM_LOOSE; ITEM_RULE */
@@ -924,7 +1067,7 @@ static void quick_picture(void)
     free(item); free(slot); free(w);
     int ms = (int)(cg_us() - t0) / 1000;
     if(part) return;
-    if(ms > SLOW_MS && coarse < 3) coarse++;
+    if(ms > SLOW_MS && coarse < (smooth ? ROUGHEST : 3)) coarse++;
     else if(ms < FAST_MS && coarse) coarse--;
 }
 
@@ -941,10 +1084,12 @@ static void bands(int y0, int y1)
     wipe_band();
 }
 
-void g3_draw_free(void) { free(inv); inv = NULL; }
+void g3_draw_free(void) { free(inv); inv = NULL; thin = NULL; }
+
 bool g3_render(uint16_t *to, bool quick, bool (*step)(int, int))
 {
     page = to; quickly = quick; step_ = step; stopped = false;
+    smooth = ln_smooth();
     ELOG(elog_doing, "3D picture", quick ? 1 : 2);
     aim();
     new_view();
@@ -960,7 +1105,11 @@ bool g3_render(uint16_t *to, bool quick, bool (*step)(int, int))
     int rows = quick ? PY1 - PY0 + 1 : BAND;
     /* one block, what needs an address divisible by 4 first (the processor stops at one that isn't) */
     fp = malloc(MAXRULE * sizeof *rules + FINE2 * (sizeof *fp + sizeof *fs + sizeof *fj) + 2 * rows * sizeof *side_l);
-    if(!inv && (inv = malloc(NINV * sizeof *inv))) for(int k = 1; k < NINV; k++) inv[k] = (1u << 24) / k;
+    if(!inv && (inv = malloc(NINV * sizeof *inv + sizeof *thin))) {
+        for(int k = 1; k < NINV; k++) inv[k] = (1u << 24) / k;
+        thin = (thin_t *)(inv + NINV);
+        thin_table();
+    }
     if(!fp || !inv) { no_picture(); free(fp); ELOG(elog_doing, NULL, 0); return true; }
     fj = (int32_t *)(fp + FINE2); side_l = fj + FINE2; side_r = side_l + rows; fs = (s3_t *)(side_r + rows);
     rules = (void *)(fs + FINE2);

@@ -224,11 +224,12 @@ memfilestest 262 262
 v200usbtest 32 32
 v200stoptest 314 314
 v200g3dtest 203 203
+v200smoothtest 354 354
 v200aqafmtest 208 208
 v200disctest 1550 1550
 v200fmoptstest 156 156
 v200notefindtest 48 48
-groupstest 72 72
+groupstest 73 73
 v200carettest 307 307
 v200caretemutest 14 14
 v200realtest 45 45

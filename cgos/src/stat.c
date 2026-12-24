@@ -21,6 +21,7 @@
 #include "os.h"
 #include "board.h"
 #include "theme.h"
+#include "lines.h"
 #include "menuanim.h"
 #include "osfont.h"
 #include "math2d.h"
@@ -1976,6 +1977,8 @@ static void pie(int n)
         }
     for(int i = 0; i < n; i++) {
         double a = 2 * DM_PI * edge[i];
+        int const whole[4] = { 0, 0, FR_W - 1, FR_H - 1 };
+        if(ln_line(whole, cx, cy, cx + 78 * sin(a), cy - 78 * cos(a), OS_BLACK, GT_THIN)) continue;
         line(cx, cy, cx + (int)floor(78 * sin(a) + 0.5),
              cy - (int)floor(78 * cos(a) + 0.5), OS_BLACK);
     }
@@ -2106,7 +2109,11 @@ static void plot_graph(graph_t const *g)
     if(!n) return;
     if(graph_two(t)) {
         if(t == G_SCATTER || t == G_XYLINE) {
-            if(t == G_XYLINE)
+            if(t == G_XYLINE && gt_ln_begin(c, GT_NORMAL)) {       /* V200SMOOTH */
+                for(int i = 0; i < n; i++) ln_to(gt_px(gx[i]), gt_py(gy[i]));
+                ln_end();
+            }
+            else if(t == G_XYLINE)
                 for(int i = 1; i < n; i++)
                     line(gcol(gx[i - 1]), grow(gy[i - 1]), gcol(gx[i]), grow(gy[i]), c);
             for(int i = 0; i < n && !work_stop(); i++) mark(gcol(gx[i]), grow(gy[i]), g->mark, c);
@@ -2118,16 +2125,18 @@ static void plot_graph(graph_t const *g)
         int ty = kind[t - G_LINEAR];
         if(!fit(ty, n, gx, gy, gf, &r)) return;
         int last = 0;
-        bool have = false;
+        bool have = false, smooth = gt_ln_begin(c, GT_NORMAL);
         for(int col = PX0; col <= PX1 + 1; col++) {     /* (measured, a fit over the 11 curves: one sample a column) */
             double v = sm_eval(ty, &r, gt_col_x(col));
-            if(!isfinite(v)) { have = false; continue; }
+            if(!isfinite(v)) { have = false; if(smooth) ln_lift(); continue; }
+            if(smooth) { ln_to(col, gt_py(v)); continue; }
             int y = grow(v);
             if(have) line(col - 1, last, col, y, c);
             else gpx(col, y, c);
             last = y;
             have = true;
         }
+        if(smooth) ln_end();
         return;
     }
     if(t == G_PIE) { pie_cat = sheet_mode ? g->x : -1; pie(n); return; }
@@ -2163,12 +2172,15 @@ static void plot_graph(graph_t const *g)
         if(!(one->sd > 0)) return;
         double peak = 1 / (one->sd * sqrt(2 * DM_PI));
         int last = 0;
+        bool smooth = gt_ln_begin(c, GT_NORMAL);
         for(int col = PX0; col <= PX1; col++) {
             double u = (gt_col_x(col) - one->mean) / one->sd;
+            if(smooth) { ln_to(col, gt_py(peak * exp(-u * u / 2))); continue; }
             int y = grow(peak * exp(-u * u / 2));
             if(col > PX0) line(col - 1, last, col, y, c);
             last = y;
         }
+        if(smooth) ln_end();
         return;
     }
     /* Histogram and broken line: classes of hist_width from hist_start */
@@ -2184,7 +2196,10 @@ static void plot_graph(graph_t const *g)
     }
     else {
         int lx = 0, ly = 0;
-        for(int i = 0; i <= nc; i++) {
+        bool smooth = gt_ln_begin(c, GT_NORMAL);
+        for(int i = 0; smooth && i <= nc; i++) ln_to(gt_px(hist_start + (i + 0.5) * hist_width), gt_py(i < nc ? cnt[i] : 0));
+        if(smooth) ln_end();
+        for(int i = 0; i <= nc && !smooth; i++) {
             int x = gcol(hist_start + (i + 0.5) * hist_width), y = grow(i < nc ? cnt[i] : 0);
             if(i) line(lx, ly, x, y, c);
             lx = x;

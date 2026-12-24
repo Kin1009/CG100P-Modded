@@ -59,6 +59,7 @@ if [ -f /usr/include/giac/giac.h ]; then SIM_GIAC=$G ../sim/build.sh 6>&- 8>&-; 
 export SIM_VANILLA=1      # the suites compare with the real OS: CG100+'s extra menu items hidden
 export SIM_RAD=1          # ... scraped in Radian (a fresh CG100+ starts in Degree: gt5test checks that)
 export SIM_LOWER=0        # ... and recorded with capital letters (a fresh CG100+ draws a, b, c: ez3test checks that)
+export SIM_LINES=1        # V200SMOOTH: Graph Lines Casio, what the frames are (v200smoothtest checks Smooth)
 T0=$(date +%s)
 python3 runsuites.py $PICK 6>&- 8>&-
 r=0; python3 score.py $SUITES > out/score.txt || r=$?
