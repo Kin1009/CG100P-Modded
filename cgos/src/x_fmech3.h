@@ -213,7 +213,7 @@ static bool mhc_table(cx m, cx r, cx w, cx v, cx T)
     cx ac = sm(c_mul(q[RR], c_mul(q[WW], q[WW])));
     fw("v = r" OMEGA " = " R0, gd(V));
     fw("Acceleration = r" OMEGA SQ " = " R0 ", towards the centre", gd(ac));
-    av("v=", V, "m/s"); av("Acceleration=", ac, "m/s\xe5\xc2"); av("Period=", c_div(c_mul(c_int(2), Pi()), q[WW]), "s");
+    av("v=", V, "m/s"); av("Acceleration=", ac, "m/s\xe5\xc2"); av("Period=", c_div(c_times(2, Pi()), q[WW]), "s");
     turns_min(q[WW]);
     return !cas_error;
 }

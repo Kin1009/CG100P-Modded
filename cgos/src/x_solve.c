@@ -2912,6 +2912,22 @@ char const *xs_field_tag(int t, int i, uint8_t const *ch)
     if(t == XS_SEQ && ch[0] >= 2) return i >= 3 && i <= 5 ? "?" : "(not used)";
     if(t == XS_VECT && board()->edx && ch[0] && i > 8) return "(not used)";      /* EDXFIX2 */
     if(t == XS_SEQ && ch[0] == 1 && i < 7) return "(not used)";
+    /* V200FMOPTS: the rows each choice uses, a bit for a row */
+    static struct { uint8_t t, c; uint16_t rows; } const use[] = {
+        { XS_FSURF, 0, 0x03 }, { XS_FSURF, 1, 0x27 }, { XS_FSURF, 2, 0x13 }, { XS_FSURF, 3, 0x0b },
+        { XS_FGRP, 0, 0x07 }, { XS_FGRP, 1, 0x07 }, { XS_FGRP, 2, 0x0f }, { XS_FGRP, 3, 0xff5 }, { XS_FGRP, 4, 0x03 }, { XS_FGRP, 5, 0x03 },
+        { XS_FCNT, 0, 0x03 }, { XS_FCNT, 1, 0x0b }, { XS_FCNT, 2, 0x0b }, { XS_FCNT, 3, 0x03 }, { XS_FCNT, 4, 0x37 }, { XS_FCNT, 5, 0x07 }, { XS_FCNT, 6, 0x13 },
+        { XS_FCNB, 0, 0x3f }, { XS_FCNB, 2, 0x33 }, { XS_NPOL, 1, 0x0f },
+        { XS_NITR, 0, 0x5f }, { XS_NITR, 1, 0x5f }, { XS_NITR, 2, 0x5f }, { XS_NITR, 3, 0x57 }, { XS_NITR, 4, 0x57 }, { XS_NITR, 5, 0x77 },
+        { XS_NERR, 0, 0x07 }, { XS_NERR, 1, 0x19 }, { XS_NERR, 2, 0xe1 },
+        { XS_SPGF, 0, 0xf3 }, { XS_SPGF, 1, 0xfd }, { XS_SPGF, 2, 0xf9 }, { XS_SPGF, 3, 0xf9 }, { XS_SPGF, 4, 0xfd }, { XS_SPGF, 5, 0xf5 },
+        { XS_SVAR, 0, 0x71f }, { XS_SVAR, 1, 0x7ef }, { XS_SRANK, 0, 0x1f7 }, { XS_SRANK, 1, 0x1df }, { XS_SESTM, 0, 0x21f }, { XS_SESTM, 1, 0x1e1 },
+        { XS_FPTEST, 0, 0x7ff }, { XS_FPTEST, 1, 0x7ff }, { XS_FPTEST, 3, 0x7ff }, { XS_FPTEST, 4, 0x7ff },
+        { XS_MSUC, 0, 0x8ff }, { XS_MSUC, 1, 0xf3f }, { XS_MWALL, 0, 0xfffd }, { XS_MWALL, 1, 0xfffd }, { XS_MWALL, 2, 0x8077 }, { XS_MCOMC, 3, 0xd0d },
+        { XS_FEUL, 0, 0x3f }, { XS_FEUL, 1, 0x3f }, { XS_FEUL, 2, 0xff }, { XS_FEUL, 3, 0x3f }, { XS_FEUL, 4, 0x3f } };
+    for(unsigned k = 0; k < sizeof use / sizeof *use; k++) if(use[k].t == t && use[k].c == ch[0] && !(use[k].rows >> i & 1)) return "(not used)";
+    if(t == XS_FBASE && !ch[3] && i == 4) return "(not used)";
+    if(t == XS_FGRP && i == 1) return ch[0] == 2 ? "(empty: no mod n)" : "?";
     return NULL;
 }
 /* the CAS's x and y in a row as the question's letters (all of the row: its words are written without them) */
@@ -2921,6 +2937,7 @@ static void map_xy(expr_t *e, char const *dep, char const *ind)
     for(int i = 0; i < e->n; i++) {
         item_t *it = &e->it[i];
         if(it->kind != IT_CHAR) { map_xy(it->a, dep, ind); map_xy(it->b, dep, ind); map_xy(it->c, dep, ind); map_xy(it->d, dep, ind); continue; }
+        if(i && e->it[i - 1].kind == IT_CHAR && e->it[i - 1].code >= 'A' && e->it[i - 1].code <= 'Z') continue;      /* "By parts" */
         char const *to = it->code == 'x' || it->code == 0x90 ? ind : it->code == 'y' || it->code == 'Y' ? dep : NULL;
         if(!to) continue;
         it->code = (uint8_t)to[0] == 0xe6 ? 0xe600 | (uint8_t)to[1] : (uint8_t)to[0];
@@ -5801,6 +5818,7 @@ static bool t_napprox(A, uint8_t const *ch)
 #include "x_paper2.h"
 #include "x_paper3.h"               /* V110MATHS3 */
 #include "x_fmech.h"                /* V110FMMECH */
+#include "x_fmopts4.h"              /* V200FMOPTS */
 #include "x_fmech3.h"
 #include "x_fmech2.h"
 
@@ -5841,7 +5859,7 @@ static char (*in_x(int t, A))[200]
     bool ok = t == XS_TANGENT || (t == XS_STAT && !board()->edx);
     for(unsigned i = 0; i < sizeof both; i++) ok |= t == both[i];
     in_let = 0;
-    enum { MAXROW = 16 };                   /* (XS_FPDF's; its Function is the second. There K is a constant, as in f=k, and T is not) */
+    enum { MAXROW = 20 };                   /* (x_eqx.c's MAXF: every row a form can have; XS_FPDF's Function is the second. There K is a constant, as in f=k, and T is not) */
     bool pdf = t == XS_FPDF && strchr(a[1], 'T');
     cx f = ok && a[0][0] ? cas_parse(a[0]) : 0;
     int v = pdf ? 19 : f && !cas_error ? e_var(f) : S_X;
@@ -5926,7 +5944,7 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     case XS_VTGRAPH: ok = t_vtgraph(a); break;          /* V110MATHS2 */
     case XS_FUNC: ok = t_func(a, ch); break;
     case XS_DISC: ok = t_disc(a, ch); break;
-    case XS_PROOF: ok = t_proof(a, ch); break;
+    case XS_PROOF: ok = ch[5] == 9 ? log_irr(a) : t_proof(a, ch); break;
     case XS_INTGIVEN: ok = t_intgiven(a); break;
     case XS_ASSUME: ok = t_assume(ch); break;
     case XS_FACTOR: ok = t_factor(a); break;

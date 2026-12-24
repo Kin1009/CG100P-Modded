@@ -852,8 +852,17 @@ static bool t_fspear(A, uint8_t const *ch)
         part_head("Spearman's coefficient");
         rs = 1 - 6 * d2 / (n * (n * n - 1));
         sy("rs = 1-6" SGMA "d" SQ DIV "(n(n" SQ "-1)) = 1-6" TM "%J" DIV "(%J" TM "%J) = %D", d2, n, n * n - 1, rs);
-        if(tied) sy("(Equal values share the mean of their ranks.)");
-        an("rs=%D", rs);
+        if(tied) {                          /* V200FMOPTS: the formula is only exact without ties; Edexcel asks for r of the ranks then */
+            double sx = 0, sy2 = 0, sxy = 0, m = (n + 1) / 2;
+            for(int i = 0; i < X.n; i++) { sx += (rk[i] - m) * (rk[i] - m); sy2 += (ry[i] - m) * (ry[i] - m); sxy += (rk[i] - m) * (ry[i] - m); }
+            if(!(sx > 0 && sy2 > 0)) return fail("Math ERROR", "All the values are equal", sx > 0 ? 1 : 0);
+            double r = sxy / sqrt(sx * sy2);
+            sy("(Equal values share the mean of their ranks. The formula is then only approximate.)");
+            sy("Exactly: r (pmcc) of the ranks = Sxy" DIV ROOT "(Sxx" TM "Syy) = %s" DIV ROOT "(%s" TM "%s) = %s", gg(sxy), gg(sx), gg(sy2), gn(r, 4));
+            if(board()->edx) { rs = r; an("rs=%s", gn(r, 4)); }
+            else { an("rs=%s", gn(rs, 4)); an("r of ranks=%s", gn(r, 4)); }
+        }
+        else an("rs=%D", rs);
         next_part();
     }
     else if(!fs_n(a, 3, &n)) return false;
@@ -1529,7 +1538,6 @@ static bool t_fdrv(A, uint8_t const *ch)
         val_p("P=", bad);
         next_part();
     }
-    if(board()->edx && a[10][0] && !fs_twice(x, p, n, a)) return false;
     if(a[8][0]) {                           /* P(X from..to | X > c): c is often E(X) */
         double lo = -INFINITY, hi = INFINITY, c;
         if((a[6][0] && !value_of(a[6], &lo, 6, "A number")) || (a[7][0] && !value_of(a[7], &hi, 7, "A number")) || !value_of(a[8], &c, 8, "A number")) return false;
@@ -1562,6 +1570,7 @@ static bool t_fdrv(A, uint8_t const *ch)
         else S->value(plab("P="), B);
         next_part();
     }
+    if(board()->edx && a[10][0] && !fs_twice(x, p, n, a)) return false;
     if(l1 >= 0 && l2 < 0) {                     /* Var(X) with a letter: its greatest value, by completing the square */
         cx d1 = sm(cas_diff(V, l1)), d2 = d1 ? sm(cas_diff(d1, l1)) : 0;
         if(d2 && c_free_of(d2, l1) && !c_is(d2, 0)) {
@@ -1842,6 +1851,7 @@ static bool t_funif(A, uint8_t const *ch)
 
 //--- Normal variables added --------------------------------------------------------------------------------
 
+/* (V200FMOPTS: NB(r,p) too) */
 /* A distribution typed as the question prints it, a number in front if it is multiplied: N(25,4) with its variance,
    B(20,0.3), Po(3), U(0,10), 0.65N(205,121). 0: not one of these, -1: an error */
 static int fs_dist(char const *s, int f, double *mu, double *sd, bool *clt, dist_t *D)
@@ -1852,8 +1862,9 @@ static int fs_dist(char const *s, int f, double *mu, double *sd, bool *clt, dist
     while(*s && !((*s | 32) >= 'a' && (*s | 32) <= 'z')) { if(*s == ',' || k > 22) return 0; num0[k++] = *s++; }
     num0[k] = 0;
     char t = *s | 32;
+    if(t == 'n' && (s[1] | 32) == 'b') t = 'm';
     char const *p = strchr(s, '(');
-    if(!t || !p || p - s > 3 || !strchr("nbpug", t)) return 0;
+    if(!t || !p || p - s > 3 || !strchr("nbpugm", t)) return 0;
     if(k && !value_of(num0, &c, f, "The number in front")) return -1;
     size_t L = strlen(++p);
     if(L > 98) return 0;
@@ -1866,13 +1877,14 @@ static int fs_dist(char const *s, int f, double *mu, double *sd, bool *clt, dist
     if(t == 'n') { *mu = a; v = b; sy("N(%J, %J): mean %J, variance %J", a, b, a, b); }
     else if(t == 'b') { *mu = a * b; v = a * b * (1 - b); sy("B(%J, %J): mean np = %J, variance np(1-p) = %J", a, b, *mu, v); }
     else if(t == 'p') { *mu = v = a; sy("Po(%J): mean %J, variance %J", a, a, a); }
+    else if(t == 'm') { *mu = a / b; v = a * (1 - b) / b / b; sy("NB(%s, %s): mean r" DIV "p = %s, variance r(1-p)" DIV "p" SQ " = %s", gg(a), gg(b), g5(*mu), g5(v)); }
     else if(t == 'g') { *mu = 1 / a; v = (1 - a) / a / a; sy("Geo(%J): mean 1" DIV "p = %E, variance (1-p)" DIV "p" SQ " = %E", a, *mu, v); }
     else { *mu = (a + b) / 2; v = (b - a) * (b - a) / 12; sy("U(%J, %J): mean (a+b)" DIV "2 = %J, variance (b-a)" SQ DIV "12 = %E", a, b, *mu, v); }
     if(!(v >= 0) || !isfinite(*mu)) { fail("Range ERROR", NULL, f); return -1; }
     if(c != 1) { *mu *= c; v *= c * c; sy(TM "%J: mean" TM "%J = %J, variance" TM "%J" SQ " = %J", c, c, *mu, c, v); }
     if(t != 'n') *clt = true;
     *sd = sqrt(v);
-    if(c != 1 || t == 'n' || t == 'u') return 1;
+    if(c != 1 || t == 'n' || t == 'u' || t == 'm') return 1;
     dist_t T = { t == 'b' ? D_BINOMIAL : t == 'p' ? D_POISSON : D_GEOMETRIC, a, b, 0 };
     *D = T;
     return 2;                               /* whole numbers */
@@ -2521,6 +2533,7 @@ static bool t_fsay(uint8_t const *ch)
 }
 
 #include "x_aqafm3.h"                /* V200AQAFM */
+#include "x_fmstat.h"                /* V200FMOPTS */
 
 static bool t_fstats(int t, A, uint8_t const *ch)
 {
@@ -2533,6 +2546,7 @@ static bool t_fstats(int t, A, uint8_t const *ch)
     case XS_FCHI: ok = t_fchi(a); break;
     case XS_FGOF: ok = t_fgof(a, ch); break;
     case XS_FREG: ok = t_freg(a, ch); break;
+    case XS_FRSS: ok = t_frss(a); break;
     case XS_FEST: ok = t_fest(a); break;
     case XS_FSPEAR: ok = t_fspear(a, ch); break;
     case XS_FLIN: ok = t_flin(a, ch); break;
@@ -2545,6 +2559,11 @@ static bool t_fstats(int t, A, uint8_t const *ch)
     case XS_FSIM: ok = t_fsim(a); break;
     case XS_FPTEST: ok = t_fptest(a, ch); break;
     case XS_FEXPO: ok = t_fexpo(a); break;
+    case XS_SPGF: ok = t_spgf(a, ch); break;
+    case XS_SVAR: ok = t_svar(a, ch); break;
+    case XS_STWO: ok = t_stwo(a, ch); break;
+    case XS_SRANK: ok = t_srank(a, ch); break;
+    case XS_SESTM: ok = t_sestm(a, ch); break;
     case XS_FSAY: ok = t_fsay(ch); break;
     }
     free(fs_mem);

@@ -247,13 +247,17 @@ static cx dint(cx f, int s, cx lo, cx hi, cx *F)
     }
     return isfinite(r) ? c_flt(r) : 0;
 }
-/* Centre of mass under a curve: 0 lamina, solid about x, about y; 1 y=, 2 from, 3 to, 4 lower, 5 then y=, 6 to, 7 cut off, 8 could it be, 9 hung from */
+/* Centre of mass under a curve: 0 lamina, solid about x, about y; 1 y=, 2 from, 3 to, 4 lower, 5 then y=, 6 to, 7 cut off, 8 could it be, 9 hung from, 10 density */
 static bool t_mcomc(A, uint8_t const *ch)
 {
     bool ok = true;
     int kind = ch[0], s = S_X;
-    cx f[2] = { fe(a, 1, &ok), fe(a, 5, &ok) }, lo = fe(a, 2, &ok), hi = fe(a, 3, &ok), low = fe(a, 4, &ok), h2 = fe(a, 6, &ok), be = fe(a, 8, &ok);
+    cx f[2] = { fe(a, 1, &ok), fe(a, 5, &ok) }, lo = fe(a, 2, &ok), hi = fe(a, 3, &ok), low = fe(a, 4, &ok), h2 = fe(a, 6, &ok), be = fe(a, 8, &ok), rho = fe(a, 10, &ok);
     if(!ok) return false;
+    bool sol = kind == 1 || kind == 2;
+    if(kind == 3) { f[0] = c_int(1); f[1] = low = 0; if(!rho) return fail("Missing Value", "Fill in the density", 10); }
+    if(!f[0]) return fail("Missing Value", "Fill in the curve", 1);
+    if(rho && a[7][0]) return fail("Math ERROR", "Not with a density that varies", 7);
     if(f[1] && !h2) return fail("Missing Value", "Fill in where the second one\nends", 6);
     if(kind == 2 && !c_free_of(f[0], SY)) s = SY;
     if(kind == 2 && s == S_X && !c_free_of(f[0], S_X)) return fail("Syntax ERROR", "About the y-axis: x= in Y\n(make x the subject)", 1);
@@ -277,29 +281,32 @@ static bool t_mcomc(A, uint8_t const *ch)
         av(s == SY ? "Meets it at y=" : "Meets it at x=", hi, "");
         next_part();
     }
+    char const *mn = rho ? "M" : kind ? "V" : "A", *de = rho ? RHO : "";
     char const *v = s == SY ? "y" : "x", *y = s == SY ? "x" : "y";
     char t[200];
     cx M = c_int(0), X[2] = { c_int(0), c_int(0) }, F;
     for(int k = 0; k < (f[1] ? 2 : 1); k++) {
         cx p = k ? hi : lo, q = k ? h2 : hi, g = f[k], w = c_sym(s), sq = mul_sub(g, g, k ? c_int(0) : c_mul(low, low));
         if(f[1]) { snprintf(t, sizeof t, "%s = " R0 ", from " R1 " to " R2, y); }
-        head(kind ? k ? "Volume and moment, second part" : "Volume and moment" : k ? "Area and moments, second part" : "Area and moments");
+        head(rho ? k ? "Mass and moments, second part" : "Mass and moments" : kind ? k ? "Volume and moment, second part" : "Volume and moment" : k ? "Area and moments, second part" : "Area and moments");
         if(f[1]) fw(t, g, p, q);
-        cx d = kind ? sq : k ? g : c_sub(g, low), A_ = dint(d, s, p, q, &F);
-        snprintf(t, sizeof t, kind ? "V = " PIC INTG "%s" SQ "d%s = " PIC INTG "(" R0 ")d%s" : "A = " INTG "%sd%s = " INTG "(" R0 ")d%s", y, v, v);
+        cx d = kind == 3 ? c_int(1) : kind ? sq : k ? g : c_sub(g, low);
+        if(rho) { d = c_mul(rho, d); sq = c_mul(rho, sq); }
+        cx A_ = dint(d, s, p, q, &F);
+        snprintf(t, sizeof t, sol ? "%s = " PIC INTG "%s%s" SQ "d%s = " PIC INTG "(" R0 ")d%s" : "%s = " INTG "%s%sd%s = " INTG "(" R0 ")d%s", mn, de, kind == 3 ? "" : y, v, v);
         fw(t, xp((d)));
         if(!A_) return fail("Math ERROR", "That can't be integrated here", 1);
-        fw(kind ? "= " PIC TMS R0 " (from " R1 " to " R2 ") = " PIC TMS R3 : "= " R0 " (from " R1 " to " R2 ") = " R3, F ? F : c_int(0), p, q, A_);
+        fw(sol ? "= " PIC TMS R0 " (from " R1 " to " R2 ") = " PIC TMS R3 : "= " R0 " (from " R1 " to " R2 ") = " R3, F ? F : c_int(0), p, q, A_);
         cx mx = dint(c_mul(w, d), s, p, q, &F);
         if(!mx) return fail("Math ERROR", "That can't be integrated here", 1);
-        snprintf(t, sizeof t, kind ? "V%s = " PIC INTG "%s%s" SQ "d%s = " PIC TMS R0 : "A%s = " INTG "%s%sd%s = " R0, s == SY ? YBAR : XBAR, v, y, v);
+        snprintf(t, sizeof t, sol ? "%s%s = " PIC INTG "%s%s%s" SQ "d%s = " PIC TMS R0 : "%s%s = " INTG "%s%s%sd%s = " R0, mn, s == SY ? YBAR : XBAR, v, de, kind == 3 ? "" : y, v);
         fw(t, mx);
         if(F) fw("(integral: " R0 ")", F);
         M = c_add(M, A_); X[0] = c_add(X[0], mx);
         if(!kind) {
             cx my = dint(c_div(sq, c_int(2)), s, p, q, &F);
             if(!my) return fail("Math ERROR", "That can't be integrated here", 1);
-            fw("A" YBAR " = " HALF INTG "y" SQ "dx = " R0, my);
+            fw(rho ? "M" YBAR " = " HALF INTG RHO "y" SQ "dx = " R0 : "A" YBAR " = " HALF INTG "y" SQ "dx = " R0, my);
             if(F) fw("(integral: " R0 ")", F);
             X[1] = c_add(X[1], my);
         }
@@ -322,7 +329,7 @@ static bool t_mcomc(A, uint8_t const *ch)
         next_part();
     }
     head("Centre of mass");
-    if(!kind && !f[1] && !a[7][0] && c_is(sm_add(lo, hi), 0) && c_is(sm_less(c_sub(f[0], low), cas_subst(c_sub(f[0], low), S_X, c_neg(c_sym(S_X)))), 0)) fl("It is symmetrical about the y-axis, so " XBAR " = 0");
+    if(!kind && !rho && !f[1] && !a[7][0] && c_is(sm(c_add(lo, hi)), 0) && c_is(sm(c_sub(c_sub(f[0], low), cas_subst(c_sub(f[0], low), S_X, c_neg(c_sym(S_X))))), 0)) fl("It is symmetrical about the y-axis, so " XBAR " = 0");
     cas_error = 0;
     cx G[2] = { 0, 0 };
     for(int j = 0; j < (kind ? 1 : 2); j++) {
@@ -1909,6 +1916,7 @@ static bool t_fmech1(int t, A, uint8_t const *ch)
     case XS_MCOL: return t_mcol(a);
     case XS_MOBL: return t_mobl(a, ch);
     case XS_MWALL: return t_mwall(a, ch);
+    case XS_MSUC: return t_msuc(a, ch);
     case XS_MIMP: return t_mimp(a);
     case XS_MPOW: return t_mpow(a, ch);
     case XS_MWE: return t_mwe(a, ch);

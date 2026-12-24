@@ -2744,7 +2744,7 @@ static sci_form_t const energ[] = {
     SCI_FORM(S_DELTA "G Against T Graph", "gibbs free energy graph gradient intercept temperature entropy enthalpy", gline_f, gline_e, .note = S_DELTA "G=" S_DELTA "H-T" S_DELTA "S is y=c+mx: the gradient is -" S_DELTA "S, the intercept at T=0 is " S_DELTA "H."),
 };
 static sci_form_t const kinet[] = {
-    SCI_FORM("Rate Equation", "rate constant equation new concentration k order units reaction initial units k", rate_f, NULL, .calc = rate_eq, .note = "rate=k[A]\xe5\xc1[B]\xe5\xc2: set each order first.|The rate changes and one concentration does: call it A, with the one before.|The unit of k comes with the answer."),
+    SCI_FORM("Rate Equation", "rate constant equation new concentration k order units reaction initial units k overall order", rate_f, NULL, .calc = rate_eq, .note = "rate=k[A]\xe5\xc1[B]\xe5\xc2: set each order first.|The rate changes and one concentration does: call it A, with the one before.|The unit of k comes with the answer."),
     SCI_FORM("Orders from Rates", "order orders reaction initial rate rates experiment table deduce constant k initial rate method order respect", no_f, NULL, .calc = orders, .grid = &ord_g, .note = "One experiment in a row. Leave a column empty if it is not there.|One value may be empty in a row: it is found."),
     SCI_FORM("Rate from a Graph", "initial rate reaction gradient tangent graph concentration time zero order curve rate from graph", grad_f, grad_e, .calc = gradient, .note = "Two points far apart on the tangent or the straight line."),
     SCI_FORM("Arrhenius Equation", "arrhenius equation activation energy ea constant k rate temperature pre exponential factor ln", arr_f, arr_e, .note = "A has the unit of k: change it with LEFT and RIGHT."),
@@ -2753,7 +2753,7 @@ static sci_form_t const kinet[] = {
     SCI_FORM("ln k Graph: Data", "arrhenius ln k table plot graph activation energy", lnt_f, NULL, .calc = ln_table, .grid = &lnt_g, .graph = ln_graph),
 };
 static sci_form_t const equil[] = {
-    SCI_FORM("Kc", "kc equilibrium homogeneous constant concentration amount moles mixture units start initial terms x change", kc_f, NULL, .calc = equilibrium, .grid = &eq_g, .arg = 0,
+    SCI_FORM("Kc", "kc equilibrium homogeneous equilibrium constant concentration amount moles mixture units start initial terms x change", kc_f, NULL, .calc = equilibrium, .grid = &eq_g, .arg = 0,
         .note = "Number: the one in front in the equation; empty is 1.|Start and one equilibrium amount: the others are found.|A product with no start counts as 0.|A reactant's start empty: found from what was made of a product (its start 0).|Leave out water or a solid that is not in Kc."),
     SCI_FORM("Kp", "kp equilibrium constant partial pressure mole fraction total pressure gas units start initial terms x", kp_f, NULL, .calc = equilibrium, .grid = &eq_g, .arg = 1,
         .note = "Number: the one in front in the equation; empty is 1.|Start and one equilibrium amount: the others are found.|p=mole fraction" S_X "total pressure."),

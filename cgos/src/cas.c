@@ -94,6 +94,7 @@ void cas_reset(void)
     cas_error = CAS_OK;
     cas_why = NULL;
     mknum(0, 1); mknum(1, 1); mknum(-1, 1); mknum(2, 1); mknum(1, 2);
+    N[0] = N[1];        /* V200FMOPTS: "no result" (0) looked at by mistake reads as the number 0, not as whatever lay in the memory */
 }
 
 /* V110FMMECH: what was built since the mark goes, except v: a long solution (letters in every value) filled the arena.

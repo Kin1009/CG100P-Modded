@@ -85,7 +85,7 @@ static void fa(char const *l, char const *t, ...)
 }
 static void fl(char const *t) { line(t, false); }
 /* a decimal as the answers give it */
-static char const *dtx(double v) { static char b[4][32]; static int k; k = (k + 1) & 3; num(v, 10, b[k], sizeof b[k]); return b[k]; }
+static char const *dtx(double v) { static char b[8][32]; static int k; k = (k + 1) & 7; num(v, 10, b[k], sizeof b[k]); return b[k]; }
 
 static int64_t gcd64(int64_t a, int64_t b) { if(a < 0) a = -a; if(b < 0) b = -b; while(b) { int64_t t = a % b; a = b; b = t; } return a ? a : 1; }
 /* the typed text with X (ALPHA) as x; complex: a typed letter I is i, Conjg(z) the letter W (Conjg(w): V),
@@ -392,8 +392,7 @@ static bool z_power(cx c0, cx cn, int n)
         }
         else fl("(for 0 to 2" PIC " add 2" PIC " to the negative angles)");
     }
-    next_part();
-    head("On an Argand diagram");
+    part_head("On an Argand diagram");
     static char const *const shape[] = { "triangle", "square", "pentagon", "hexagon", "heptagon", "octagon" };
     fw("On the circle, centre O, radius " R0 ",", r);
     snprintf(b, sizeof b, "%d points, angle " R0 " apart", n);
@@ -796,6 +795,7 @@ static void ray_says(double th, cx m, cx k, cx px)
     fa(plab("Its equation: "), cos(th) > 0 ? "y = " R0 ", x > " R1 : "y = " R0 ", x < " R1, c_add(c_mul(m, c_sym(S_X)), k), px);
 }
 
+static int arc_locus(cx e, cx ang, int f);      /* x_fmopts3.h */
 static bool one_locus(char const *txt, int f, loc_t *L)
 {
     char s[3][120];
@@ -838,7 +838,11 @@ static bool one_locus(char const *txt, int f, loc_t *L)
         cx t = e[0]; e[0] = e[1]; e[1] = t;
         rel = rel == 0 ? 0 : (rel & 1) ? rel + 1 : rel - 1;
     }
-    if(!loc_side(e[0], &g1, &P, &c1)) return fail("Syntax ERROR", "Type it as printed: |z-2| = 3", f);
+    if(!loc_side(e[0], &g1, &P, &c1)) {
+        int w = rel || !e[1] ? 0 : arc_locus(e[0], e[1], f);
+        L->kind = -1;
+        return w > 0 || (!w && fail("Syntax ERROR", "Type it as printed: |z-2| = 3", f));
+    }
     L->rel = rel;
     bool less = rel == 1 || rel == 3, strict = rel == 1 || rel == 2;
     char const *edge = strict ? "Draw it dashed (not included)" : "Draw it solid (included)";
@@ -848,7 +852,7 @@ static bool one_locus(char const *txt, int f, loc_t *L)
         head("A half-line");
         pt_txt("Starts at ", P.r, P.i);
         fw("(not included), at angle " R0 " to the Re axis", e[1]);
-        answer_text(plab("Half-line")); fa("     ", "from (" R0 ", " R1 ")", P.r, P.i); fa("     ", "at angle " R0, e[1]);
+        answer_p("Half-line"); fa("     ", "from (" R0 ", " R1 ")", P.r, P.i); fa("     ", "at angle " R0, e[1]);
         ray_line(e[1], P.r, P.i, &L->m, &L->k);
         ray_says(L->th, L->m, L->k, P.r);
         if(rel) { fl(edge); fl(less ? "Shade below it: smaller angles" : "Shade above it: greater angles"); }
@@ -892,7 +896,7 @@ static bool one_locus(char const *txt, int f, loc_t *L)
     pt_txt("Distance from ", P.r, P.i);
     pt_txt("against distance from ", Q.r, Q.i);
     L->kind = 0; L->p = P.r; L->q = P.i; L->bx = fval(Q.r); L->by = fval(Q.i);
-    cx mx = sm(c_div(c_add(P.r, Q.r), c_int(2))), my = sm(c_div(c_add(P.i, Q.i), c_int(2)));
+    cx mx = sm_div(c_add(P.r, Q.r), c_int(2)), my = sm_div(c_add(P.i, Q.i), c_int(2));
     cx dx = sm(c_sub(Q.r, P.r)), dy = sm(c_sub(Q.i, P.i));
     pt_txt("Midpoint ", mx, my);
     if(c_is(dy, 0)) { L->m = 0; L->k = mx; fw("Perpendicular: x = " R0, mx); fa(plab("Line "), "x = " R0, mx); }
@@ -1626,7 +1630,7 @@ static bool t_fmat(A)
         if(shape) { fl("(each column is a corner, then its image)"); next_part(); shape_part(&M, &N, &P); return !cas_error || fail("Math ERROR", NULL, 1); }
         if(!mn && !nm) return fail("Dimension ERROR", "These can't be multiplied", 5);
         if(mn && nm && P.r == Q.r) {
-            if(mat_same(&P, &Q)) { fl("MN = NM: they commute"); answer_text(plab("They commute")); }
+            if(mat_same(&P, &Q)) { fl("MN = NM: they commute"); answer_p("They commute"); }
             else if(commute_letter(&P, &Q)) ;
             else {
                 fl("MN and NM are not equal");
@@ -1925,7 +1929,7 @@ static void vec_angle(char const *un, char const *vn, v3_t u, v3_t v, bool sine,
         return;
     }
     double c = fval(dt) / (fval(lu) * fval(lv)), an = acos(c > 1 - 1e-13 ? 1 : c < 1e-13 - 1 ? -1 : c) * 180 / M_PI;
-    fw("cos " AL " = " FRA(R0, R1 "\xa9" R2) " = " R3, dt, lu, lv, sm(c_div(dt, c_mul(lu, lv))));
+    fw("cos " AL " = " FRA(R0, R1 "\xa9" R2) " = " R3, dt, lu, lv, sm_div(dt, c_mul(lu, lv)));
     snprintf(b, sizeof b, AL " = %s" DEG, dtx(an));
     fl(b);
     if(sine) {
@@ -2075,6 +2079,7 @@ static bool angle_letter(v3_t u, v3_t v, cx c, bool sine, char const *us, char c
 }
 /* Vectors: lines and planes. What the fields give decides the parts: angles, where they meet, distances */
 #define LAM_ "\xe6J"
+static void lines_plane(v3_t p, v3_t d1, char const *how, v3_t e);       /* x_fmopts3.h */
 static bool t_fvec(A)
 {
     enum { fA, fB, fV, fL1, fL2, fP1, fP2, fC };
@@ -2269,6 +2274,7 @@ static bool t_fvec(A)
             fw("= " R0, v);
             val_p("Distance=", v);
             next_part();
+            if(!v3_zero(v3_cross(d1, w))) lines_plane(p1, d1, "(A" S2 "-A" S1 ")", w);
         }
         else {
             cx trip = v3_dot(w, cr);
@@ -2310,10 +2316,11 @@ static bool t_fvec(A)
             part_head("The angle between them");
             vec_angle("d" S1, "d" S2, d1, d2, false, "Between lines:");
             next_part();
+            if(meet) lines_plane(p1, d1, "d" S2, d2);
         }
     }
     if(hA && !ab) {
-        if(q1) { head("Point A to the plane"); D1 = pt_plane(P, n1, k1, "the plane"); D1s = sm(cas_expand(c_mul(D1, D1))); S->value(plab(l1 ? "To the plane=" : "Distance="), D1); next_part();
+        if(q1) { head("Point A to the plane"); D1 = pt_plane(P, n1, k1, "the plane"); D1s = sm_ex(c_mul(D1, D1)); val_p(l1 ? "To the plane=" : "Distance=", D1); next_part();
             if(!c_is(D1, 0) && !cas_error) {        /* its foot, and its image in the plane */
                 cx nn = v3_dot(n1, n1), t = sm(c_div(cas_expand(c_sub(k1, v3_dot(P, n1))), nn)), T = c_sym(19);
                 v3_t ft = v3_on(P, n1, t), im = v3_on(P, n1, sm(c_mul(c_int(2), t)));
@@ -2328,7 +2335,7 @@ static bool t_fvec(A)
                 fa("Image ", "(" R0 ", " R1 ", " R2 ")", im.v[0], im.v[1], im.v[2]);
                 next_part();
             } }
-        if(q2) { head("Point A to plane 2"); cx v = pt_plane(P, n2, k2, "plane 2"); S->value(plab("To plane 2="), v); next_part(); }
+        if(q2) { head("Point A to plane 2"); cx v = pt_plane(P, n2, k2, "plane 2"); val_p("To plane 2=", v); next_part(); }
         bool on = l1 && letter < 0 && v3_zero(v3_cross(v3_sub(P, p1), d1));
         if(on) {                            /* the same t from each coordinate */
             head("Is A on the line?");
@@ -2379,6 +2386,9 @@ static bool t_fvec(A)
     return !cas_error || fail("Math ERROR", NULL, 0);
 }
 
+static bool cross_triple(A, v3_t u, v3_t v, v3_t uv);
+static bool cross_zero(v3_t u, v3_t v);
+     /* x_fmopts3.h */
 /* u x v by its rows; a given u x v with letters: the letters; the angle by sin */
 static bool t_fcross(A)
 {
@@ -2422,7 +2432,9 @@ static bool t_fcross(A)
             if(!c_is(e, 0) && fletter(e, -1) < 0) return fail("Math ERROR", "No letter makes them equal", 2);
         }
         next_part();
+        if(v3_zero(g) && !v3_zero(w)) return cross_zero(u, v);
     }
+    if(a[3][0]) return cross_triple(a, u, v, w);
     for(int i = 0; i < 3; i++) if(fletter(u.v[i], -1) >= 0 || fletter(v.v[i], -1) >= 0) return !cas_error || fail("Math ERROR", NULL, 0);
     if(v3_zero(w)) { fl("u\xa9v = 0: u and v are parallel"); answer_p("They are parallel"); return true; }
     cx L = v3_len(w), lu = v3_len(u), lv = v3_len(v), sn = sm_div(L, c_mul(lu, lv));

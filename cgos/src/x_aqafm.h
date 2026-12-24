@@ -3,7 +3,7 @@
    inequalities, rational functions, conics, arc length and surface area, reduction formulae, Simpson's rule, Euler's
    method, oscillations and damping, the hyperbolic functions. Answers are checked by numbers before they are shown. */
 #define INFT "\x7f\x53"
-#define TENDS "\xe6\x91"
+#define TO_ "\xe6\x91"
 #define UNI "\xe6\xc3"
 #define SN "\xe5\xde"
 #define SMN "\xe5\xdc"
@@ -171,6 +171,7 @@ static void eig_power(fm_t const *U, cx const *lam, cx n)
     snprintf(b, sizeof b, "M^(%s) = #", strlen(t) < 12 ? t : "n");
     ma(plab(""), b, &P);
 }
+static void eig_orth(fm_t const *M, v3_t *v, cx const *lam, int n);      /* x_fmopts3.h */
 static bool t_feig(A)
 {
     fm_t M;
@@ -225,7 +226,17 @@ static bool t_feig(A)
         cas_work_reset();
         fa(plab(""), "Char. equation:");
         { cx keep = ch; expr_t *e = m2_new(NULL, 0, false); if(e) { bool low = cas_show_lower; cas_show_lower = true; cas_show(keep, e); cas_show_lower = low; map_xy(e, "y", LAM); expr_t *r = text_row("     "); if(r) { cursor_t c = { r, r->n }; m2_insert_expr(&c, e); c.e = r; c.pos = r->n; m2_insert_string(&c, "=0"); S->shown(NULL, r); } m2_free(e); } }
-        if(!nr) { fl("No real roots: no real eigenvalues, so no invariant line through O"); answer_text(plab("No real eigenvalues")); map_dep = NULL; return true; }
+        if(!nr) {
+            fl("No real roots: no real eigenvalues, so no invariant line through O");
+            answer_text(plab("No real eigenvalues"));
+            map_dep = NULL;
+            for(int i = 0; n == 2 && i < n_roots(so); i++) {       /* the complex ones, by completing the square */
+                cx r = root_at(so, i);
+                fw("Complex: " LAM " = " R0 ", eigenvector (" R1 ", " R2 ")", r, M.m[1], sm(cas_expand(c_sub(r, M.m[0]))));
+                fa(plab("Complex: "), LAM " = " R0, r);
+            }
+            return !cas_error || fail("Math ERROR", NULL, 1);
+        }
         for(int i = 0; i < nr; i++) fw(LAM " = " R0, rt[i]);
         next_part();
         nv = 0;
@@ -282,6 +293,7 @@ static bool t_feig(A)
     P = fm_mul(&P, &adj);
     for(int i = 0; i < n * n; i++) { double x = lev(P.m[i], -1, 0) / lev(d, -1, 0), y = lev(M.m[i], -1, 0); if(!(fabs(x - y) < 1e-6 * (1 + fabs(y)))) return fail("Math ERROR", "Not eigenvectors of M", 6); }
     next_part();
+    if(!a[12][0]) eig_orth(&M, v, lam, n);
     if(a[12][0]) {
         cx p = fparse(a[12], 12, &ok, false);
         if(!ok) return false;
@@ -367,8 +379,9 @@ static bool t_fdet(A)
             cx n[3];
             bool all = true, some = false;
             for(int q = 0; q < 3 && all; q++) {
-                #define CELL_(l) (way ? mat_at(&M, q, l) : mat_at(&M, l, q))
-                n[q] = op == 0 ? CELL_(i) : op == 1 ? c_sub(CELL_(i), CELL_(j)) : op == 2 ? c_add(CELL_(i), CELL_(j)) : c_add(c_add(CELL_(0), CELL_(1)), CELL_(2));
+                #define AT(l) (way ? mat_at(&M, q, l) : mat_at(&M, l, q))
+                n[q] = op == 0 ? AT(i) : op == 1 ? c_sub(AT(i), AT(j)) : op == 2 ? c_add(AT(i), AT(j)) : c_add(c_add(AT(0), AT(1)), AT(2));
+                #undef AT
                 n[q] = cas_expand(n[q]);
                 if(!zero_e(n[q])) { some = true; all = f_divides(fs[k], n[q]); }
             }
@@ -578,7 +591,7 @@ static bool t_flim(A, uint8_t const *ch)
             if(m1 < m2) { big = true; res = c_int(0); break; }
             if(m2) fw("Divide top and bottom by " R0 ":", c_powi(X, m2));
             fw(FRA(R0 "+...", R1 "+..."), cas_expand(c_mul(s1, c_powi(X, -m2))), cas_expand(c_mul(s2, c_powi(X, -m2))));
-            fw("As x" TENDS "0 the terms with x go to 0");
+            fw("As x" TO_ "0 the terms with x go to 0");
             res = m1 > m2 ? c_int(0) : sm(c_div(c1[m1], c2[m2]));
         }
         if(!res) return fail("Math ERROR", "No limit found", 1);
@@ -588,7 +601,7 @@ static bool t_flim(A, uint8_t const *ch)
         if(gn == 2 || gd == 2) return fail("Math ERROR", "No limit found", 1);
         bool z0 = gn == 0 && nv == 0 && gd == 0 && dv == 0, ii = gn == 1 && gd == 1;
         if(c_is(D, 1) && !turn) { }
-        else if(z0) { fw("Top: " R0 TENDS "0", N); fw("Bottom: " R0 TENDS "0", D); }
+        else if(z0) { fw("Top: " R0 TO_ "0", N); fw("Bottom: " R0 TO_ "0", D); }
         else if(ii) { fw("Top: " R0 " grows without limit", N); fw("Bottom: " R0 " grows without limit", D); }
         else {
             snprintf(w[0], 24, "%s", dtx(nv)); snprintf(w[1], 24, "%s", dtx(dv));
@@ -637,7 +650,7 @@ static bool t_flim(A, uint8_t const *ch)
     if(isfinite(g1) && fabs(g1 - want) > 2e-2 * (1 + fabs(want))) return fail("Math ERROR", "No limit found", 1);
     snprintf(l, sizeof l, "Limit=");
     S->value(plab(l), res);
-    if(inf) fw("So as x" TENDS INFT ", " R0 TENDS R1, f, res); else fw("So as x" TENDS R0 ", " R1 TENDS R2, at, f, res);
+    if(inf) fw("So as x" TO_ INFT ", " R0 TO_ R1, f, res); else fw("So as x" TO_ R0 ", " R1 TO_ R2, at, f, res);
     return !cas_error || fail("Math ERROR", NULL, 1);
 }
 

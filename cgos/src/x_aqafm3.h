@@ -32,11 +32,14 @@ static bool fp_chi(A)
     fs_end(rej, lv, "there is an association between ___ and ___.", NULL);
     return true;
 }
+static bool fp_geo(A, uint8_t const *ch);                /* x_fmstat.h */
+static bool fp_design(double m0, double m1, double sd, double part, bool two, double b);
 static bool t_fptest(A, uint8_t const *ch)
 {
     static char const *const nm[3] = { "\xe6\x4a", "p", "\xe6\x4b" };
     static char const *const def[3] = { "\xe6\x4a: the mean number of ___", "p: the probability (proportion) of ___", "\xe6\x4b: the population mean of ___" };
     if(ch[0] == 3) return fp_chi(a);
+    if(ch[0] == 4) return fp_geo(a, ch);
     int k = ch[0] < 3 ? ch[0] : 0, h1 = ch[2] < 3 ? ch[2] : 0, given = ch[8] < 4 ? ch[8] : 0;
     double m0, lv, x, n, sd, m1, c = NAN, d = NAN;
     bool h, ho, hn, hs, ht, hc, hd;
@@ -44,6 +47,15 @@ static bool t_fptest(A, uint8_t const *ch)
     if(!fs_num(a, 1, &m0, &h) || !level_of(a[3], &lv, 3) || !fs_num(a, 4, &x, &ho) || !fs_num(a, 5, &n, &hn) || !fs_num(a, 6, &sd, &hs) || !fs_num(a, 7, &m1, &ht)
         || !fs_num(a, 9, &c, &hc) || !fs_num(a, 10, &d, &hd)) return false;
     if(k == 1 && !(hn && n >= 1 && n == floor(n))) return fail("Missing Value", "n: how many tries", 5);
+    double bt;
+    bool hb = false;
+    if(k == 2 && !fs_num(a, 11, &bt, &hb)) return false;
+    if(hb && !hn && hs && sd > 0) {          /* n from both errors */
+        if(!ht || m1 == m0) return fail("Missing Value", "The true mean", 7);
+        if(bt > 1) bt /= 100;
+        if(!(bt > 0 && bt < 1)) return fail("Range ERROR", "P(Type II): 0 to 1", 11);
+        return fp_design(m0, m1, sd, h1 == 2 ? lv / 2 : lv, h1 == 2, bt);
+    }
     if(k == 2 && !(hn && n >= 1)) return fail("Missing Value", "n: how many in the sample", 5);
     if(k == 2 && !(hs && sd > 0)) return fail("Missing Value", "SD: the population's", 6);
     if(k == 1 && (!(m0 > 0 && m0 < 1) || (ht && !(m1 >= 0 && m1 <= 1)))) return fail("Range ERROR", "p: between 0 and 1", m0 > 0 && m0 < 1 ? 7 : 1);

@@ -94,7 +94,7 @@ dt = sy[sy.find('__attribute__((destructor))'):]
 check('source: sys.c\'s destructor (every way out, abort() too) undoes it', 'cg_codemap_quit();' in dt[:400])
 cc = code_only(read('lib', 'codemap.c'))
 check('source: codemap only adds the parts\' pages when the loader runs the add-in from flash (it maps the others itself)',
-      re.search(r'if\(gint_cu_flash_pages\) \{\s*flash_parts\(\);\s*return true;\s*\}', cc) and cc.index('flash_parts();\n') < cc.index('code_phys(image_size)'))
+      re.search(r'if\(gint_cu_flash_pages\) \{[^}]*flash_parts\(\);\s*return true;\s*\}', cc) and cc.index('flash_parts();\n') < cc.index('code_phys(image_size)'))
 check('source: a safe start (DEL) keeps the OS\'s own exception table, the table still in gint\'s world',
       'if(safe || !s)' in cc and cc.index('gint_cu_flash_pages = (uint32_t)pages;') < cc.index('if(safe || !s)'))
 ch = code_only(read('lib', 'cg.h'))
