@@ -1,0 +1,50 @@
+# Which suites a change needs: tests/groups.py reads this, for tests/run.sh --touched (tests/README.md, "Which suites run when").
+#
+# QUICK   every suite that is not named below runs every time.
+# SLOW    the ones named here run Casio's OS in the emulator, or another long job. They run when a change could show in them:
+#         - it is in one of the suite's own paths (the lines "suite: paths"): what the suite is about, checked against what
+#           its runs execute and against what broke it before
+#         - the suite, a file it loads or a folder it compares with was changed
+#         - it changes code that only the calculator build has (the macros below) in a file that is in nobody's paths
+#         - the file is known to nobody. When unsure, all of them run
+#         Everything else in cgos/src is compiled as it is into the simulator, and the quick suites look at it there. What is left
+#         (time, memory, the length of the add-in) is looked at by the full run, once for a few landed jobs.
+# Paths are from the top of the repository; * is any text, / too.
+
+# a change here counts for every suite: the add-in base, the builds, what runs at the start
+all: lib/* tools/build-* build.sh cgos/CMakeLists.txt cgos/parts-info.json cgos/src/main.c cgos/src/boot.c cgos/src/boot.h cgos/src/coldstr.c cgos/src/coldstr.h cgos/src/inflate.c cgos/src/inflate.h cgos/src/parts.c cgos/src/parts.h cgos/tools/deflate.py cgos/tools/lzpack.py
+
+# and here for no slow one: texts, other programs, the simulator (every quick suite uses it), what makes files that are in the repository
+# themselves (those are looked at)
+none: cgos/sim/* docs/* *.md .github/* .gitignore LICENSE */COPYING COPYING */LICENSE */CHANGES badapple/* cucheck/* demo/* hello/* voxel/* new-addin.sh tools/get-* tools/mk* tools/cbpalette.py tools/cudb.py cgos/tools/*
+
+# compiled away in the simulator, or only there
+macros: M2_HOST CG_COLD CG_PARTS CG_LATE_TEST CG_CODEMAP_TEST
+
+# the slow suites, in the order they start (a few at a time). +path: this suite too, whoever else the change is for
+latetest: +cgos/src/* +cgos/mpy* +cgos/assets/* +cgos/sim/* +cgos/tools/*
+partscachetest:
+partstest:
+partsgiactest: cgos/src/giac_fb.*
+v200stoptest: cgos/src/busy.c cgos/src/keywait.c cgos/src/calc.c cgos/src/eval.c
+v200g3dtest: cgos/src/g3d*
+v200smoothtest: cgos/src/lines* cgos/src/gt_graph.c cgos/src/g3d_draw.c cgos/src/theme.*
+v200boottest: cgos/src/oshook.* cgos/hook/*
+v103powertest: cgos/src/keywait.c cgos/src/powertime.c cgos/src/oshook.* cgos/hook/* cgos/src/offfx.* cgos/src/offstyle.* cgos/src/keepscr.*
+v200animtest: cgos/src/menuanim.* cgos/src/offfx.* cgos/src/offstyle.* cgos/src/theme.* cgos/src/keepscr.* cgos/tools/mkanim.py
+v110idletest: cgos/src/keywait.c cgos/src/powertime.c cgos/src/batt.* cgos/src/batlog.*
+v200snaptest: cgos/src/keywait.c cgos/src/save.* cgos/src/undo.* cgos/src/vars.* cgos/src/tlog.* cgos/src/busy.c cgos/src/keepscr.* cgos/src/shortcall.*
+v101tlbtest: cgos/src/capture.c
+v101boottest: cgos/src/oshook.* cgos/hook/*
+v101settest: cgos/src/settings.* cgos/src/sysapp.c
+v101darktest: cgos/src/theme.*
+v101crashtest: cgos/src/elog.*
+v200countrytest: cgos/src/country.*
+v1giactest: cgos/src/giac_fb.* cgos/src/advanced.* cgos/src/website.*
+v1pwrtest: cgos/src/oshook.* cgos/hook/* cgos/src/offhook_bin.c cgos/src/offfx.*
+v1hwtest: hwbig/*
+onbtest: cgos/src/onboard.* cgos/src/settings.* cgos/src/packed_assets.c cgos/assets/*
+packstest: cgos/src/packed_assets.c cgos/assets/*
+v1hookstest: cgos/src/oshook.* cgos/hook/* cgos/src/offhook_bin.c cgos/src/batt.*
+v1g3dtest: cgos/src/g3d*
+v110colourtest: colour18/*

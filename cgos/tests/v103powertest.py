@@ -20,11 +20,12 @@ host: lib's LZ unpacker (one period at a time) against a byte-at-a-time one, eve
 sim: SIM_NOSTART's messages (System and the welcome tour), the backlight dark before PowerOff, the wake frame.
 src: the wiring.
     python3 tests/v103powertest.py [-v]"""
-import hashlib, os, random, re, shutil, subprocess, sys, tempfile
+import os, random, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
 sys.path.insert(0, HERE)
+import emustore
 import partfiles
 import v101emu as E
 V = '-v' in sys.argv
@@ -231,17 +232,7 @@ def build():
     os.makedirs(WORK, exist_ok=True)
     os.chmod(os.path.dirname(WORK), 0o700)
     os.chmod(WORK, 0o700)
-    src = os.path.join(HERE, 'v103power_emu', 'main.go')
-    bd = os.path.join(WORK, 'drv-src')
-    os.makedirs(bd, exist_ok=True)
-    gomod = 'module drv\n\ngo 1.26\n\nrequire cg50emu v0.0.0\n\nreplace cg50emu => %s\n' % E.EMU_GO
-    exe = os.path.join(WORK, 'drv')
-    if (not os.path.exists(exe) or not os.path.exists(os.path.join(bd, 'main.go'))
-            or open(os.path.join(bd, 'main.go')).read() != open(src).read()
-            or open(os.path.join(bd, 'go.mod')).read() != gomod):
-        shutil.copy(src, os.path.join(bd, 'main.go'))
-        open(os.path.join(bd, 'go.mod'), 'w').write(gomod)
-        subprocess.run([E.GO, 'build', '-o', exe, '.'], cwd=bd, check=True)
+    emustore.link('v103power_emu', os.path.join(WORK, 'drv'))
 
 
 def drv(*steps, flash=None):
@@ -250,25 +241,12 @@ def drv(*steps, flash=None):
     return p.stdout.decode('latin1') + p.stderr.decode('latin1')
 
 
-def cached(name, key, make):
-    st, kf = os.path.join(WORK, name + '.state'), os.path.join(WORK, name + '.key')
-    if not os.path.exists(st) or not os.path.exists(kf) or open(kf).read() != key:
-        make(st)
-        open(kf, 'w').write(key)
-    return st
-
-
-def base():
-    return cached('base', E.sha(E.FLASH, LOADER, os.path.join(WORK, 'drv'), ' '.join(E.CASIO_UK)),
-                  lambda st: drv('boot', 'wait=1500', *E.CASIO_UK, 'put=%s:mpm.bin' % LOADER, 'wait=500', 'save=' + st))
-
-
 def installed(name, tour, flash=None):
-    b = base()
-    fl = os.path.join(WORK, name + '.flash')
-    return cached(name, E.sha(b, G3A, ' '.join(tour), flash or E.FLASH, *partfiles.paths(G3A)),
-                  lambda st: drv('load=' + b, *partfiles.puts(G3A), 'put=%s:CGOS.g3a' % G3A, 'launch=CGOS.g3a', 'wait=2000', *tour,
-                                 'wait=7000', 'save=' + st, 'saveflash=' + fl, flash=flash)), fl
+    """CG100+'s HOME after the tour: the state, and the flash as it is then"""
+    fl, st = os.path.join(WORK, name + '.flash'), emustore.stored(G3A, LOADER)
+    st = emustore.after(st, 'launch=CGOS.g3a', 'wait=2000', *tour, 'wait=7000', flash=flash, say=[emustore.STARTED])
+    drv('load=' + st, 'saveflash=' + fl, flash=flash)
+    return st, fl
 
 
 build()

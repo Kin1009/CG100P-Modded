@@ -132,8 +132,14 @@ check('source: packed_assets.c inflates with zinflate_packed, the Periodic Table
 check('source: mkpacked.py makes those zlib (and calls zinflate_packed)',
       "ZLIB = {'home_sel', 'stat_tabs', 'eq_tabs', 'ps_icons', 'dist_icons', 'mem_icons', 'ps_tabs', 'sheet_tabs', 'eq_icons',\n        'recur_tabs', 'dist_tail', 'dist_poptail'}"
       in read('cgos', 'tools', 'mkpacked.py') and 'zinflate_packed' in read('cgos', 'tools', 'mkpacked.py'))
-rs = read('cgos', 'tests', 'run.sh')
-check('source: run.sh gives each suite 5400 s (SUITE_TIMEOUT)', 'timeout ${SUITE_TIMEOUT:-5400} python3' in rs)
+with tempfile.TemporaryDirectory() as td:      # runsuites.py (run.sh's) itself: the limit it has, and a suite that hangs
+    open(td + '/hangtest.py', 'w').write('import time\nprint("on", flush=True)\ntime.sleep(60)\n')
+    env = {k: v for k, v in os.environ.items() if k not in ('SUITE_TIMEOUT', 'CG_TESTED_DIR')}
+    lim = subprocess.run([sys.executable, '-c', 'import sys; sys.path.insert(0, sys.argv[1]); import runsuites; print(runsuites.LIMIT)', HERE], env=env, capture_output=True, text=True).stdout
+    subprocess.run([sys.executable, HERE + '/runsuites.py', 'hangtest'], cwd=td, env=dict(env, SUITE_TIMEOUT='1', SCORE_OUT=td), timeout=50)
+    hung = read(td + '/hangtest.txt')
+check('run.sh gives each suite 5400 s (SUITE_TIMEOUT), then ends it', 'python3 runsuites.py $PICK' in read('cgos', 'tests', 'run.sh')
+      and lim.strip() == '5400.0' and hung == 'on\nexit 124\n', (lim, hung))
 tl = read('cgos', 'tests', 'v101tlbtest.py')
 check('source: v101tlbtest starts its independent emulator runs at once (stage 1: 13 runs; then 4; then 1)',
       "EX = concurrent.futures.ThreadPoolExecutor(16)" in tl and "fut['cm-exit-a'] = EX.submit" in tl

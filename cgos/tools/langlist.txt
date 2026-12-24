@@ -1,5 +1,5 @@
 # Texts of CG100+ the OS has no words for (tools/langlist.py): what, room in pixels, width in English, where, the text
-Working	wraps	55	cas.c:1034	Sum to
+Working	wraps	55	cas.c:1035	Sum to
 Working	wraps	57	cas_alg.c:1012 cas_cmd.c:348 cas_eqw.c:656 +1	Let U =
 Working	wraps	145	cas_alg.c:1013 cas_cmd.c:349 cas_eqw.c:678 +1	A quadratic in U:
 Working	wraps	93	cas_alg.c:1015 cas_cmd.c:351 cas_cmd.c:378 +11	Factorise:
@@ -3272,11 +3272,11 @@ row	250	144	calc.c:3340	Ordinary Number
 row	250	161	capture.c:104	Capt\\Capt%d.bmp
 row	250	66	capture.c:114	Capt%d
 row	250	73	capture.c:115	Not Capt
-row	250	130	cas.c:174 cas.c:506	It divides by 0
-row	250	249	cas.c:496 eval.c:349	0 to the power 0 has no value
-row	250	284	cas.c:688	tan is undefined there (cos is 0)
-row	250	240	cas.c:721	ln of 0 or a negative number
-row	250	31	cas.c:796	Abs
+row	250	130	cas.c:175 cas.c:507	It divides by 0
+row	250	249	cas.c:497 eval.c:349	0 to the power 0 has no value
+row	250	284	cas.c:689	tan is undefined there (cos is 0)
+row	250	240	cas.c:722	ln of 0 or a negative number
+row	250	31	cas.c:797	Abs
 row	250	451	cas_cmd.c:137	An equation in x and y:\nimplicit() differentiates it
 row	250	294	cas_cmd.c:213	Quotient rule: u=sin(@), v=cos(@)
 row	250	294	cas_cmd.c:213	Quotient rule: u=cos(@), v=sin(@)
@@ -12737,35 +12737,35 @@ row	250	150	sysapp.c:1082	Animation Speed:
 row	250	176	sysapp.c:1083	Start-up Animation:
 row	250	109	sysapp.c:1084	Graph Lines:
 row	250	253	sysapp.c:1115	The calculator's own screen.
-row	250	47	theme.c:42	Light
-row	250	39	theme.c:43	Dark
-row	250	130	theme.c:44	Casio Unlocked
-row	250	119	theme.c:45	High Contrast
-row	250	78	theme.c:46	Midnight
-row	250	51	theme.c:47	Ocean
-row	250	58	theme.c:48	Forest
-row	250	59	theme.c:49	Sunset
-row	250	135	theme.c:50	Solarized Light
-row	250	127	theme.c:51	Solarized Dark
-row	250	42	theme.c:52	Mono
-row	250	39	theme.c:53	Mint
-row	250	63	theme.c:59	Femboy
-row	250	56	theme.c:61	Arctic
-row	250	50	theme.c:62	Grape
-row	250	58	theme.c:63	Coffee
-row	250	50	theme.c:64	Paper
-row	250	80	theme.c:66	Lavender
-row	250	52	theme.c:67	Amber
-row	250	30	theme.c:68	Sky
-row	250	46	theme.c:69	Slate
-row	250	106	theme.c:79	Femboy Dark
-row	250	52	theme.c:84	Ember
-row	250	84	theme.c:85	Blueprint
-row	250	52	theme.c:86	Lemon
-row	250	48	theme.c:87	Retro
-row	250	162	theme.c:88	High Contrast Dark
-row	250	187	theme.c:1346	you've got this, cutie
-row	250	83	theme.c:1908	ocbi @%0
+row	250	47	theme.c:43	Light
+row	250	39	theme.c:44	Dark
+row	250	130	theme.c:45	Casio Unlocked
+row	250	119	theme.c:46	High Contrast
+row	250	78	theme.c:47	Midnight
+row	250	51	theme.c:48	Ocean
+row	250	58	theme.c:49	Forest
+row	250	59	theme.c:50	Sunset
+row	250	135	theme.c:51	Solarized Light
+row	250	127	theme.c:52	Solarized Dark
+row	250	42	theme.c:53	Mono
+row	250	39	theme.c:54	Mint
+row	250	63	theme.c:60	Femboy
+row	250	56	theme.c:62	Arctic
+row	250	50	theme.c:63	Grape
+row	250	58	theme.c:64	Coffee
+row	250	50	theme.c:65	Paper
+row	250	80	theme.c:67	Lavender
+row	250	52	theme.c:68	Amber
+row	250	30	theme.c:69	Sky
+row	250	46	theme.c:70	Slate
+row	250	106	theme.c:80	Femboy Dark
+row	250	52	theme.c:85	Ember
+row	250	84	theme.c:86	Blueprint
+row	250	52	theme.c:87	Lemon
+row	250	48	theme.c:88	Retro
+row	250	162	theme.c:89	High Contrast Dark
+row	250	187	theme.c:1347	you've got this, cutie
+row	250	83	theme.c:1909	ocbi @%0
 row	250	78	varmenu.c:144	List %d: 
 row	250	70	varmenu.c:153	%s Ans: 
 row	250	59	varmenu.c:216	%s Ans

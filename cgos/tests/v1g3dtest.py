@@ -17,7 +17,7 @@
 import json, re, sys, numpy as np, subprocess, io, os, tempfile, shutil
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
-import partfiles
+import emustore
 from conform import cursor_mask, list_strip_mask
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = '../sim/build/sim'
@@ -147,9 +147,8 @@ def ms(key, step, n, setup):
         for k in setup.split(): st += [k] if k.startswith('wait=') else [k, 'wait=300']
         st += ['shot=%s/s.png' % d, key]
         for i in range(n): st += ['shot=%s/%d.png' % (d, i), 'wait=%d' % step]
-        p = subprocess.run([VG + '/cgemu', '-flash', VG + '/flash-storage.bin', '-states', VG + '/states', '--file',
-                            os.path.expanduser('~/dev/cu-loader-flash3/build/mpm.bin') + ':mpm.bin', '--file', seen_cfg(SI_LINES=1) + ':CG100P.CFG',
-                            *partfiles.files('../CGOS.g3a'), '--g3a', '../CGOS.g3a', '--raw', '--key-ms', '20'] + st, capture_output=True, text=True, timeout=900)
+        p = emustore.cgemu(st, '../CGOS.g3a', [(os.path.expanduser('~/dev/cu-loader-flash3/build/mpm.bin'), 'mpm.bin'), (seen_cfg(SI_LINES=1), 'CG100P.CFG')],
+                           opts=['--raw', '--key-ms', '20'])
         if p.returncode: return 99999
         f = [Image.open('%s/%s.png' % (d, i)).convert('RGB').crop((0, 24, 384, 216)).tobytes() for i in ['s'] + list(range(n))]
         ch = [i for i in range(n) if f[i + 1] != f[i]]

@@ -182,7 +182,6 @@ if 'themes' in PARTS:
         check('themes: %d, %s: every edge between the line\'s colour and what is behind it' % (t, k), len(px) > 300 and off.max() <= 12, (len(px), off.max(), line))
 
 #---- casio -------------------------------------------------------------------------------------------------------
-import importlib.util
 src = open('v200g3dtest.py').read(); G3 = {}
 exec(src[src.index('TEMPLATE ='):src.index('#---- grid')], G3)
 if 'casio' in PARTS:
@@ -229,7 +228,6 @@ if 'setting' in PARTS:
     finally: shutil.rmtree(d, ignore_errors=True)
 
 #---- times -------------------------------------------------------------------------------------------------------
-VG = os.path.expanduser('~/dev/cg100/v1giac')
 def ms(cfg, key, step, n, setup):       # from the key to the first and the last change of the frame under the status bar
     d = tempfile.mkdtemp()
     try:
@@ -237,9 +235,7 @@ def ms(cfg, key, step, n, setup):       # from the key to the first and the last
         for k in setup.split(): st += [k] if k.startswith('wait=') else [k, 'wait=700']
         st += ['shot=%s/s.png' % d, key]
         for i in range(n): st += ['shot=%s/%d.png' % (d, i), 'wait=%d' % step]
-        p = subprocess.run([VG + '/cgemu', '-flash', VG + '/flash-storage.bin', '-states', VG + '/states', '--file',
-                            os.path.expanduser('~/dev/cu-loader-flash3/build/mpm.bin') + ':mpm.bin', '--file', cfg + ':CG100P.CFG',
-                            *partfiles.files('../CGOS.g3a'), '--g3a', '../CGOS.g3a', '--raw', '--key-ms', '20'] + st, capture_output=True, text=True, timeout=900)
+        p = emustore.cgemu(st, '../CGOS.g3a', [(os.path.expanduser('~/dev/cu-loader-flash3/build/mpm.bin'), 'mpm.bin'), (cfg, 'CG100P.CFG')], opts=['--raw', '--key-ms', '20'])
         if p.returncode: return (99999, 99999)
         f = [Image.open('%s/%s.png' % (d, i)).convert('RGB').crop((0, 24, 384, 216)).tobytes() for i in ['s'] + list(range(n))]
         ch = [i for i in range(n) if f[i + 1] != f[i]]
@@ -248,7 +244,7 @@ def ms(cfg, key, step, n, setup):       # from the key to the first and the last
 
 
 if 'times' in PARTS:
-    import partfiles
+    import emustore
     from onbcfg import seen_cfg
     CFG = seen_cfg(), seen_cfg(SI_LINES=1)
     J = [(n + ' drawn', 'OK', 10, 70, '5 ' + CURVES[n][0] + ' EXE NEXTTAB') for n in ('sin X', 'X squared', '1/X', 'tan X')]

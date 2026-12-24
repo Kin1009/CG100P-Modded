@@ -45,10 +45,13 @@ TIPS = {'main': '52fb370c', 'v1small': '0813118c', 'v1pwr': 'd583ad25'}
 REMOVED = {'examtest': None, 'ez3test': 24, 'v1smalltest': 47}
 here = baseline(open('baseline.txt').read())
 theirs = {}
+# (by the time they were written: the published history has the same commits under other names)
+AT = {'main': '1797467928', 'v1small': '1797459957', 'v1pwr': '1797466361'}
+by_time = {t: h for h, t in (l.split() for l in git('log', '--format=%H %at', 'HEAD')[1].splitlines())}
 for name, sha in TIPS.items():
-    rc, _ = git('merge-base', '--is-ancestor', sha, 'HEAD')
-    check('tree-has-' + name, rc == 0, '%s (%s) is in this branch' % (name, sha))
-    rc, txt = git('show', sha + ':cgos/tests/baseline.txt')
+    tip = by_time.get(AT[name])
+    check('tree-has-' + name, tip is not None, '%s (%s) is in this branch' % (name, sha))
+    rc, txt = git('show', (tip or sha) + ':cgos/tests/baseline.txt')
     for k, v in baseline(txt).items():
         theirs.setdefault(k, []).append((name, v))
 for k in sorted(theirs):
