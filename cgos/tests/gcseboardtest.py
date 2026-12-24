@@ -97,7 +97,7 @@ FMT = 'HOME EXE 1 2 5 0 EXE SHIFT FORMAT'
 def numbers(l): return ' '.join(' '.join(num(v)) + ' EXE' for v in l)
 HIST = 'HOME DOWN EXE ' + numbers(['0', '1', '1.5', '2', '3']) + ' RIGHT ' + numbers(['90', '48', '22', '8', '12']) + \
        ' NEXTTAB EXE DOWN EXE DOWN EXE EXE UP DOWN DOWN DOWN DOWN DOWN EXE DOWN DOWN EXE DOWN EXE 2 EXE BACK NEXTTAB NEXTTAB'
-def ask(vals): return 'HOME EXP DOWN OK DOWN ' + 'RIGHT ' * 4 + 'DOWN ' + ' '.join('DOWN' if v is None else ' '.join(num(v)) + ' EXE' for v in vals) + ' PGUP OK TOOLS UP OK'
+def ask(vals): return 'HOME EXP 2 TOOLS 2 5 PGUP ' + ' '.join('DOWN' if v is None else ' '.join(num(v)) + ' EXE' for v in vals) + ' NEXTTAB TOOLS UP OK'        # (Financial's card 2, Find: End amount)
 MONTHLY, YEARLY = ask(['48', '3', '-2000', '0', None, '12', '12']), ask(['4', '3', '-2000', '0', None, '1', '1'])
 LINE, MSG = 'Interest once a year?', 'Unequal class widths?'
 for n, b in (('AQA', AQA), ('Edexcel', EDX), ('GCSE', GCSE)):
@@ -243,7 +243,7 @@ with tempfile.TemporaryDirectory() as st:
 #--- 4. its Formulae -----------------------------------------------------------------------------------------------------
 F = 'HOME SQRT DOWN DOWN DOWN DOWN EXE'
 r = run(F, GCSE)
-check('Formulae: the sheet, Must Know, Exact Values', r['t'] == [FM, 'Formulae Sheet', 'Must Know', 'Exact Values'], j(r))
+check('Formulae: the sheet, Must Know, Exact Values', r['t'] == [FM, '1', 'Formulae Sheet', '2', 'Must Know', '3', 'Exact Values'], j(r))
 def pieces(k, b=GCSE):
     out = []
     for f in run(k + ' DOWN' * 70, b)['frames'][len(k.split()):]:

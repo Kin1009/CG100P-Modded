@@ -30,7 +30,7 @@ PANEL = (31, 39, 353, 198)          # inside the list popup's border (outside it
 APPS = {'Graph&Table': 4, 'Statistics': 3, 'Recursion': 6, 'Spreadsheet': 10, 'Dyna Graph': 9, 'Base-N': 13}
 
 cases = []                          # (name, keys, frame file, app or None, panel only, extras)
-for x in scrape('Calculate/'):
+for x in scrape():
     p, k = x['path'], x['keys']
     f = 'ref/scrape/frames/%s.png' % x['frame']
     if p.startswith('Calculate/tab0/catalog/'):

@@ -26,7 +26,7 @@ words = [w for w in words if w != '-v']
 
 entries = [x for x in scrape('Spreadsheet/') if x['path'].startswith('Spreadsheet/')]
 X3 = '1 3 SHIFT XTT XTT EXE HOME'.split()           # x = 3 (Calculate), as on the scraped calculator
-WF1 = [x for x in entries if x['path'] == 'Spreadsheet/wf1/b1-exe'][0]['keys']
+WF1 = [x for x in entries if x['path'] == 'Spreadsheet/wf1/b1-exe'][0]['keys'] if entries else []
 
 def sim_keys(x):
     wf = x['path'].split('/')[1]

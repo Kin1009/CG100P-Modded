@@ -31,5 +31,5 @@ static uint16_t const cb_cols[][5] = {     /* red, green, magenta, cyan, yellow 
     /* Retro              */ { C8(0x8C1E08), C8(0x316444), C8(0x7D2E5A), C8(0x007E94), C8(0x876F1C) },
     /* High Contrast Dark */ { C8(0xE77D58), C8(0x006A27), C8(0xB83371), C8(0x158BB2), C8(0xF0DB2C) },
     /* Gay                */ { C8(0xCD2721), C8(0x03824F), C8(0x892373), C8(0x1D94B7), C8(0xB29023) },
-    /* Gay Dark           */ { C8(0xFF6762), C8(0x71FFBB), C8(0xB767C0), C8(0x318086), C8(0xFBD459) },
+    /* Gay Dark           */ { C8(0xFB7564), C8(0x46DFA1), C8(0xCE277D), C8(0x288797), C8(0xFED459) },
 };
