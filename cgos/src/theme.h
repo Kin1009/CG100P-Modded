@@ -79,9 +79,11 @@ uint16_t theme_map(uint16_t c, int bar);
 /* V200SMOOTH: a smooth line's edge (lines.c): k 32nds of colour c over what is there (both as in VRAM). VRAM gets the mix
    of Casio's colours; in a theme that value is noted with its two colours, and is shown as the mix of the theme's own two
    (a value another pair has already is moved by a step nobody sees), so a finished edge is never recoloured. The notes are
-   on the heap: theme_blend_free() at HOME */
+   on the heap (20 KB in a theme, none in Light). theme_blend_tidy(), at HOME: starts again when there are many, and
+   theme_blend_age moves on: a picture kept from before has to be drawn again */
 uint16_t theme_blend(uint16_t c, uint16_t back, int k);
-void theme_blend_free(void);
+void theme_blend_tidy(void);
+extern uint8_t theme_blend_age;
 /* k 32nds of a, the rest b */
 static inline uint16_t theme_mix32(uint16_t a, uint16_t b, int k)
 {

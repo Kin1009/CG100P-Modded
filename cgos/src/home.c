@@ -217,6 +217,7 @@ static void country_check(void)
 
 static void draw_screen(void)
 {
+    theme_blend_tidy();         /* V200SMOOTH */
     os_clear();
     /* the title stays in the middle; the battery and "UK" stay left */
     os_status(&img_statusbar_home);

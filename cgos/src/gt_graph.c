@@ -564,7 +564,7 @@ static void eq_chain(void)
     int16_t *first = malloc(256 * sizeof *first);
     if(!first) return;
     memset(first, 0xff, 256 * sizeof *first);
-#define EQ_BOX(x, y) (((x) >> 5) * 7 + ((y) >> 5) * 31 & 255)
+#define EQ_BOX(x, y) ((((x) >> 5) * 7 + ((y) >> 5) * 31) & 255)
     for(int k = 0; k < 2 * eq_pn; k++) {
         int16_t *f = &first[EQ_BOX(eq_p[k >> 1].e[(k & 1) * 2], eq_p[k >> 1].e[(k & 1) * 2 + 1])];
         eq_p[k >> 1].next[k & 1] = *f;
@@ -576,7 +576,7 @@ static void eq_chain(void)
         int at = 2 * k + 1;             /* the end that is ahead */
         for(int way = 0; way < 2; way++) {
             int here = way ? at : 2 * k;
-            if(way) { int16_t const *b = &eq_p[at >> 1].e[(at & 1 ^ 1) * 2]; ln_move(b[0] / 32., b[1] / 32.); }
+            if(way) { int16_t const *b = &eq_p[at >> 1].e[((at & 1) ^ 1) * 2]; ln_move(b[0] / 32., b[1] / 32.); }
             for(int count = 0; count <= eq_pn; count++) {
                 piece_t *p = &eq_p[here >> 1];
                 int16_t const *e = &p->e[(here & 1) * 2];
@@ -681,7 +681,7 @@ static char const *et_txt2;
 static double et_e(int e, double x, double y)
 {
     double g = 0, a, h = 1e-7 * (gt_xmax - gt_xmin);
-    if(e == 2 && (!eq_pt(x + h, y, &g) || !eq_pt(x - h, y, &a) || !((g -= a) == g))) g = 0;    /* (a fine step: 0.25 dot's is off by h^2 f''') */
+    if(e == 2 && (!eq_pt(x + h, y, &g) || !eq_pt(x - h, y, &a) || isnan(g -= a))) g = 0;    /* (a fine step: 0.25 dot's is off by h^2 f''') */
     if(e == 3 && !eq_ptx(et_txt2, x, y, &g)) g = NAN;
     return e < 2 ? (e ? x : y) : g;
 }
@@ -1562,6 +1562,7 @@ static uint32_t content_key_tabs(bool any_tabs)
     h = key_add(h, n, sizeof n);
     h = key_add(h, &gt_set, sizeof gt_set);
     h = key_add(h, set_v, sizeof set_v);
+    h = key_add(h, &theme_blend_age, sizeof theme_blend_age);
     h = key_add(h, &theme_cur, sizeof theme_cur);       /* (V200SMOOTH: a line's edges are made for one theme) */
     /* the letters' values, but not the ones a plot runs through (T Y x theta) */
     for(int v = key_no_letters ? 26 : 0; v < 29; v++)

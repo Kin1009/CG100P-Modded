@@ -206,3 +206,4 @@ v200edgestest 701 701
 v200cstest 1933 1933
 v200stoptest 314 314
 v200g3dtest 203 203
+v200smoothtest 348 348

@@ -120,7 +120,7 @@ static void flush(void) { if(L.pend) draw(&L.p, true); L.pend = false; }
 /* the pen's next place, 256ths, inside the box or near it */
 static void go(int x, int y)
 {
-    piece_t n = { L.ix, L.iy, x, y };
+    piece_t n = { .x0 = L.ix, .y0 = L.iy, .x1 = x, .y1 = y };
     int dx = x - n.x0, dy = y - n.y0;
     if(abs(dx) + abs(dy) < 24) return;          /* (nothing to see yet: with the next) */
     n.len = abs(dx) < 23000 && abs(dy) < 23000 ? root(dx * dx + dy * dy) : root((dx >> 3) * (dx >> 3) + (dy >> 3) * (dy >> 3)) * 8;

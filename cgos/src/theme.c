@@ -440,7 +440,15 @@ uint16_t theme_blend(uint16_t c, uint16_t back, int k)
     }
     return blend_new(c, back, k, h);
 }
-void theme_blend_free(void) { free(bl); bl = NULL; bl_n = 0; }
+uint8_t theme_blend_age;
+static void cache_clear(void);
+void theme_blend_tidy(void)
+{
+    if(bl_n < BLENDS * 3 / 4) return;
+    free(bl); bl = NULL; bl_n = 0;
+    theme_blend_age++;
+    cache_clear();
+}
 /* another theme or other graph colours: each mix again (what is behind one was noted before it) */
 static void blend_again(void)
 {
@@ -1847,7 +1855,8 @@ static uint32_t row_context(int y)
             if(y >= popr[k][1] && y <= popr[k][3]) { MIXH(popr[k][0]); MIXH(popr[k][2]); }
     if(tab_x0 >= 0 && y >= bar1_y0 && y <= bar1_y1 && y - bar1_y0 < TAB_ROWS) { MIXH(tab_l[y - bar1_y0]); MIXH(tab_r[y - bar1_y0]); MIXH(dimmed); }
     for(int k = 0; k < rawn; k++)
-        if(y >= rawr[k][1] && y <= rawr[k][3]) { MIXH(rawr[k][0]); MIXH(rawr[k][2]); }    if(fb_on()) {
+        if(y >= rawr[k][1] && y <= rawr[k][3]) { MIXH(rawr[k][0]); MIXH(rawr[k][2]); }
+    if(fb_on()) {
         MIXH(theme_fb_plain);
         for(int k = 0; k < fb_n; k++)
             if(y >= fb_spr[k].y && y < fb_spr[k].y + fb_spr[k].h) {
