@@ -2551,9 +2551,9 @@ row	250	204	cas_cmd.c:2068 x_eqx.c:3646 x_mech.c:1589 +3	No exact integral found
 row	250	329	cas_cmd.c:2102	The expression is too large to work on
 row	250	36	cas_cmd.c:2143	max 
 row	250	95	cas_cmd.c:2143	inflection 
-row	250	241	cas_cmd.c:2357	Area (crosses the x-axis) = 
-row	250	147	cas_cmd.c:2357	Area (crosses at 
-row	250	312	cas_cmd.c:2608	Check the brackets and commas:\n%s
+row	250	241	cas_cmd.c:2358	Area (crosses the x-axis) = 
+row	250	147	cas_cmd.c:2358	Area (crosses at 
+row	250	312	cas_cmd.c:2609	Check the brackets and commas:\n%s
 row	250	160	cas_eqw.c:199	a root does not fit
 row	250	161	cas_eqw.c:200	numeric disagrees
 row	250	272	cas_eqw.c:430	Addition and subtraction laws:

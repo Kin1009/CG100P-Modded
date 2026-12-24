@@ -66,8 +66,8 @@ static bool t_frat(A)
     if(nb < 0) nb = 0;
     head("Where it cuts the axes");
     cx y0 = c_is(b[0], 0) ? 0 : sm(c_div(t[0], b[0]));
-    if(y0) { fw("x = 0: y = " R0, y0); fa(plab(""), "Cuts the y-axis at (0, " R0 ")", y0); } else fl("x = 0: the bottom is 0, so it does not cut the y-axis");
-    if(nt > 0) for(int i = 0; i < nt; i++) { fw("y = 0: top 0, x = " R0, v[i]); fa(plab(""), "Cuts the x-axis at (" R0 ", 0)", v[i]); }
+    if(y0) { fw("x = 0: y = " R0, y0); fa(plab(""), "y-axis: (0, " R0 ")", y0); } else fl("x = 0: the bottom is 0, so it does not cut the y-axis");
+    if(nt > 0) for(int i = 0; i < nt; i++) { fw("y = 0: top 0, x = " R0, v[i]); fa(plab(""), "x-axis: (" R0 ", 0)", v[i]); }
     else fl("y = 0: the top is never 0, so it does not cut the x-axis");
     next_part();
     head("Asymptotes");
@@ -84,8 +84,8 @@ static bool t_frat(A)
         cx q = cas_polydiv(T, B, S_X);
         if(!q || cas_error || c_type(q) != C_LIST) return fail("Math ERROR", NULL, 0);
         fw("Divide: y = " R0 "+" FRA(R1, R2), c_arg(q, 0), c_arg(q, 1), B);
-        fl("For large x the fraction goes to 0");
-        fa(plab(""), "Oblique asymptote y = " R0, c_arg(q, 0));
+        fl("For large x the fraction goes to 0: an oblique asymptote");
+        fa(plab(""), "Asymptote y = " R0, c_arg(q, 0));
     }
     for(int i = 0; i < nb; i++) {
         double l = lev(f, S_X, bx[i] - 1e-5), r = lev(f, S_X, bx[i] + 1e-5);
@@ -125,18 +125,17 @@ static bool t_frat(A)
                 if(!at) fw("(y = " R0 " is the asymptote: never reached)", yv[0]);
                 char const *m = up ? at ? "y " GE " " R0 : "y > " R0 : at ? "y " LE " " R0 : "y < " R0;
                 fw(m, yv[0]);
-                fa(plab("Range: "), m, yv[0]);
+                fa(plab(""), m, yv[0]);
             }
         }
         else {
             bool mid = lev(dy, S_X, (yx[0] + yx[1]) / 2) >= 0;
             bool a0 = frat_at(f, yv[0]), a1 = frat_at(f, yv[1]);
             for(int i = 0; i < 2; i++) if(!(i ? a1 : a0)) fw("(y = " R0 " is the asymptote: never reached)", yv[i]);
-            char m[60], s[80];
+            char m[60];
             snprintf(m, sizeof m, mid ? R0 " %s y %s " R1 : "y %s " R0 " or y %s " R1, a0 ? LE : "<", mid ? a1 ? LE : "<" : a1 ? GE : ">");
             fw(m, yv[0], yv[1]);
-            snprintf(s, sizeof s, "Range: %s", m);
-            fa(plab(""), s, yv[0], yv[1]);
+            fa(plab(""), m, yv[0], yv[1]);
             if(!mid) fw("No points between y = " R0 " and y = " R1, yv[0], yv[1]);
             /* (y = the horizontal asymptote is met only where its line is) */
         }
@@ -153,7 +152,10 @@ static bool t_frat(A)
                 double chk = lev(f, S_X, fval(xs));
                 if(!isfinite(chk) || fabs(chk - yx[i]) > 1e-6 * (1 + fabs(yx[i]))) continue;
                 fw("y = " R0 ": x = " R1, yv[i], xs);
-                fa(plab(""), "Stationary point (" R0 ", " R1 ")", xs, yv[i]);
+                fw("Stationary point (" R0 ", " R1 ")", xs, yv[i]);
+                /* which one, from the curve each side (the range says the same); short, so the point is on the line */
+                double h = 1e-3 * (1 + fabs(fval(xs))), d = lev(f, S_X, fval(xs) - h) + lev(f, S_X, fval(xs) + h) - 2 * yx[i];
+                fa(plab(""), d < 0 ? "Maximum (" R0 ", " R1 ")" : d > 0 ? "Minimum (" R0 ", " R1 ")" : "Point (" R0 ", " R1 ")", xs, yv[i]);
                 shown++;
             }
             if(!shown) fl("None");

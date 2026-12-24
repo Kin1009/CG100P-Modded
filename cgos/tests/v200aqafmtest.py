@@ -80,7 +80,7 @@ TASKS = [
     ('reduction formula', 'reduction formula', 'x^\'N>ex>;0;1;3;$', 35, ['6-2e']),
     ('a limit', 'limit function', '_/1-c3x)_x²>;0;$', 32, ['(9)÷(2)']),
     ('an inequality with a fraction', 'inequality rational', '/x+1_x-2>;_3;$', 35, ['x<2 or x>(7)÷(2)']),
-    ('a rational function', 'range rational function', '/x²+3_x+1>;$', 37, ['x=-1', 'y=x-1', 'y≤(-6) or y≥2']),
+    ('a rational function', 'range rational function', '/x²+3_x+1>;$', 37, ['x=-1', 'y=x-1', 'y≤-6 or y≥2']),
     ('second-order equation', 'second order differential', '_1;4;3;6x;$', 38, ['y=2x+(a)÷(e^(x))+(b)÷(e^(3x))-(8)÷(3)']),
     ('integrating factor', 'integrating factor', '___/2_x>;x^3>;1;2;$', 39, ['Factor=x²', '(x⁶+11)÷(6x²)']),
     ('damped motion', 'damping', '1;13;4;;3;0;$', 22, ['(2sin(3t)+3cos(3t))÷(e^(2t))', 'Light damping']),
