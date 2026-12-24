@@ -3,9 +3,9 @@
 ## A better path first: this subject has to be a part
 
 **The CGOS.g3a that people install has only the number tools for now.** The loader copies at most 3,604,480 bytes of code to RAM and main had
-972 bytes left. The other seven topics are **83 KB** too many, and squeezing can't find that. So:
+about 1 KB left when this began. The other seven topics are **83 KB** too many, and squeezing can't find that. So:
 
-- the usual build has Computer Science with its first topic (nine number tools, also under Base-N's TOOLS). It is 3,600,520 bytes
+- the usual build has Computer Science with its first topic (nine number tools, also under Base-N's TOOLS). It is 3,598,468 bytes of code
 - the builds that run from flash (`tools/build-giac.sh`, `CG_ROM_MIB=8`) have **all of it today**; `CG_CS=1` or `0` before any build says otherwise
 - when CG100+ is a core with parts in storage (docs/ARCHITECTURE.md, the v200core job), Computer Science should be one of the first parts. It is
   written for it: ten files, a handful of functions called from outside, listed in `cs.h`. Unpacked it is about 150 KB. The core has to
@@ -95,12 +95,12 @@ What the two open papers showed, fixed after they were marked:
 *Now:* a row in Database, last, hidden with the + off. In the search, a term that means nothing in A-level Maths (hash table, finite state) lists the
 tools first; VECTOR, GRAPH, MATRIX and SIMPLIFY keep their maths first. Python isn't touched, and nothing links to it: the trace tools ask for the question's program, not for Python.
 
-*Checked:* some 55 of AQA's words typed in HOME. The search suites pass: `searchtest` 692, `homesearchtest` 48, `v110searchtest` 368. With the + off, the new pages' keys
+*Checked:* some 55 of AQA's words typed in HOME. In the simulator a letter typed in the search costs about 0.1 million instructions more, of 7. The search suites pass: `searchtest` 692, `homesearchtest` 48, `v110searchtest` 368. With the + off, the new pages' keys
 show pixel for pixel what a simulator without this job shows (`v200edgestest`, five new pages).
 
 ## 4. Room
 
-Both Pythons' messages are now packed with the forms' text and unpacked before Python starts. That made the room for the new number tools and leaves 3,960 bytes.
+Both Pythons' messages are now packed with the forms' text and unpacked before Python starts. That made the room for the new number tools and leaves 6,012 bytes.
 `latetest` checks that both ways into Python unpack first.
 
 ## Why it is built this way

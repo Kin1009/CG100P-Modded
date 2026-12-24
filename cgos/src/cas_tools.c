@@ -206,7 +206,7 @@ cx cas_newton(cx f, int s, cx x0, int n, int first)
         sv[s] = x;
         double fv = cas_eval(f, sv), dv = cas_eval(d, sv);
         if(!isfinite(fv) || !isfinite(dv)) { cas_work("f or f' has no value here: it fails", 0); break; }
-        if(dv == 0) { cas_work("f'(x)=0 here: it fails (a turning point)", 0); break; }
+        if(dv == 0 || (fabs(dv) < 1e-13 && fabs(fv) > 1e-9)) { cas_work("f'(x)=0 here: it fails (a turning point)", 0); break; }
         double nx = x - fv / dv;
         {
             char t[80];
