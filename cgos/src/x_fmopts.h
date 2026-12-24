@@ -1131,7 +1131,7 @@ static bool fgrp_do(A, uint8_t const *ch, grp_t *g)
     snprintf(t, sizeof t, "Identity %s", g->nm[g->e]); answer_text(t);
     next_part();
     head("Order of each element");
-    int gen = -1, ngen = 0;
+    int gen = -1;
     for(int i = 0; i < n; i++) {
         int p = i, o = 1;
         L = snprintf(t, sizeof t, "%s: ", g->nm[i]);
@@ -1141,7 +1141,7 @@ static bool fgrp_do(A, uint8_t const *ch, grp_t *g)
             L += snprintf(t + L, sizeof t - L, "%s%s=%s", o > 2 ? ", " : "", pw, g->nm[p]);
         } }
         g->ord[i] = (uint8_t)o;
-        if(o == n) { ngen++; if(gen < 0) gen = i; }
+        if(o == n) { if(gen < 0) gen = i; }
         snprintf(t + L, sizeof t - L, "%sorder %d", o > 1 ? ": " : "", o);
         fl(t);
     }

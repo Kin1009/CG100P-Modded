@@ -648,7 +648,7 @@ static bool t_sestm(A, uint8_t const *ch)
     cx X = c_sym(S_X);
     char b[90];
     if(ch[0] == 1) {                        /* the largest of n: 5 F(x) or f, 6 from, 7 to, 8 n */
-        cx F, lo, hi, n;
+        cx F = 0, lo = 0, hi = 0, n = 0;
         for(int i = 5; i < 9; i++) if(!a[i][0]) return fail("Missing Value", i == 5 ? "F(x): the cdf, e.g. x/A" : i == 8 ? "n: N, or a number" : "The least and greatest x", i);
         F = fparse(a[5], 5, &ok, false);
         if(ok) lo = fparse(a[6], 6, &ok, false);
