@@ -17,4 +17,6 @@ bool giac_used(void);                       /* it was asked since CG100+ started
 /* for parts.c */
 bool giac_idle(uint32_t *used);             /* it has memory and nothing of it runs: when it was used last (parts_turn) */
 void giac_close(void);                      /* all its memory back to the heap; the next sum starts it again */
-void giac_look_again(void);                 /* its file may be another one by now: looked through before the next use */
+void giac_look_again(void);                 /* one that could not be used is tried again */
+/* files came over the cable: its own is read through again before the next use, even if it looks the same */
+void giac_new_files(void);

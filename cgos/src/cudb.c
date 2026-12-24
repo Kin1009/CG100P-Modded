@@ -23,6 +23,7 @@
 #include "cudb.h"
 #include "cudb_img.h"
 #include "elog.h"
+#include "giac_run.h"
 #ifndef M2_HOST
 #include "usbflash.h"
 #endif
@@ -1109,6 +1110,7 @@ static void add_files_screen(void)
        would leave My files too (cgemu) */
     (key_wait_release)();
     key_wait_release();
+    giac_new_files();           /* V200GIAC */
     /* the files that came in */
     read_index();
     filter();

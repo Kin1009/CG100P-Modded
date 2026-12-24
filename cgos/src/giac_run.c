@@ -18,8 +18,9 @@ enum { PAGE = 4096, HEAD = 128, PAGES_MAX = GIAC_PART_MAX / PAGE, CHUNKS = 24, C
 static giac_part_t const *const part = (giac_part_t const *)GIAC_PART_BASE;
 
 /* what it costs, for the emulator's peek (tests/giacparttest.py): 'GMEM', sums asked, the heap it holds now (its variables too), the most it held,
-   the last look for its pieces, look through the file and start in us, sums thrown out, the last sum and the longest in ms, starts, looks through */
-__attribute__((used)) volatile uint32_t giac_mem[12] = { 0x474D454D };
+   the last look for its pieces, look through the file and start in us, sums thrown out, the last sum and the longest in ms, starts, looks through,
+   and the pieces its file was in the last time and a mark of where they were */
+__attribute__((used)) volatile uint32_t giac_mem[14] = { 0x474D454D };
 
 static uint8_t *vars_raw, *vars_at;         /* the block its variables are in (NULL: it is not started), and their addresses */
 static uint32_t vars_size, used;
@@ -180,6 +181,11 @@ static int map(int *n)
     if(!why) {
         uint32_t len = word(h + 112);
         *n = (int)((len + PAGE - 1) / PAGE);
+        uint32_t const *at = (uint32_t const *)(h + HEAD);
+        uint32_t pieces = 1, mark = at[0];
+        for(int i = 1; i < *n; i++) { pieces += at[i] != at[i - 1] + PAGE; mark = mark * 31 + at[i]; }
+        giac_mem[12] = pieces;
+        giac_mem[13] = mark;
         if(!cg_codemap_pages((void *)GIAC_PART_BASE, *n, (uint32_t *)(h + HEAD))) why = PART_MEMORY;
         giac_mem[4] = (uint32_t)cu_clock_us() - t0;
         if(!why && (!looked || memcmp(h, head_was, HEAD))) {
@@ -229,14 +235,15 @@ void giac_close(void)
     cur = 0;
 }
 bool giac_idle(uint32_t *when) { *when = used; return vars_raw && !running; }
-void giac_look_again(void) { looked = false; failed = PART_OK; }
+void giac_look_again(void) { failed = PART_OK; }
+void giac_new_files(void) { looked = false; failed = PART_OK; }
 
 int giac_run(char const *in, char *out, int size, unsigned ms, int digits)
 {
     int n = 0, why = failed ? failed : giac_file_there() ? map(&n) : PART_MISSING;
     if(size > 0) out[0] = 0;
     if(why) {
-        if(why != PART_MEMORY) failed = (uint8_t)why;       /* (there may be memory the next time) */
+        if(why != PART_MEMORY) { failed = (uint8_t)why; giac_close(); }     /* (there may be memory the next time) */
         return why == PART_MEMORY ? GIAC_MEMORY : GIAC_ABSENT;
     }
     uint32_t t0 = cg_ms();
@@ -271,6 +278,7 @@ int giac_state(void)
 }
 
 #else       /* the simulator: giac is linked into it (sim-giac, CG_GIAC) or it is not there. SIM_NOPART=giac: not there, as parts.c's others */
+void giac_new_files(void) { }
 #if defined CG_GIAC && CG_GIAC
 bool giac_used(void) { return true; }
 #include "giac_cg.h"
