@@ -1207,6 +1207,30 @@ static int mac_range(cx F, int s, cx *R)
     *R = sm(c_div(k[0], q < 0 ? c_neg(k[1]) : k[1]));
     return !ln ? 1 : q > 0 ? 2 : 3;
 }
+/* the term in x^r of the standard series, a number times x in it */
+static void mac_general(cx f, int s)
+{
+    cx u = 0, X = c_sym(s), R = c_sym(17), one = c_int(1), k;
+    int kd = c_type(f) == C_FN ? c_kind(f) : -1;
+    if(kd >= 0) u = c_arg(f, 0);
+    else if(c_type(f) == C_POW && c_type(c_arg(f, 0)) == C_SYM && c_kind(c_arg(f, 0)) == S_E) { u = c_arg(f, 1); kd = -2; }
+    else return;
+    if(kd == F_LN) u = sm(c_sub(u, one));
+    k = sm(c_div(u, X));
+    if(cas_error || !c_free_of(k, s) || c_is(k, 0) || (kd != -2 && kd != F_SIN && kd != F_COS && kd != F_SINH && kd != F_COSH && kd != F_LN)) { cas_error = 0; return; }
+    bool n1 = fval(k) < 0 && kd == F_LN;
+    cx p = c_mul(n1 ? c_neg(k) : k, X);
+    char b[100];
+    bool br = !c_is(k, 1);
+    char const *pw = kd == F_SIN || kd == F_SINH ? "2r+1" : kd == F_COS || kd == F_COSH ? "2r" : "r";
+    snprintf(b, sizeof b, "%s" FRA("%s" R0 "%s" SUP("%s"), "%s%s"), n1 ? "-" : kd == F_SIN || kd == F_COS ? "(-1)" SUP("r") : kd == F_LN ? "(-1)" SUP("r+1") : "",
+             br ? "(" : "", br ? ")" : "", pw, pw[1] ? kd == F_COS || kd == F_COSH ? "(2r)" : "(2r+1)" : "r", kd == F_LN ? "" : "!");
+    char w[130];
+    snprintf(w, sizeof w, "General term: %s", b); fw(w, p); fa(plab(""), w, p);
+    fl(kd == F_LN ? "(r = 1, 2, 3, ...)" : "(r = 0, 1, 2, ...)");
+    (void)R;
+    cas_error = 0;
+}
 static bool t_fmac(A)
 {
     bool ok = true;
@@ -1303,6 +1327,7 @@ static bool t_fmac(A)
         fw(hi_in && lo_in ? "It only works for -" R0 "\x10x\x10" R0 : hi_in ? "It only works for -" R0 "<x\x10" R0 : lo_in ? "It only works for -" R0 "\x10x<" R0 : "It only works for -" R0 "<x<" R0, rx);
         fa(plab("Valid: "), hi_in && lo_in ? "-" R0 "\x10x\x10" R0 : hi_in ? "-" R0 "<x\x10" R0 : lo_in ? "-" R0 "\x10x<" R0 : "-" R0 "<x<" R0, rx);
     }
+    if(m <= 1) mac_general(f, s);
     next_part();
     f = f0; X = c_sym(S_X);
     #define OUTSIDE(q) (kind > 0 && (fval(q) > fval(rx) + 1e-12 || fval(q) < -fval(rx) - 1e-12 || (!hi_in && fabs(fval(q) - fval(rx)) < 1e-12) || (!lo_in && fabs(fval(q) + fval(rx)) < 1e-12)))
@@ -2824,6 +2849,20 @@ static cx hyp_swap(cx e, int s, cx C, cx Sn)    /* cosh(x), sinh(x) as letters (
     }
     return e;
 }
+/* e^(kx) as u^k; 0: not only those */
+static cx exp_u(cx e, int s, cx U)
+{
+    int ty = c_type(e);
+    if(!e || cas_error) return 0;
+    if(ty == C_ADD || ty == C_MUL) { cx r = c_int(ty == C_ADD ? 0 : 1); for(int i = 0; i < c_n(e); i++) { cx q = exp_u(c_arg(e, i), s, U); if(!q) return 0; r = ty == C_ADD ? c_add(r, q) : c_mul(r, q); } return r; }
+    if(ty == C_POW) {
+        int64_t k;
+        if(c_type(c_arg(e, 0)) == C_SYM && c_kind(c_arg(e, 0)) == S_E) return c_integer(sm(c_div(c_arg(e, 1), c_sym(s))), &k) ? c_powi(U, (int)k) : 0;
+        cx q = exp_u(c_arg(e, 0), s, U);
+        return q && c_free_of(c_arg(e, 1), s) ? c_pow(q, c_arg(e, 1)) : 0;
+    }
+    return c_free_of(e, s) ? e : 0;
+}
 static bool t_fhyp(A)
 {
     bool ok = true;
@@ -2834,17 +2873,22 @@ static bool t_fhyp(A)
     if(s < 0) return fail("Syntax ERROR", "Equation: in x", 0);
     cx l = c_arg(e, 0), r = c_arg(e, 1), X = c_sym(s);
     if(near_eq(l, r, s)) {                  /* true for every x: a proof by exponentials */
-        cx pl = to_exp(l), pr = to_exp(r), xl = cas_expand(pl), xr = cas_expand(pr);
+        cx pl = to_exp(l), pr = to_exp(r), xl = cas_expand(pl), xr = cas_expand(pr), U = c_sym(20), ul = 0, ur = 0;
+        if(!cas_error && (!c_free_of(l, S_X) || !c_free_of(r, S_X)) && fletter(e, s) < 0) {   /* one fraction in u = e^x each */
+            ul = exp_u(pl, s, U); ur = ul ? exp_u(pr, s, U) : 0;
+            if(ur) { ul = cas_factor(cas_together(ul)); ur = cas_factor(cas_together(ur)); }
+            if(cas_error || !ur || c_cmp(ul, ur)) { cas_error = 0; ul = ur = 0; }
+        }
         head("Use the exponential definitions");
         fw("cosh u = " FRA("1", "2") "(e" SUP("u") "+e" SUP("-u") "), sinh u = " FRA("1", "2") "(e" SUP("u") "-e" SUP("-u") ")");
         next_part();
         head("The left side");
         fw(R0 " = " R1, l, pl);
-        fw("= " R0, xl);
+        if(ur) { fw("With u = e" SUP(R0) ", as one fraction:", X); fw("= " R0, ul); } else fw("= " R0, xl);
         next_part();
         head("The right side");
         fw(R0 " = " R1, r, pr);
-        fw("= " R0, xr);
+        fw("= " R0, ur ? ur : xr);
         fl("The same as the left side: shown");
         answer_text(plab("Shown (below)"));
         return !cas_error || fail("Math ERROR", NULL, 0);

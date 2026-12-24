@@ -95,7 +95,16 @@ static cx fparse(char const *s, int f, bool *ok, bool complex)
         else b[n++] = *p++;
     }
     b[n] = 0;
-    cx e = parse(complex ? b : s, f, ok);
+    char d[240];                            /* R2^R printed for R times 2^R: a letter, then a number */
+    char const *q = complex ? b : s;
+    int m = 0;
+    for(char const *p = q; *p && m < 236; p++) {
+        d[m++] = *p;
+        if(((*p >= 'A' && *p <= 'Z') || *p == 'x') && p[1] >= '0' && p[1] <= '9' && (p == q || !((p[-1] >= 'a' && p[-1] <= 'z') || (p[-1] >= 'A' && p[-1] <= 'Z') || (p[-1] & 0x80)))) d[m++] = '*';
+        else if(*p == ')' && p[1] >= '0' && p[1] <= '9') d[m++] = '*';
+    }
+    d[m] = 0;
+    cx e = parse(strlen(q) < 118 ? d : q, f, ok);
     if(!*ok) return 0;
     e = cas_subst(e, 23, c_sym(S_X));
     if(complex) e = cas_subst(e, 8, Ii());
@@ -2142,6 +2151,20 @@ static bool t_fvec(A)
         if(q1 && (l1 || hV)) return angle_letter(l1 ? d1 : V, n1, c, true, l1 ? "d" : "v", "n");
         if(l1 && hV) return angle_letter(V, d1, c, false, "v", "d");
         return fail("Missing Value", "The angle is between two of\nthem: a line and a plane, ...", 3);
+    }
+    if(hA && !hB && hV && !l1 && !q1 && !cas_error) {     /* a point and a vector: the line along it, the plane it is normal to */
+        head("The line through A along the vector");
+        fw("r = (" R0 ", " R1 ", " R2 ")+" LAM_ "(" R3 ", " R4 ", " R5 ")", P.v[0], P.v[1], P.v[2], V.v[0], V.v[1], V.v[2]);
+        fa(plab("Line "), "(" R0 ", " R1 ", " R2 ")+" LAM_ "(" R3 ", " R4 ", " R5 ")", P.v[0], P.v[1], P.v[2], V.v[0], V.v[1], V.v[2]);
+        next_part();
+        head("The plane through A with it as the normal");
+        cx k = v3_dot(P, V), e = c_int(0);
+        for(int i = 0; i < 3; i++) e = c_add(e, c_mul(V.v[i], c_sym(i == 0 ? S_X : i == 1 ? SY : SZ)));
+        fl("r.n = a.n:");
+        fw("r.(" R0 ", " R1 ", " R2 ") = " R3, V.v[0], V.v[1], V.v[2], k);
+        fw(R0 " = " R1, sm(e), k);
+        fa(plab("Plane "), R0 " = " R1, sm(e), k);
+        return !cas_error;
     }
     if(!(hV && q1) && !l1 && !q1) return fail("Missing Value", "Two of them: a line and a plane,\na point and a line, ...", 0);
     g_vname = true;

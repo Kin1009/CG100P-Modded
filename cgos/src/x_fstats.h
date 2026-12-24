@@ -1529,6 +1529,25 @@ static bool t_funif(A, uint8_t const *ch)
     S->value(plab("E(X)="), M);
     S->value(plab("Var(X)="), V);
     next_part();
+    if(!num && CG_FM) {                     /* letters: "prove that the mean and variance are" */
+        head("Prove them");
+        if(disc && c_is(ca, 1)) {
+            fw("E(X) = sum of xP(X=x) = " FRA("1", "n") "(1+2+...+n)");
+            fw("= " FRA("1", "n") "\xa9" FRA("1", "2") "n(n+1) = " FRA("n+1", "2"));
+            fw("E(X" SQ ") = " FRA("1", "n") "(1" SQ "+2" SQ "+...+n" SQ ") = " FRA("1", "n") "\xa9" FRA("1", "6") "n(n+1)(2n+1)");
+            fw("Var(X) = E(X" SQ ")-E(X)" SQ " = " FRA("(n+1)(2n+1)", "6") "-" FRA("(n+1)" SQ, "4"));
+            fw("= " FRA("n+1", "12") "(2(2n+1)-3(n+1)) = " FRA("(n+1)(n-1)", "12") " = " FRA("n" SQ "-1", "12"));
+        }
+        else if(!disc) {
+            fw("E(X) = \xe6\xbb" FRA("x", "b-a") "dx, a to b, = [" FRA("x" SQ, "2(b-a)") "] = " FRA("b" SQ "-a" SQ, "2(b-a)"));
+            fw("= " FRA("(b-a)(b+a)", "2(b-a)") " = " FRA("a+b", "2"));
+            fw("E(X" SQ ") = [" FRA("x" "\xe5\xc3", "3(b-a)") "] = " FRA("b" "\xe5\xc3" "-a" "\xe5\xc3", "3(b-a)") " = " FRA("a" SQ "+ab+b" SQ, "3"));
+            fw("Var(X) = " FRA("a" SQ "+ab+b" SQ, "3") "-" FRA("(a+b)" SQ, "4"));
+            fw("= " FRA("4a" SQ "+4ab+4b" SQ "-3a" SQ "-6ab-3b" SQ, "12") " = " FRA("(b-a)" SQ, "12"));
+            fw("SD = " FRA("b-a", RT("12")) " = " FRA("b-a", "2" RT("3")));
+        }
+        next_part();
+    }
     for(int w = 10; w < 12; w++) {                /* X less than, X more than: letters too, n even and odd apart */
         if(!a[w][0]) continue;
         cx t = parse(a[w], w, &ok);

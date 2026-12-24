@@ -180,7 +180,10 @@ static bool t_fexpo(A)
     double r = NAN, m, sd, v;
     bool hr, hm, hs, h;
     char b[200];
-    if(!fs_num(a, 0, &r, &hr) || !fs_num(a, 1, &m, &hm) || !fs_num(a, 2, &sd, &hs)) return false;
+    bool ok = true, let = false;            /* a letter for the rate: everything with lambda, the proofs too */
+    if(a[0][0]) { cx q = parse(a[0], 0, &ok); if(!ok) return false; let = !isfinite(fval(q)); }
+    hr = false;
+    if((!let && !fs_num(a, 0, &r, &hr)) || !fs_num(a, 1, &m, &hm) || !fs_num(a, 2, &sd, &hs)) return false;
     if(!hr && hm) r = 1 / m;
     else if(!hr && hs) r = 1 / sd;
     bool num_ = hr || hm || hs;
