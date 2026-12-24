@@ -21,10 +21,11 @@ cg100_addin(TARGET cgos FILE "CGOS.g3a" NAME "CG100+" GIAC ROM 4
   # V110FIN, V110G3D: the text of these files, and of every file that is link-time optimised (all but a few, below), is
   # kept deflated and unpacked before main() (src/coldstr.c, a constructor): nothing of theirs may run before that
   # (tests/v1fintest.py 7. checks it)
-  COLD x_statnotes.c x_basen.c cas_cmd.c help.c settings.c homesearch.c DEFLATE tools/deflate.py
+  COLD x_statnotes.c cas_cmd.c help.c settings.c homesearch.c DEFLATE tools/deflate.py
   # imp2: ... and the text of these after the first screen (src/coldstr.h says what they have to do for it), 386 KB kept as 148 KB. It is
   # on the heap, not static RAM. Without it both Pythons and the sciences are too much for RAM, and from flash every save takes longer
   LATE catalog.c x_solve.c x_eqx.c x_formula.c x_mech.c x_alg.c sci.c sci_mr.c sci_chem.c sci_bio.c sci_phys.c
+    cs.c cs_bool.c cs_prog.c cs_algo.c cs_data.c cs_theory.c cs_net.c cs_facts.c x_basen.c
   SOURCES ${CGOS_SOURCES})
 # THEME1: the active theme's palette goes on the way to the display (src/theme.c)
 target_link_options(cgos PRIVATE -Wl,--wrap=dupdate -Wl,--wrap=cg_update_rect)
@@ -58,7 +59,7 @@ foreach(f ${CGOS_OWN})
   get_filename_component(n "${f}" NAME_WE)
   if(NOT n MATCHES "^(g3d_draw|cudb_img|fxdraw|theme|inflate|keywait|boot)$")
     set_property(SOURCE "${f}" APPEND PROPERTY COMPILE_OPTIONS -fno-move-loop-invariants -fno-tree-loop-im -fno-tree-dominator-opts -fno-caller-saves -fmerge-all-constants -fno-tree-sra -fno-reorder-blocks -fno-tree-pre -frename-registers -fno-tree-forwprop -fno-optimize-sibling-calls)
-    if(NOT n MATCHES "^(boot|main|coldstr|inflate|theme|elog|keywait|rigcfg|x_formula|x_solve|x_eqx|catalog|x_mech|x_alg|sci|sci_chem|sci_bio|sci_phys|sci_mr|x_statnotes)$")
+    if(NOT n MATCHES "^(boot|main|coldstr|inflate|theme|elog|keywait|rigcfg|x_formula|x_solve|x_eqx|catalog|x_mech|x_alg|sci|sci_chem|sci_bio|sci_phys|sci_mr|x_statnotes|x_basen|cs|cs_[a-z]+)$")
       set_property(SOURCE "${f}" APPEND PROPERTY COMPILE_OPTIONS -flto)
     endif()
   endif()

@@ -1,0 +1,122 @@
+/* CG100+: Computer Science > Facts to Learn: what AQA 7517 asks to be described, compared or explained and no tool can work out,
+   a page for each topic, short lines in the words that earn the marks. In our own words, from the specification's topics. */
+#include "cs.h"
+#include <string.h>
+
+#define N_(x) (int)(sizeof x / sizeof *x)
+
+/* a page: lines split by |, a blue one starts with # and one kept as it is (code) with a full stop */
+static bool page(char const *s)
+{
+    while(*s) {
+        char t[330];
+        int n = (int)strcspn(s, "|");
+        if(n > 320) n = 320;
+        memcpy(t, s, n);
+        t[n] = 0;
+        if(*t == '#') cs_note("%s", t + 1);
+        else if(*t == '.') cs_put(0, t + 1);
+        else cs_say("%s", t);
+        s += n;
+        if(*s == '|') s++;
+    }
+    return true;
+}
+#define PAGE(name, text) static bool name(void) { return page(text); }
+
+PAGE(p_gates, "#Half adder: adds 2 bits|S = A" CS_XOR "B   C = A" CS_DOT "B|#Full adder: adds 2 bits and a carry in|S = A" CS_XOR "B" CS_XOR "Cin|Cout = A" CS_DOT "B+Cin" CS_DOT "(A" CS_XOR "B)|"
+    "n full adders in a row, each carry out into the next carry in, add two n-bit numbers|"
+    "#Edge-triggered D-type flip-flop: remembers 1 bit|Inputs: data and clock. On the clock's edge the output takes the value of the data input, and keeps it until the next edge|"
+    "#Laws|" CS_BAR "A" CS_DOT "B" CS_END " = " CS_BAR "A" CS_END "+" CS_BAR "B" CS_END "   " CS_BAR "A+B" CS_END " = " CS_BAR "A" CS_END CS_DOT CS_BAR "B" CS_END "|A+A" CS_DOT "B = A   A" CS_DOT "(A+B) = A|A+" CS_BAR "A" CS_END CS_DOT "B = A+B|A" CS_DOT "(B+C) = A" CS_DOT "B+A" CS_DOT "C")
+PAGE(p_data, "#Analogue and digital|ADC: measures the signal at regular intervals (samples) and codes each measurement in binary. DAC: turns the codes back into a voltage|"
+    "Nyquist: sample at least twice the highest frequency, or the sound can't be rebuilt|"
+    "#MIDI|Stores event messages, not sound: note on, note off, pitch, velocity (loudness), channel, instrument. Smaller files, notes easy to edit, instrument easy to change, no quality lost; but no voices, and it sounds different on other devices|"
+    "#Bitmap and vector|Bitmap: a colour for each pixel. Vector: a list of objects with their properties (centre, radius, fill, line width...)|"
+    "Vector: scales with no loss of quality, usually smaller, objects edited one by one. Bitmap: right for photos|"
+    "#Metadata|Data about the file: width, height, colour depth, date|"
+    "#Fixed or floating point|Floating: a much greater range in the same bits. Fixed: simpler, faster sums, the same precision all through. Normalised: the most precision for the bits, one form for each number|"
+    "#ASCII and Unicode|ASCII: 7 bits, 128 characters. Unicode: more bits, so every alphabet and symbol; larger files. The first 128 are the same")
+PAGE(p_cpu, "#Fetch|1. MAR takes the PC's value|2. The address bus carries it to memory, the data bus brings the instruction to the MBR; meanwhile PC goes up by 1|3. CIR takes the MBR's value|"
+    "#Decode, execute|4. The control unit decodes the CIR: opcode and operand|5. Data is fetched if it is needed, the ALU works, the result is stored, the status register is updated|"
+    "#Interrupt|Checked for at the end of each cycle. The registers (volatile environment) are pushed on the stack, the service routine (ISR) runs, the registers are put back and the program goes on|"
+    "Saved because the ISR uses the same registers, and would overwrite them|"
+    "#Faster|More cores (if the program can be split), more cache (recent data and instructions kept close, fewer slow reads of main memory), faster clock, longer word, wider address bus (more memory) or data bus (more bits at a time)|"
+    "#Von Neumann, Harvard|Von Neumann: one memory and bus for instructions and data. Harvard: separate ones, so both are fetched at once, may differ in word length, and a program can't be overwritten; used in embedded systems and signal processors|"
+    "#Stored program|Machine code instructions in main memory are fetched and executed one after another by a processor|"
+    "#Addressing|Immediate: the operand is the value. Direct: the operand is the address of the value")
+PAGE(p_devices, "#Hard disk|Platters spin; an arm moves the head to the track; magnetised spots are 0s and 1s, in tracks and sectors. Large, cheap for each byte, moving parts|"
+    "#Solid-state disk|NAND flash: floating-gate transistors trap electrons to hold bits, read and written in pages, erased in blocks; a controller spreads the wear. Fast, low power, silent, no moving parts, dearer|"
+    "#Optical disk|A laser shines on the track; pits and lands reflect it differently; a sensor reads the change as 1|"
+    "#Laser printer|A drum is charged; a laser discharges it where the image goes; toner sticks there; it rolls onto charged paper; heat and pressure fuse it|"
+    "#Digital camera|Light through the lens falls on a sensor of photosites (CCD or CMOS); each gives a voltage; an ADC makes it a number; red, green and blue filters (Bayer) give colour|"
+    "#Barcode reader|Light is reflected more by white than by black; a photodiode turns it into a voltage, then a digital signal|"
+    "#RFID|The reader sends a radio signal; its energy powers a passive tag's coil; the chip sends its data back. No line of sight, many at once, can be written; dearer, privacy")
+PAGE(p_soft, "#System software|Operating system (hides the hardware's complexity; shares out processor time, memory, input and output), utilities (backup, compression, defragmenter), libraries, translators|"
+    "#Translators|Assembler: assembly to machine code, one to one. Compiler: all at once into object code that runs alone and fast and hides the source. Interpreter: a line at a time, source needed each run, slower, easier to find errors|"
+    "Bytecode: a compiler makes it, a virtual machine on each platform runs it, so it is portable|"
+    "#Low-level language|Machine code, assembly: controls registers and memory directly, small and fast; hard to write, one kind of processor. High-level: like English, one statement is many instructions, portable|"
+    "#Imperative|The program says how, step by step. Object-oriented: classes, with inheritance, encapsulation, polymorphism. Functional: functions applied to arguments, no changing state")
+PAGE(p_oop, "#Class, object|A class is the pattern: attributes and methods. An object is one made from it (instantiation)|"
+    "#Encapsulation|Attributes and methods together in one object, the inside hidden: private (-), public (+), protected (#)|"
+    "#Inheritance|A subclass has all of its parent's attributes and methods, and can add or override them: is a|"
+    "#Polymorphism|One method name, done in the way of each object's class|"
+    "#Association|Has a. Aggregation (empty diamond): the part lives on without the whole. Composition (black diamond): it does not|"
+    "#Design|Encapsulate what varies; favour composition over inheritance; program to interfaces, not implementation|"
+    "#Subroutines|Parameters pass data in; local variables exist only while it runs. A stack frame holds the return address, parameters and local variables|"
+    "#Recursion|A subroutine that calls itself, with a base case that stops it. Too deep: stack overflow|"
+    "#Data structures|Static: fixed size, memory may be wasted. Dynamic: grows on the heap, needs pointers. Stack: last in, first out. Queue: first in, first out; circular: the pointers wrap round, no shuffling|"
+    "Tree: connected, undirected, no cycles. Rooted: one node is the root")
+PAGE(p_sql, "#Read|.SELECT Name, Price|.FROM Product, Sale|.WHERE Product.ID = Sale.ID|.  AND Price < 10|.ORDER BY Price DESC|"
+    "#Two tables: always link them (key = foreign key)|ASC smallest first, DESC largest first. Text and dates in quotes. Ranges: AND, or BETWEEN 5 AND 9|"
+    "#Change|.INSERT INTO Product (ID, Name)|.  VALUES (7, 'Pen')|.UPDATE Product SET Price = 2|.  WHERE ID = 7|.DELETE FROM Product WHERE ID = 7|"
+    "#Make a table|.CREATE TABLE Product (|.  ID INT PRIMARY KEY,|.  Name VARCHAR(30),|.  Price DECIMAL(6,2),|.  Added DATE )|"
+    "Key of two fields: PRIMARY KEY (A, B) as a last line|"
+    "#Overlapping times: A starts before B ends AND A ends after B starts")
+PAGE(p_db, "#Fully normalised|1NF: no repeating groups, every attribute atomic. 2NF: nothing depends on part of a composite key. 3NF: nothing depends on an attribute that is not a key|In short: every attribute depends on the key, the whole key and nothing but the key|"
+    "Why: no data stored twice, so no inconsistent data; easier to update|"
+    "#Keys|Primary: identifies each record. Composite: more than one attribute. Foreign: the primary key of another relation, makes the link|"
+    "#Many-to-many|Needs a relation in between, with both keys|"
+    "#Two clients at once|An update can be lost. Record locks: nobody else can change it until it is released (may deadlock). Serialisation: one after another. Timestamp ordering: checks the read and write times. Commitment ordering: by dependency and time|"
+    "#Client-server|CRUD: Create, Retrieve, Update, Delete are SQL's INSERT, SELECT, UPDATE, DELETE and HTTP's POST, GET, PUT, DELETE (REST). The server answers with JSON or XML|"
+    "JSON: easier to read, shorter, quicker to parse, easier to make. XML: more flexible")
+PAGE(p_big, "#Big Data|Volume: too big for one server. Velocity: streams in and must be answered fast. Variety: structured, unstructured, text, video|"
+    "The lack of structure is the hardest part: it doesn't fit rows and columns, so relational databases don't suit|"
+    "Spread over many servers, so the processing is too: functional programming fits (immutable data, no state, higher-order functions), as the order doesn't matter|"
+    "Machine learning finds the patterns|"
+    "#Fact-based model|Each fact holds one piece of information, with a timestamp, never changed or deleted. Graph schema: nodes, edges, properties|"
+    "#Ethics and law|Consent and privacy, bias in algorithms, who can see it, how long it is kept, false conclusions, one country's data under another's law; Data Protection, Computer Misuse, Copyright, RIPA")
+PAGE(p_net, "#TCP/IP layers|Application: chooses the protocol (HTTP, FTP, SMTP...). Transport: splits into packets, numbers them, adds ports. Network: adds IP addresses, routes. Link: adds MAC addresses, sends on the hardware|"
+    "#Packet switching|Each packet has source and destination address, sequence number, checksum, time to live. Routers send it on by the best way now; the receiver checks and puts them in order, asks again for lost ones|"
+    "#Topology|Star: a cable each to a central switch; one fails, the others go on; no collisions; if the switch fails, all stop. Logical bus: every device sees the data|"
+    "#Client-server, peer-to-peer|Client-server: a central server holds files, accounts, security, backups. Peer-to-peer: all equal, share directly; cheap, simple, for a few|"
+    "#Thin client, thick client|Thin: the server does the work; cheap clients, easy to update; needs a fast network and a strong server|"
+    "#DHCP, NAT|DHCP gives out addresses from a pool, with mask, DNS server and gateway. NAT swaps private for public addresses at the router. Port forwarding: outside requests to one inside machine|"
+    "#DNS|Turns a domain name into an IP address; a server that doesn't know asks another|"
+    "#IPv6|128 bits: IPv4's 32 give too few addresses")
+PAGE(p_wifi, "#CSMA/CA with RTS/CTS|1. Listen: is the channel idle?|2. Busy: wait (a random back-off time), listen again|3. Idle: send Request to Send (RTS)|4. The access point answers Clear to Send (CTS); the others hear it and wait|"
+    "5. Send the data|6. The receiver sends an acknowledgement (ACK)|7. No CTS or no ACK in time: wait a random time and start again|RTS/CTS solves the hidden node: two that can't hear each other|"
+    "#Wireless security|WPA2 encryption, SSID broadcast off, MAC address allow list|"
+    "#Serial, parallel|Serial: a bit at a time on one line; no skew or crosstalk, long distances, cheaper. Parallel: several at once on several lines, short distances|"
+    "Synchronous: a common clock. Asynchronous: a start bit wakes the receiver and starts its clock, a stop bit gives it time for the next")
+PAGE(p_sec, "#Symmetric encryption|One key for both; the key must be sent, and could be caught|"
+    "#Asymmetric encryption|A sends to B: encrypt with B's public key, decrypt with B's private key|"
+    "#Digital signature|1. A hashes the message: a digest|2. A encrypts it with A's private key: the signature|3. Sent with the message, all encrypted with B's public key|4. B decrypts with B's private key, the signature with A's public key|5. B hashes the message: the same digest shows it came from A and was not changed|"
+    "Certificate: an authority says whose public key it is|"
+    "#Firewall|Packet filtering: blocks by address, port or protocol. Stateful inspection: looks at the contents and the connection. Proxy server: goes between, hides addresses, keeps a log|"
+    "#Malware|Virus: attaches to a file, spreads when it runs. Worm: spreads by itself through a network. Trojan: looks useful, isn't")
+
+static cs_tool_t const tools[] = {
+    { "Adders, Flip-Flop, Laws", "Adders, Flip-Flop", "half adder full adder d-type flip flop identities laws of boolean algebra", 0, NULL, p_gates },
+    { "Sound, Images, Coding", "Sound, Images", "midi nyquist analogue digital adc dac vector graphics bitmap metadata unicode", 0, NULL, p_data },
+    { "Processor", "Processor", "fetch execute cycle registers mar mbr cir pc interrupt cache von neumann harvard stored program immediate direct addressing", 0, NULL, p_cpu },
+    { "Storage, Devices", "Storage, Devices", "hard disk ssd solid state optical laser printer digital camera barcode rfid secondary storage", 0, NULL, p_devices },
+    { "Software, Translators", "Software", "operating system utility compiler interpreter assembler bytecode high level language", 0, NULL, p_soft },
+    { "Programming, OOP", "Programming", "object oriented class inheritance polymorphism encapsulation aggregation composition recursion stack frame static dynamic queue", 0, NULL, p_oop },
+    { "SQL", "SQL", "sql select from where insert update delete create table query database", 0, NULL, p_sql },
+    { "Databases", "Databases", "database normalisation normalised primary foreign key entity relationship crud rest json xml record lock", 0, NULL, p_db },
+    { "Big Data, Ethics", "Big Data", "big data volume velocity variety fact based model ethical legal moral", 0, NULL, p_big },
+    { "Networks, Internet", "Networks", "tcp ip stack protocol packet switching router topology star bus client server peer thin client dhcp nat dns ipv6", 0, NULL, p_net },
+    { "WiFi, Transmission", "WiFi", "csma ca rts cts wireless wifi ssid serial parallel synchronous asynchronous start bit stop bit", 0, NULL, p_wifi },
+    { "Security, Encryption", "Security", "symmetric asymmetric encryption public private key digital signature certificate firewall virus worm trojan", 0, NULL, p_sec },
+};
+cs_topic_t const cs_facts = { "Facts to Learn", N_(tools), tools };

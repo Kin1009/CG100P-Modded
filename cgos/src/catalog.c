@@ -34,6 +34,7 @@
 #include "database.h"        /* V110LEARN: Formulae */
 #include "homesearch.h"      /* V110SEARCH: HOME's own rows */
 #include "country.h"         /* V200COUNTRY: the lists' order */
+#include "cs.h"              /* Computer Science */
 #include "sci.h"             /* Database's sciences */
 #include "coldstr.h"
 #include <string.h>
@@ -1366,6 +1367,7 @@ static bool screens_tables;                 /* (board()->tables, set where a sea
 #define SOLVE0 0xD000                       /* V1SOLVE: found[] holds SOLVE0 + t for Solve a Question's type t */
 #define SCI0 0xB000                         /* + a science's form (sci.h), or + SCISUB + a science */
 #define SCISUB 0x800
+#define SCI_MOST 320                       /* forms, sciences and Computer Science's tools together, at most */
 #define NSCI 24                             /* the most listed */
 #define HROW0 0xC000                        /* + a row of hs_rows */
 #define ELEM0 0xC100                        /* + an element's number, 1..118 */
@@ -2418,19 +2420,27 @@ static char const *sci_name(int i, char const **keys)
 {
     static char t[48];
     sci_subject_t const *sb = NULL;
+    int own = i - sci_count() - sci_subjects();         /* Computer Science behind them: its tools, then itself */
+    if(own >= 0) {
+        char const *k = "", *l = own < cs_count() ? cs_name(own, &k) : "Computer Science";
+        if(keys) { *keys = k; return l; }
+        snprintf(t, sizeof t, "%s  %s", l, own < cs_count() ? "Computer Science" : "Database");
+        return t;
+    }
     sci_form_t const *f = i < sci_count() ? sci_form(i, &sb) : NULL;
     if(!f) sb = sci_subject(i - sci_count());
     if(keys) { *keys = f ? f->keys : ""; return f ? f->name : sb->name; }
     snprintf(t, sizeof t, "%s  %s", f ? f->name : sb->name, f ? sb->name : "Database");
     return t;
 }
+static int sci_all(void) { return sci_count() + sci_subjects() + cs_count() + 1; }
 static int sci_score1(int i, char const *q)
 {
     static kept_t m;
-    static uint32_t starts[160];            /* the letters its words start with (bit 31: read): most forms have none with q's */
+    static uint32_t starts[SCI_MOST];            /* the letters its words start with (bit 31: read): most forms have none with q's */
     if(!q[0] || !q[1]) return 255;
     unsigned c = (unsigned)(q[0] | 32) - 'a';
-    if(c < 26 && i < 160) {
+    if(c < 26 && i < SCI_MOST) {
         if(!starts[i]) {
             char const *t[2];
             t[0] = sci_name(i, &t[1]);
@@ -2457,7 +2467,7 @@ static bool one_out(char const *a, int n, char const *q)        /* one letter ch
 }
 static bool sci_near(char *w)                               /* w as the science word it nearly is */
 {
-    int n = sci_count();
+    int n = sci_all();
     for(int i = 0; i < n; i++) {
         char const *k;
         sci_name(i, &k);
@@ -2472,11 +2482,11 @@ static bool sci_near(char *w)                               /* w as the science 
 }
 static __attribute__((noinline)) int home_sci(char const *raw, uint16_t *found, int n)
 {
-    uint8_t sc[256];
+    uint8_t sc[SCI_MOST];
     char q[80] = "", w[72];
-    int all = sci_count() + sci_subjects(), at = 0, low = 255;
-    if(!os_extras || !sci_subjects()) return n;
-    if(all > 256) all = 256;
+    int all = sci_all(), at = 0, low = 255;
+    if(!os_extras) return n;
+    if(all > SCI_MOST) all = SCI_MOST;
     static struct { char typed[24], read[32]; } was[8];         /* the words before the one being typed: read once, not at each letter */
     int j = 0;
     for(char const *p = raw; next_word(&p, w); j++) {
@@ -2891,7 +2901,7 @@ static int home_pick(int picked, cursor_t *c)
 {
     void (*behind)(void) = catalog_behind;
     bool home, typed = false;
-    if(picked >= SCI0 && picked < HROW0) home = picked >= SCI0 + SCISUB ? sci_run(picked - SCI0 - SCISUB) : sci_open(picked - SCI0);
+    if(picked >= SCI0 && picked < HROW0) { int own = picked - SCI0 - SCISUB - sci_subjects(); home = own >= cs_count() ? cs_run() : own >= 0 ? cs_open_tool(own) : picked >= SCI0 + SCISUB ? sci_run(picked - SCI0 - SCISUB) : sci_open(picked - SCI0); }
     else if(picked >= SOLVE0 && picked < SOLVE0 + XS_N) home = xq_solve_only(picked - SOLVE0);
     else if(picked >= SETROW0 && picked < SCREEN0) home = settings_search_open(picked - SETROW0, behind);
     else if(picked >= ELEM0 && picked < ELEM0 + 119) return hs_open_elem(picked - ELEM0);
