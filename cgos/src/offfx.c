@@ -298,8 +298,7 @@ static int run(off_effect_t const *e, int (*ended)(void), bool lent)
     if(!room && ret == -1) ret = -3;
     while(bufs > 0) {
         bufs--;
-        if(buf[bufs].block) { kfree(buf[bufs].block); buf[bufs].block = NULL; }
-        else for(uint32_t l = (uint32_t)p1(buf[bufs].px), end = l + FRAME; l < end; l += 32) __asm__ volatile("ocbp @%0" :: "r"(l) : "memory");
+        if(buf[bufs].block) { kfree(buf[bufs].block); buf[bufs].block = NULL; }    /* (the others: late_back()) */
     }
     return ret;
 }

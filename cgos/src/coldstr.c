@@ -6,6 +6,7 @@
 #include "coldstr.h"
 #ifdef CG_COLD
 #include "../../lib/codemap.h"
+#include "../mpy129/mpy129.h"
 #endif
 #include <stdlib.h>
 #include <string.h>
@@ -105,28 +106,30 @@ void *packed_ram(uint32_t size)
     for(uint32_t l = p | 0x80000000u; l < (p | 0x80000000u) + size; l += 32) __asm__ volatile("ocbp @%0" :: "r"(l) : "memory");
     return (void *)(p | 0xa0000000u);
 }
-static uint8_t lent;            /* of late_list: those that were there and lay in what was lent */
+static uint32_t lent_to;        /* bytes of the area that were lent */
 void *late_lend(int i, uint32_t size)
 {
-    extern uint8_t far_ram[], far_end[];
+    extern uint8_t far_ram[];
     extern late_t const *const late_list[];
+    extern late_t const late_catalog;           /* (the first behind the interpreters' packs) */
     uint8_t *a = far_ram + (uint32_t)i * size, *end = a + size;
     uint32_t phys = cg_codemap_ram(a);
-    if(!phys || end > far_end) return NULL;
+    if(!phys || end > late_catalog.ram || (i && (mpy_running() || mpy129_running()))) return NULL;
     if(there && a < there->ram + there->len) { *there->done = 0; there = NULL; }
     for(int k = 0; late_list[k]; k++) {
         late_t const *p = late_list[k];
-        if(!*p->done || p->ram >= end || p->ram + p->len <= a) continue;
-        *p->done = 0;
-        lent |= (uint8_t)(1 << k);
+        if(p->ram < end && p->ram + p->len > a) *p->done = 0;
     }
     for(uint8_t *l = a; l < end; l += 32) __asm__ volatile("ocbp @%0" :: "r"(l) : "memory");   /* (its cache lines are under this address) */
+    lent_to = (uint32_t)(end - far_ram);
     return (void *)(phys | 0xa0000000u);
 }
 void late_back(void)
 {
-    extern late_t const *const late_list[];
-    for(int k = 0; lent; k++, lent >>= 1) if((lent & 1) && !*late_list[k]->done) late_unpack(late_list[k], NULL);
+    extern uint8_t far_ram[];
+    /* (the frames were drawn at the P1 address: their lines go before the packs' come) */
+    for(uint32_t l = cg_codemap_ram(far_ram) | 0x80000000u, end = l + lent_to; l < end; l += 32) __asm__ volatile("ocbp @%0" :: "r"(l) : "memory");
+    lent_to = 0;
     if(at_work && !there) late_put(at_work);
 }
 #else

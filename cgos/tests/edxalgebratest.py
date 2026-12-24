@@ -5,6 +5,7 @@ the parts of 9MA0/01 and /02 (June 2022, 2023, 2024) that lost marks, and others
 Keys from HOME; the answers and lines are the mark schemes', or worked by hand / SymPy, never the program's own.
 Prints 'passed N of M'."""
 import os, re, subprocess, sys
+from qnames import full
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
@@ -189,7 +190,7 @@ Ws = [('domain', 'Functions f and g', 'Function: Domain', 'Function: Domain'), (
 for q, e, never, a in Ws:
     for b, want in ((1, e), (0, a)):
         if not want: continue
-        t = run(PICK + word(q), b)['texts']
+        t = [full(x) for x in run(PICK + word(q), b)['texts']]
         rows = [x for x in t if any(x.startswith(w) for w in (e, never or e, a or e))]
         check('%s: %s leads to %s' % ('Edexcel' if b else 'AQA', q, want), rows and rows[0].startswith(want) and not (b and never and any(x.startswith(never) for x in t)), t)
 print('passed %d of %d' % (passed, total))

@@ -370,6 +370,7 @@ static void stay_on(bool dark)
     off_done();
     if(dark) os_hw_dim(false);
     dupdate();
+    late_back();                /* (the frames were drawn where the open app's tables lie: offfx.c) */
     vars_resume = -1;
     activity();                 /* (the idle time starts again; the backlight back; the rest saved in the next pause) */
     key_wait_release();
@@ -378,7 +379,7 @@ static void stay_on(bool dark)
 /* V200SNAP, in this order: the picture (ready since before the key: offfx.c), the backlight dark, and only then what
    takes time: the battery log's reading and the save, a piece at a time. ON ends it at any point up to the OS's own
    off. gint_vram is not touched, so the screen after ON is one transfer. */
-static void power_off_(bool autooff)
+static void power_off(bool autooff)
 {
     uint32_t t0 = ac_at ? ac_at : cg_ms();
     ac_at = 0;
@@ -404,7 +405,8 @@ static void power_off_(bool autooff)
         os_hw_dark();
         off_dark = false;
         e.v[1] = tlog_ms((int32_t)(cg_ms() - t0));
-        late_back();            /* (now, in the dark: at ON the first key would wait for it) */
+        late_back();            /* (the frames were drawn where the open app's tables lie, offfx.c. Now, in the dark: at ON the
+                                   first key would wait for it) */
     }
     on_note_now();
     on_log_end();
@@ -466,12 +468,6 @@ static void power_off_(bool autooff)
 #ifdef M2_HOST
     on_note_now();              /* (time stands still here) */
 #endif
-}
-
-static void power_off(bool autooff)
-{
-    power_off_(autooff);
-    late_back();                /* (the frames were drawn where the open app's tables lie: offfx.c) */
 }
 
 /* V200SNAP: SHIFT and AC while the program works (a calculation, a plot, a redraw): nothing scans the keys then, so an off
