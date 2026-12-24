@@ -231,7 +231,7 @@ if want('menus'):
 
 def cfgfile(st):
     d = open(st + '/CG100P.CFG', 'rb').read()
-    return dict(zip(SI, (d[12:92] + d[96:])[:d[5]])), d        # V200STOP: past the 80th they come after the sum
+    return dict(zip(SI, (d[12:92] + d[96:])[:80 + d[123]] if len(d) == 128 else d[12:12 + d[5]])), d        # V200STOP: past the 80th they come after the sum
 
 
 def resum(d):
@@ -389,7 +389,7 @@ if want('saved'):
     pick('Power-off, Effect: Fade', DISP + 'DOWN ' * no + 'OK DOWN OK DOWN OK OK', 'SI_OFFFX', 1)
     pick('Start-up Animation: Fade', DISP + 'DOWN ' * ns + 'OK DOWN DOWN OK', 'SI_STARTANIM', 2)
     r = run(DISP + 'DOWN ' * no + 'OK OK', 0)
-    check('Style without a User Name: no Name', 'Minimal' in rows(r) and 'Name' not in rows(r) and 'Your Own' in rows(r), rows(r))
+    check('Style without a User Name: no Name', 'Minimal' in rows(r) and 'Name' not in rows(r) and 'Your Own File' in rows(r), rows(r))
     r = run(DISP + 'DOWN ' * no + 'OK OK', 0, files=owner())
     check('... with one: Name', 'Name' in rows(r), rows(r))
     r = run(DISP + 'DOWN ' * no + 'OK DOWN OK', 0, SIM_OFFSTYLE='5')
@@ -565,7 +565,7 @@ if want('files'):
 
     def choose(d):
         return run(DISP + 'DOWN ' * n + 'OK OK UP UP UP OK', 0, files={'My files/POWEROFF.CGA': d} if d is not None else {}).err.split('KEY ')[-1]
-    for what, d, says in (('none there', None, 'No file'), ('cut short', OWN[:-5], 'File damaged'), ('500 KB', OWN + bytes(500000), 'File too big'),
+    for what, d, says in (('none there', None, 'Copy your animation'), ('cut short', OWN[:-5], 'File damaged'), ('500 KB', OWN + bytes(500000), 'File too big'),
                           ('3 seconds', OWN[:12] + struct.pack('>H', 250) + OWN[14:], 'Longer than 2 seconds')):
         t = choose(d)
         check('Your Own chosen, %s: "%s"' % (what, says), says in t, t[-300:])

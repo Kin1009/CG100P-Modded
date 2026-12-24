@@ -18,6 +18,7 @@
 #include "advanced.h"
 #include "giac_fb.h"
 #include "settings.h"
+#include "caret.h"
 #include "board.h"
 #include "fn_dist.h"
 #include "fn_stat.h"     /* ST3 */
@@ -3438,7 +3439,13 @@ static void search_title(char const *q)
     for(char const *p = q; *p; p++) if((unsigned char)*p >= 0x80 || (*p >= '0' && *p <= '9') || strchr("+-^().,", *p)) maths = true;
     if(*q && !maths) for(char *p = t + strlen(pre); *p; p++) if(*p >= 'a' && *p <= 'z') *p -= 32;      /* as the keys print the letters */
     int x = os_text_raw(OS_X + 191 - os_text_raw_width(OSF_MENU, t) / 2, OS_Y + 45, OSF_MENU, OS_BLACK, t) - OS_X;
-    if(*q) for(int r = 0; r < 18; r++) { px(x + 1, 45 + r, OS_BLACK); px(x + 2, 45 + r, OS_BLACK); }
+    if(!*q) return;
+    /* V200CARET: it glides and blinks as set (with Casio's cursor and no glide it stands still, as it did) */
+    bool own = os_extras && (CARET_GET(caret_smooth, 0) || CARET_GET(caret_blink_style, 0) || CARET_GET(caret_shape, 0));
+    int x0 = OS_X - FR_X + x + 1, y0 = OS_Y - FR_Y + 45;
+    if(own) m2_blink_mark(x0, y0, x0 + 1, y0 + 17);
+    for(int r = 0; r < 18; r++) { px(x + 1, 45 + r, OS_BLACK); px(x + 2, 45 + r, OS_BLACK); }
+    if(own) { m2_blink_drawn(); m2_blink_char(10); }
 }
 /* V200HOLD: the rows on show keep their text (named, translated and cut once) */
 static struct { int i; char t[112]; } srow[POP_ROWS];
