@@ -12,6 +12,10 @@ COST = {
     ('HOME', 'idle'): (1.1, 477, 0),               # (Link's pop-up: HOME looks for the cable every second)
     ('Calculate, cursor', 'idle'): (2.1, 1064, 132),
     ('Calculate, cursor', 'rest'): (1.0, 123, 0),
+    ('Calculate, Fade', 'idle'): (8.1, 2426, 528),
+    ('Calculate, Fade', 'rest'): (1.0, 123, 0),
+    ('Calculate, Pulse', 'idle'): (12.1, 3342, 792),
+    ('Calculate, Pulse', 'rest'): (1.0, 123, 0),
     ('Statistics', 'idle'): (1.0, 369, 0),
     ('Tools list', 'idle'): (1.0, 368, 0),
     ('Graph', 'idle'): (1.0, 369, 0),
@@ -19,7 +23,7 @@ COST = {
     ('Database', 'idle'): (1.0, 369, 0),
     ('3D Graph', 'idle'): (1.0, 369, 0),
     ('Search', 'idle'): (1.0, 369, 0),
-    ('Geometry, point lit', 'idle'): (1.1, 768, 20),
+    ('Geometry, point lit', 'idle'): (1.1, 851, 225),     # (v200kin173: a whole ring blinks, 15 x 15)
     ('Geometry, point lit', 'rest'): (1.0, 122, 0),
     ('Dyna Graph turning', 'idle'): (5.7, 33367, 86010),
     ('Dyna Graph turning', 'rest'): (1.0, 124, 0),

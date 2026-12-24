@@ -14,17 +14,20 @@
 ## 1. Measured
 
 In the emulator, with the calculator build and Casio's OS 02.20: per second, before -> after. "Left alone" is after the backlight has dimmed.
-"Before" is main when this job began; "after" has what landed since (AC stops long work, Link, 3D Graph in stages).
+"Before" is main when this job began; "after" has what landed since (AC stops long work, Link, 3D Graph in stages, a cursor that glides and fades, Geometry's new look).
 The emulator runs 45 million instructions a second, has no caches or bus waits and can't measure current: the numbers compare builds, they are not a battery life.
 
 | Screen | wake-ups | microseconds awake | pixels sent |
 |---|---|---|---|
 | HOME before the first key | 62.1 -> 63.0 | 4,128 -> 4,166 | 0 |
-| HOME | 1.0 -> 1.1 | 428 -> 476 | 0 |
+| HOME | 1.0 -> 1.1 | 428 -> 480 | 0 |
 | Statistics, a menu, a graph, Spreadsheet, Database, 3D Graph, Search | 1.0 -> 1.0 | 428 -> 369 | 0 |
 | Calculate with the cursor | 2.1 -> 2.1 | 1,058 -> 1,066 | 132 -> 132 |
 | Calculate, left alone | 2.1 -> **1.0** | 932 -> **123** | 132 -> **0** |
-| Geometry with a point lit | 1.1 -> 1.1 | 8,788 -> **767** | 88,704 -> **20** |
+| Calculate, a cursor with Fade (new, the default) | 8.1 | 2,426 | 528 |
+| Calculate, a cursor with Pulse (new) | 12.1 | 3,342 | 792 |
+| either, left alone | 1.0 | 123 | 0 |
+| Geometry with a point lit | 1.1 -> 1.1 | 8,788 -> **851** | 88,704 -> **225** |
 | Geometry, left alone | 1.1 -> 1.0 | 8,595 -> **123** | 87,965 -> **0** |
 | Dyna Graph turning | 5.7 -> 5.7 | 35,390 -> 33,731 | 496,742 -> **86,010** |
 | Dyna Graph, left alone | 5.2 -> 1.0 | 31,669 -> **124** | 442,042 -> **0** |
@@ -35,8 +38,8 @@ The emulator runs 45 million instructions a second, has no caches or bus waits a
 | the same, left alone | never asleep -> 159 | 1,000,000 -> **15,438** | 3,070 -> **0** |
 | Python, sleep() | 161 -> 82 | 7,663 -> 4,836 | 3,404 -> 3,404 |
 | the same, left alone | 161 -> 82 | 7,673 -> 3,585 | 3,416 -> **0** |
-| a menu sliding in (0.4 s) | | 285,998 -> 195,863 | the same |
-| a selection bar gliding (0.3 s) | | 519,593 -> **135,347** | the same |
+| a menu sliding in (0.4 s) | | 285,998 -> 195,745 | the same |
+| a selection bar gliding (0.3 s) | | 519,593 -> **133,363** | the same |
 | Calculate, six minutes with a cable in and no computer answering | 2.5 -> 2.6 | 468 -> **279** | |
 | switched off | 2.0 -> 2.0 | 254 -> 254 | 0 |
 | switched off, a cable in | 2.0 -> 2.0 | 250 -> 250 | 0 |
@@ -49,6 +52,8 @@ The emulator runs 45 million instructions a second, has no caches or bus waits a
 - **Storage:** nothing is written while a screen waits. What was typed is saved once, about 5 s after a burst of typing; that was so before.
 - **HOME costs a little more than before, not less.** Link, which landed meanwhile, looks once a second whether a cable goes in, to open Casio's box. That costs
   more there than this job saved. One of its three looks a second was needless and is gone. It is still a tenth of Casio's HOME.
+- **Fade and Pulse cost more than Casio's blink** while the screen is lit (v200caret, which landed meanwhile), still a third of Casio's own Calculate. Dimmed, they stop
+  with the cursor whole, and cost nothing more.
 - **A cable in:** the emulator only pretends the cable is there, and no computer answers. CG100+ offers its link for 30 s, then ever more rarely (up to every 5 minutes),
   as before. **A cable with a computer that talks to it is not measured.**
 - **Before the first key** CG100+ wakes 62 times a second until the key interrupt has proved itself; the first key ends that. Left alone: it is still
@@ -56,7 +61,7 @@ The emulator runs 45 million instructions a second, has no caches or bus waits a
 
 ## 2. What was wrong, what changed, how it is checked
 
-All of it is in `cgos/tests/v200powertest.py` (125 checks): the table above, where 10 % more than the new number fails, and what each screen does.
+All of it is in `cgos/tests/v200powertest.py` (139 checks): the table above, where 10 % more than the new number fails, and what each screen does.
 
 | What was wrong | What changed |
 |---|---|
@@ -120,9 +125,9 @@ Best job for it: a script with `while not getkey(): pass` with Auto Power Off lo
 ## 6. Also
 
 - **`lib/` changed:** `cg_nap()` is new in `lib/sys.c` and `lib/cg.h`. cg100-sdk needs the same change; nothing was done there. No other repository was touched.
-- **Size:** CGOS.g3a is 1,903,692 bytes with everything in main; about 7,800 of them are this job's. The limit is 2,097,152.
+- **Size:** CGOS.g3a is 1,793,864 bytes with everything in main; about 7,800 of them are this job's. The limit is 2,097,152.
 - **Builds:** all four (normal, giac, codemap test, hwbig) without errors, and no warning in a file this job changed.
 - **Inbox:** one note, about the shared main, followed: merged without the lock, the OS image named by `CG100_OS`.
-- **v200caret and v200dim are not in main yet.** They touch the same waits: whoever lands after this should run v200powertest and measure again.
+- **v200dim is not in main yet.** Whoever lands after this should run v200powertest: a new animation that goes on while dimmed fails it.
 - **For Criftal:** nothing found.
 - Nothing was flashed, copied to a calculator, pushed or published.
