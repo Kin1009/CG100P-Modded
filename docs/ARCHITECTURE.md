@@ -182,7 +182,7 @@ part 258 KB bigger; the rest within 5 ms of the table.
 
 With Geometry and Financial in a part of their own, and their new cards: the core is about 130 KB smaller again.
 
-With giac as a part too: the core 1,794,504 (302,648 left), all parts but giac 2,580,288, giac's file 3,134,688, everything 7,509,480. HOME after a start and the free
+With giac as a part too: the core 1,795,972 (301,180 left), all parts but giac 2,580,276, giac's file 3,134,688, everything 7,510,936. HOME after a start and the free
 heap there are the same with and without giac's file: 667 ms, 3,334,580.
 
 `tests/partsmeasure.py` makes these numbers.

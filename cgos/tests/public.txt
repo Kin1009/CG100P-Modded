@@ -42,8 +42,9 @@ gcseboardtest 265 15 67 image
 gcsecardtest 121 0 23
 gcsestattest 61 4 4 image
 giac1test 0 1 0 image giac
+giacparttest 0 0 0 image giac emulator
 gint1test 36 51 0 image private
-groupstest 72 0 16
+groupstest 73 0 12
 gt4test 35 74 6 image
 gt5test 9 19 2 image
 gttest2 2 97 11 image
@@ -61,7 +62,7 @@ latetest 1856 0 250
 lettertest 3264 542 233 image
 leveltest 56 0 3
 listtest 589 43 7 image
-loadertest 8 0 0 loader
+loadertest 9 0 0
 mattest 3205 60 11 image
 memfilestest 262 0 12
 menunumtest 147 0 7
@@ -104,7 +105,7 @@ puttest 23 0 5
 pwr1test 14 2 1 image loader
 py129libtest 88 0 3
 py129safetest 64 0 4
-py129test 103 27 22 image
+py129test 105 27 18 image
 pycmptest 797 0 3
 recurtest 2413 49 157 image
 rigtest 31 0 22
@@ -136,7 +137,7 @@ uxtest 496 20 15 image
 v101apptest 93 0 3
 v101boottest 0 15 0 image emulator
 v101conictest 0 1058 102 image
-v101crashtest 38 16 6 image emulator
+v101crashtest 39 15 5 image emulator
 v101darktest 0 16 0 image emulator
 v101filestest 100 10 10 image
 v101geom3test 25 0 3
@@ -191,7 +192,7 @@ v1dbtest 5 264 26 image
 v1dynatest 111 228 39 image
 v1fintest 208 1948 157 image
 v1g3dtest 98 315 75 image emulator
-v1giactest 6 27 0 image giac emulator
+v1giactest 9 24 0 image giac emulator
 v1graphtest 27 34 3 image
 v1hookstest 35 12 1 image loader
 v1hwtest 3 34 0 image emulator loader

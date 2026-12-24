@@ -44,8 +44,8 @@ The OS moves files about when storage is written, also by itself: the new suite 
 Emulator, 45 million instructions a second. The core has 193,608 bytes left of its 2 MiB. (The 78 ms: without the file, storage is looked at once more for it each time Calculate is opened, so that
 a file copied over is found.)
 
-That was on the main of 24 Dec, 13:30. With what landed since (Geometry and Financial as `CGAPPS.CGP`, the new cursor): the core 1,794,504 bytes, 302,648 left; all files 4,374,792, with
-giac's 7,509,480; HOME after 667 ms and 3,334,580 bytes free, with and without giac's file. The giac build of the same afternoon: 5,104,204 for its core, 7,534,952 in all.
+That was on the main of 24 Dec, 13:30. With what landed since (Geometry and Financial as `CGAPPS.CGP`, the new cursor): the core 1,795,972 bytes, 301,180 left; all files 4,376,248, with
+giac's 7,510,936; HOME after 667 ms and 3,334,580 bytes free, with and without giac's file. The giac build of the same afternoon: 5,104,204 for its core, 7,534,952 in all.
 
 | from EXE to the answer, first / again, ms | giac build | now |
 |---|---|---|
@@ -86,10 +86,14 @@ heavy sums (∫ 1/(x¹²+1), ∫ x⁹eˣsin x, an equation of degree 8 and the l
 - **A file cut off to 40 bytes** was called "not installed". It is "damaged" now.
 - **Python scripts could write over the parts.** `open('CGMATHS.CGP', 'w')` worked. A script can't open a `.CGP` file for writing, rename or delete it now (`py129test`).
 
+## The error log
+
+A record in `CG100P.LOG` says "normal" or "giac" as before. There is one build now, so "giac" means that giac was asked since CG100+ was started: what matters when a crash is looked into.
+
 ## What a test lost and got back
 
 `v200usbtest` used the giac build as its add-in that runs from flash. CG100+ is never one now, but the guard for such add-ins stays in `lib/`. The test uses the small test add-in
-HwBigF for it (EXE there opens the USB screen), and has five new checks for giac's file.
+HwBigF for it (EXE there opens the USB screen), and has five new checks for giac's file. Four frames of `v1hwtest` were recorded again: one digit in each, the start of the free static RAM, 16 bytes further.
 
 ## Left
 
