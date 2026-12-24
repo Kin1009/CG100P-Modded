@@ -28,11 +28,17 @@ code = lambda s: re.sub(r'/\*.*?\*/|//[^\n]*', '', s, flags=re.S)
 
 # --- 1. source
 cm, sci = read('../CMakeLists.txt'), code(read('../src/sci.c'))
-m = re.search(r'^\s*LATE (.*)$', cm, re.M)
-late = m[1].split() if m else []
-check('CMakeLists: the forms, the search and the sciences are LATE', late == [f + '.c' for f in 'catalog x_solve x_eqx x_formula x_mech x_alg sci sci_mr sci_chem sci_bio sci_phys'.split()], late)
+m = re.search(r'^\s*LATE (.*?)^\s*SOURCES', cm, re.M | re.S)
+late = re.sub(r'#[^\n]*', '', m[1]).split() if m else []
+CS = re.search(r'set\(CGOS_CS (cs_[^)]*)\)', cm)         # Computer Science's topics, in the builds that have them
+PY = 'qstr objstr compile runtime objtype obj argcheck lexer bc'.split()        # the two Pythons'
+check('CMakeLists: the forms, the search, the sciences, Computer Science and Python are LATE', late == [f + '.c' for f in 'catalog x_solve x_eqx x_formula x_mech x_alg sci sci_mr sci_chem sci_bio sci_phys cs x_basen'.split()] + ['${CGOS_CS}'] + [f + '.c' for f in PY], late)
+late = [f for f in late if f[:-2] not in PY and f[0] != '$'] + (CS[1].split() if CS else [])
+check('... and all of its files', sorted(f for f in late if f.startswith('cs_')) == sorted(f for f in os.listdir('../src') if re.fullmatch(r'cs_\w+\.c', f)), late)
+pyr = code(read('../src/py_run.c'))
+check('py_run.c: Python starts, and a script is looked at, after late_text()', re.search(r'bool start\(void\) \{ late_text\(\);', pyr) and re.search(r'late_text\(\);\s*bool ok = plus \? mpy129_syntax_ok', pyr))
 own = re.search(r'NOT n MATCHES "\^\((boot\|main[^)]*)\)', cm)
-check('CMakeLists: none of them is link-time optimised (its text would be unpacked at the start)', own and all(f[:-2] in own[1].split('|') for f in late))
+check('CMakeLists: none of them is link-time optimised (its text would be unpacked at the start)', own and all(any(re.fullmatch(p, f[:-2]) for p in own[1].split('|')) for f in late))
 # what the other files take from these, by the simulator's objects (calculator-only main.c takes nothing: its source is looked at)
 OBJ = '../sim/build/obj/'
 def nm(o, *a): return [l.split() for l in subprocess.run(['nm', *a, OBJ + o], capture_output=True, text=True).stdout.splitlines()]
@@ -42,13 +48,14 @@ used = {l[-1] for o in sorted(os.listdir(OBJ)) if o.endswith('.o') and o[:-2] no
 taken = {n: given[n] for n in used if n in given}
 funcs, data = sorted(n for n in taken if taken[n][1] == 'T'), sorted(n for n in taken if taken[n][1] != 'T')
 # they use no text of these files themselves: cat_hint_find reads a name through cat_token_text only, sci_subjects counts
-FREE = ['cat_hint_find', 'sci_subjects']
+# (cs_harness: tests only, the simulator's)
+FREE = ['cat_hint_find', 'cs_harness', 'sci_subjects']
 src = {f: code(read('../src/%s.c' % f)) for f in lf}
 bare = [n for n in funcs if n not in FREE and not re.search(r'^(?!static)[a-z][^\n;=]*[ *]%s\([^;{]*\)\s*\{\s*late_text\(\);' % n, src[taken[n][0]], re.M)]
 check('every function of theirs that another file calls says late_text() first (%d of them)' % (len(funcs) - len(FREE)), len(funcs) > 30 and not bare, bare)
-check('the two that do not are there and are small', all(n in funcs for n in FREE), funcs)
-# (flags, numbers and hooks; a table of names would be read with no late_text() before it)
-HOOKS = 'catalog_area_pick catalog_behind catalog_fields catalog_go_home catalog_home catalog_home_calc catalog_home_exit catalog_solid_edge catalog_solve_home xq_draw_e xq_home'.split()
+check('those that do not are there and are small', all(n in funcs for n in FREE), funcs)
+# (flags, numbers and hooks, and Computer Science's number tools, whose address Base-N hands to cs_popup(); a table of names would be read with no late_text() before it)
+HOOKS = 'catalog_area_pick catalog_behind catalog_fields catalog_go_home catalog_home catalog_home_calc catalog_home_exit catalog_solid_edge catalog_solve_home cs_basen xq_draw_e xq_home'.split()
 check('no other file reads a table of theirs', data == HOOKS, data)
 for f in ('main.c', 'packed_assets.c'):
     t = code(read('../src/' + f))

@@ -86,6 +86,10 @@ void *cs_mem(int size);         /* zeroed, freed when the run is over; NULL: no 
 /* cs_bool.c: a typed expression with its bars, for the form */
 void cs_bool_show(char const *typed, char *out, int size);
 
+/* 0: the number tools only (cgos/CMakeLists.txt: the build that is copied to RAM has no room for the other topics) */
+#ifndef CG_CS
+#define CG_CS 1
+#endif
 extern cs_topic_t const cs_basen, cs_boolean, cs_trace, cs_algo, cs_data, cs_theory, cs_net, cs_facts;
 
 /* Called from outside */

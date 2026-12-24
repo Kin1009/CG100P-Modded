@@ -5,6 +5,24 @@ project(CGOS VERSION 0.1 LANGUAGES C ASM)
 include(${CMAKE_CURRENT_SOURCE_DIR}/../lib/cg100.cmake)
 
 file(GLOB CGOS_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c")
+# V200CS: Computer Science (AQA 7517). The build copied to RAM is full (0x370000 bytes): it has the number tools, which Base-N's
+# TOOLS opens too, and not the other seven topics (83 KB too many, 24 Dec). The builds that run from flash have them all.
+# CG_CS=1 or 0 (environment) says otherwise
+set(CGOS_CS "")
+if(DEFINED ENV{CG_CS})
+  set(cs "$ENV{CG_CS}")
+elseif(DEFINED ENV{CG_GIAC} OR DEFINED ENV{CG_ROM_MIB})
+  set(cs 1)
+else()
+  set(cs 0)
+endif()
+if(cs)
+  set(CGOS_CS cs_bool.c cs_prog.c cs_algo.c cs_data.c cs_theory.c cs_net.c cs_facts.c)
+  add_compile_definitions(CG_CS=1)
+else()
+  list(FILTER CGOS_SOURCES EXCLUDE REGEX "/cs_[a-z]+\\.c$")
+  add_compile_definitions(CG_CS=0)
+endif()
 # V110PYTHON: the Python app's interpreter (mpy/: MicroPython 1.9.4, MIT), 125 KB
 file(GLOB CGOS_MPY CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/mpy/*.c" "${CMAKE_CURRENT_SOURCE_DIR}/mpy/py/*.c")
 # PY129: ... and the one of the + (mpy129/: MicroPython 1.29, MIT); mpy129/rename.h keeps their names apart
@@ -25,7 +43,9 @@ cg100_addin(TARGET cgos FILE "CGOS.g3a" NAME "CG100+" GIAC ROM 4
   # imp2: ... and the text of these after the first screen (src/coldstr.h says what they have to do for it), 386 KB kept as 148 KB. It is
   # on the heap, not static RAM. Without it both Pythons and the sciences are too much for RAM, and from flash every save takes longer
   LATE catalog.c x_solve.c x_eqx.c x_formula.c x_mech.c x_alg.c sci.c sci_mr.c sci_chem.c sci_bio.c sci_phys.c
-    cs.c cs_bool.c cs_prog.c cs_algo.c cs_data.c cs_theory.c cs_net.c cs_facts.c x_basen.c
+    cs.c x_basen.c ${CGOS_CS}
+    # V200CS: the two Pythons' messages and names (16 KB): src/py_run.c is the only way into them, and unpacks first
+    qstr.c objstr.c compile.c runtime.c objtype.c obj.c argcheck.c lexer.c bc.c
   SOURCES ${CGOS_SOURCES})
 # THEME1: the active theme's palette goes on the way to the display (src/theme.c)
 target_link_options(cgos PRIVATE -Wl,--wrap=dupdate -Wl,--wrap=cg_update_rect)

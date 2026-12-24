@@ -2325,7 +2325,7 @@ row	250	119	board.c:11	Edexcel: GCSE
 row	250	132	calc.c:98 solver.c:426 solver.c:428 +2	TOOLS: Working
 row	250	105	calc.c:647 fin_work.c:202 gt_exact.c:262 +2	Working: %s
 row	250	127	calc.c:648	Working: solve
-row	250	69	calc.c:649 cs.c:261 sci.c:1204 +1	Working
+row	250	69	calc.c:649 cs.c:270 sci.c:1204 +1	Working
 row	250	43	calc.c:2075 calc.c:2089	with 
 row	250	78	calc.c:2083	its value
 row	250	39	calc.c:2092 numineq.c:234 numineq.c:239 +4	 and 
@@ -3274,7 +3274,7 @@ row	250	128	catalog.c:2318	centre gravity
 row	250	135	catalog.c:2319	triangle forces
 row	250	88	catalog.c:2322	fifth time
 row	250	145	catalog.c:2322	probability plot
-row	250	153	catalog.c:2425 catalog.c:2427 cs.c:830 +2	Computer Science
+row	250	153	catalog.c:2425 catalog.c:2427 cs.c:841 +2	Computer Science
 row	250	91	catalog.c:2612	least most
 row	250	133	catalog.c:2676	3d dimensional
 row	250	88	catalog.c:2736	Constants
@@ -3316,11 +3316,11 @@ row	250	64	conic_graph.c:735	Rcos =P
 row	250	140	conic_graph.c:736	Rcos (-(3)\xbb2)=P
 row	250	112	conic_graph.c:736	Rcos (-\xbb2)=P
 row	250	75	conic_graph.c:917 gt_sketch.c:1249	Step=%s
-row	250	196	cs.c:340	Try a shorter question
-row	250	188	cs.c:641	(no room for the rest)
-row	250	70	cs.c:674	Example
-row	250	98	cs.c:676	Insert Line
-row	250	98	cs.c:880	truth table
+row	250	196	cs.c:349	Try a shorter question
+row	250	188	cs.c:652	(no room for the rest)
+row	250	70	cs.c:685	Example
+row	250	98	cs.c:687	Insert Line
+row	250	125	cs.c:892	floating point
 row	250	145	cs_algo.c:34	At most 24 items
 row	250	118	cs_algo.c:34	Type the list,
 row	250	219	cs_algo.c:34	19 letters or digits each
@@ -10120,42 +10120,42 @@ search words	-	495	catalog.c:2309	slope rough smooth inclined particle friction 
 search words	-	367	catalog.c:2317	series expansion ascending index indices
 search words	-	252	catalog.c:2321	rod beam plank ladder lamina
 search words	-	154	catalog.c:2947	dy/dx  derivative
-search words	-	91	cs.c:880	hash table
-search words	-	99	cs.c:880	trace table
-search words	-	84	cs.c:880	baud rate
-search words	-	70	cs.c:880	bit rate
-search words	-	102	cs.c:880	sample rate
-search words	-	83	cs.c:880	bit depth
-search words	-	111	cs.c:880	colour depth
-search words	-	122	cs.c:880	state machine
-search words	-	106	cs.c:880	finite state
-search words	-	145	cs.c:880	state transition
-search words	-	125	cs.c:880	floating point
-search words	-	121	cs.c:881	shortest path
-search words	-	121	cs.c:881	binary search
-search words	-	117	cs.c:881	linear search
-search words	-	93	cs.c:881 cs_algo.c:610	merge sort
-search words	-	102	cs.c:881	bubble sort
-search words	-	89	cs.c:881	run length
-search words	-	121	cs.c:881	fetch execute
-search words	-	86	cs.c:881	de morgan
-search words	-	91	cs.c:881	half adder
-search words	-	88	cs.c:881	full adder
-search words	-	76	cs.c:881	flip flop
-search words	-	43	cs.c:881	big o
-search words	-	73	cs.c:881	big data
-search words	-	140	cs.c:881	time complexity
-search words	-	88	cs.c:882	logic gate
-search words	-	113	cs.c:882	logic circuit
-search words	-	167	cs.c:882	regular expression
-search words	-	146	cs.c:882	regular language
-search words	-	128	cs.c:882	reverse polish
-search words	-	91	cs.c:882	public key
-search words	-	101	cs.c:882	private key
-search words	-	153	cs.c:882	computer science
-search words	-	124	cs.c:882	relative error
-search words	-	128	cs.c:882	absolute error
-search words	-	110	cs.c:882	context free
+search words	-	124	cs.c:892	relative error
+search words	-	128	cs.c:892	absolute error
+search words	-	153	cs.c:892	computer science
+search words	-	83	cs.c:892	bit depth
+search words	-	111	cs.c:892	colour depth
+search words	-	102	cs.c:892	sample rate
+search words	-	98	cs.c:894	truth table
+search words	-	91	cs.c:894	hash table
+search words	-	99	cs.c:894	trace table
+search words	-	84	cs.c:894	baud rate
+search words	-	70	cs.c:894	bit rate
+search words	-	122	cs.c:894	state machine
+search words	-	106	cs.c:894	finite state
+search words	-	145	cs.c:894	state transition
+search words	-	121	cs.c:895	shortest path
+search words	-	121	cs.c:895	binary search
+search words	-	117	cs.c:895	linear search
+search words	-	93	cs.c:895 cs_algo.c:610	merge sort
+search words	-	102	cs.c:895	bubble sort
+search words	-	89	cs.c:895	run length
+search words	-	121	cs.c:895	fetch execute
+search words	-	86	cs.c:895	de morgan
+search words	-	91	cs.c:895	half adder
+search words	-	88	cs.c:895	full adder
+search words	-	76	cs.c:895	flip flop
+search words	-	43	cs.c:895	big o
+search words	-	73	cs.c:895	big data
+search words	-	140	cs.c:895	time complexity
+search words	-	88	cs.c:896	logic gate
+search words	-	113	cs.c:896	logic circuit
+search words	-	167	cs.c:896	regular expression
+search words	-	146	cs.c:896	regular language
+search words	-	128	cs.c:896	reverse polish
+search words	-	91	cs.c:896	public key
+search words	-	101	cs.c:896	private key
+search words	-	110	cs.c:896	context free
 search words	-	128	cs_algo.c:610	3 nested loops
 search words	-	450	cs_algo.c:624	bubble sort merge sort sorting algorithm pass swap
 search words	-	489	cs_algo.c:625	binary search linear search algorithm low high midpoint

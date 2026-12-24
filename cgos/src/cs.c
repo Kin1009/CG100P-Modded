@@ -29,9 +29,18 @@ enum { MOD_NONE, MOD_SHIFT, MOD_ALPHA, MOD_ALOCK, MOD_ALOCK_SHIFT };    /* calc.
 
 #define BLUE 0x001f
 
-static cs_topic_t const *const topics[] = { &cs_basen, &cs_boolean, &cs_trace, &cs_algo, &cs_data, &cs_theory, &cs_net, &cs_facts };
+static cs_topic_t const *const topics[] = {
+    &cs_basen,
+#if CG_CS
+    &cs_boolean, &cs_trace, &cs_algo, &cs_data, &cs_theory, &cs_net, &cs_facts,
+#endif
+};
 #define NTOPICS (int)(sizeof topics / sizeof *topics)
 #define MAXTOOLS 64
+/* a program's rows, tables and the tools of the other topics cost the build without them no code */
+#define PROG(kind) (CG_CS && (kind) == CF_PROG)
+#define LINE(row) (CG_CS && (row) >= 100)
+#define TABLE(k) (CG_CS && (k) >= L_CELLS)
 
 /* A tool's rows as typed: on the heap from its first use, kept while CG100+ runs */
 typedef struct { char v[CS_NF][CS_VLEN]; uint8_t c[CS_NF], np; char p[][CS_LLEN]; } state_t;
@@ -48,7 +57,7 @@ static int tool_no(cs_tool_t const *t)
     }
     return 0;
 }
-static bool has_prog(void) { return T->nf && T->f[T->nf - 1].kind == CF_PROG; }
+static bool has_prog(void) { return T->nf && PROG(T->f[T->nf - 1].kind); }
 
 /* values: "a;b;c", the lines of a program split by newlines */
 static void fill(char const *s)
@@ -56,7 +65,7 @@ static void fill(char const *s)
     for(int i = 0; i < T->nf; i++) {
         char const *e = s ? strchr(s, ';') : NULL;
         int n = !s ? 0 : e ? (int)(e - s) : (int)strlen(s);
-        if(T->f[i].kind == CF_PROG) {
+        if(PROG(T->f[i].kind)) {
             S->np = 0;
             memset(S->p, 0, CS_LINES * CS_LLEN);
             char const *p = s, *end = s + n;
@@ -88,7 +97,7 @@ static bool enter_tool(cs_tool_t const *t)
         if(!S) return false;
         for(int i = 0; i < t->nf; i++) {
             if(t->f[i].kind == CF_CHOICE) S->c[i] = (uint8_t)atoi(t->f[i].def);
-            else if(t->f[i].kind != CF_PROG) snprintf(S->v[i], CS_VLEN, "%s", t->f[i].def);
+            else if(!PROG(t->f[i].kind)) snprintf(S->v[i], CS_VLEN, "%s", t->f[i].def);
         }
     }
     S = states[k];
@@ -442,15 +451,15 @@ static void list_rows(void)
     nrows = 0;
     for(int i = 0; i < T->nf; i++) {
         if(!visible(i)) continue;
-        if(T->f[i].kind != CF_PROG) { rows[nrows++] = i; continue; }
+        if(!PROG(T->f[i].kind)) { rows[nrows++] = i; continue; }
         int n = S->np < CS_LINES ? S->np + 1 : CS_LINES;
         for(int j = 0; j < n; j++) rows[nrows++] = 100 + j;
     }
     rows[nrows++] = -1;
     if(line >= nrows) line = nrows - 1;
 }
-static char *value(int r) { return r >= 100 ? S->p[r - 100] : S->v[r]; }
-static int kind_of(int r) { return r >= 100 ? CF_PROG : T->f[r].kind; }
+static char *value(int r) { return LINE(r) ? S->p[r - 100] : S->v[r]; }
+static int kind_of(int r) { return LINE(r) ? CF_PROG : T->f[r].kind; }
 
 static void draw_form(void)
 {
@@ -475,7 +484,7 @@ static void draw_form(void)
         uint16_t fg = lit ? OS_WHITE : OS_BLACK;
         if(lit) eq_bar(0, y, list_end(sb), y + 23, OS_BLACK);     /* V101FIX (the scrollbar is the results') */
         int x, kind = kind_of(i);
-        if(kind == CF_PROG) {
+        if(PROG(kind)) {
             char t[8];
             snprintf(t, sizeof t, "%d", i - 100 + 1);
             eq_put(i - 100 < 9 ? 14 : 4, y + 3, OSF_MENU, lit ? OS_WHITE : BLUE, t);
@@ -490,9 +499,11 @@ static void draw_form(void)
             eq_put(x + 6, y + 3, OSF_MENU, fg, t);
         }
         else {
-            char shown[2 * CS_VLEN + 40];
             char const *v = value(i);
+#if CG_CS
+            char shown[2 * CS_VLEN + 40];
             if(kind == CF_BOOL) { cs_bool_show(v, shown, sizeof shown); v = shown; }
+#endif
             int room = at_right(358) - x, len = (int)strlen(v), n = cells(v, len);
             bool big = 18 * n <= room && kind < CF_WORD;
             if(big) eq_put(x, y, OSF_MATH, fg, v);
@@ -532,7 +543,7 @@ static int wide(void)                   /* the widest table's pixels */
     int w = 0;
     for(int i = 0; i < nl; i++) {
         int k = ln[i].kind & 7;
-        if(k < L_CELLS) continue;
+        if(!TABLE(k)) continue;
         char const *s = rtext + ln[i].at;
         int m = 0, c = 0;
         for(char const *p = s; *p; p++) m += *p == 6;
@@ -550,13 +561,13 @@ static void draw_result(void)
     if(rtop > lt) rtop = lt;
     if(rtop < 0) rtop = 0;
     if(rx > w - room) rx = w - room;
-    if(rx < 0) rx = 0;
+    if(!CG_CS || rx < 0) rx = 0;
     int n = fits(rtop);
     for(int i = rtop, y = ROW0; i < nl && page_row(y, height(i), ROW0, TO_PAGE); y += height(i), i++, page_row_end()) {
         char const *s = rtext + ln[i].at;
         int k = ln[i].kind & 7, h = height(i);
         if(k == L_ANSWER && !strpbrk(s, "\1\3\4\5")) eq_put(4, y, OSF_MENU, OS_BLACK, s);
-        else if(k < L_CELLS) draw_text(4, y + 2 + ln[i].high, s, k == L_BLUE ? BLUE : OS_BLACK, xe);
+        else if(!TABLE(k)) draw_text(4, y + 2 + ln[i].high, s, k == L_BLUE ? BLUE : OS_BLACK, xe);
         else {
             int x = 4 - rx, end;
             if(k == L_HEADS) eq_bar(4, y, 4, y, OS_BLACK);
@@ -619,11 +630,11 @@ static char typed_char(int k, int mod, int kind)
 static void add_text(int r, char const *s)
 {
     char *v = value(r);
-    int max = (r >= 100 ? CS_LLEN : CS_VLEN) - 1, n = fresh ? 0 : (int)strlen(v);
+    int max = (LINE(r) ? CS_LLEN : CS_VLEN) - 1, n = fresh ? 0 : (int)strlen(v);
     fresh = false;
     while(*s && n < max) v[n++] = *s++;
     v[n] = 0;
-    if(r - 100 == S->np && n) S->np++;
+    if(LINE(r) && r - 100 == S->np && n) S->np++;
 }
 /* a program loses line j */
 static void drop_line(int j)
@@ -672,7 +683,7 @@ static void form_tools(void)
     popitem_t it[4];
     int act[4], n = 0, r = rows[line];
     if(T->example) { it[n] = (popitem_t){ "Example", NULL, 0 }; act[n++] = 0; }
-    if(r >= 100) {
+    if(LINE(r)) {
         it[n] = (popitem_t){ "Insert Line", NULL, 0 }; act[n++] = 1;
         it[n] = (popitem_t){ "Delete Line", NULL, 0 }; act[n++] = 2;
     }
@@ -680,16 +691,16 @@ static void form_tools(void)
     int p = popup_list("TOOLS", it, n, 0, draw_form);
     if(p < 0) return;
     if(act[p] == 0) { fill(T->example); line = top = 0; fresh = true; }
-    if(act[p] == 1 && S->np < CS_LINES && r - 100 < S->np) {
+    if(CG_CS && act[p] == 1 && S->np < CS_LINES && r - 100 < S->np) {
         memmove(S->p[r - 99], S->p[r - 100], (size_t)(S->np - (r - 100)) * CS_LLEN);
         S->p[r - 100][0] = 0;
         S->np++;
         fresh = false;
     }
-    if(act[p] == 2) drop_line(r - 100);
+    if(CG_CS && act[p] == 2) drop_line(r - 100);
     if(act[p] == 3) {
         for(int i = 0; i < T->nf; i++) {
-            if(T->f[i].kind == CF_PROG) { S->np = 0; memset(S->p, 0, CS_LINES * CS_LLEN); }
+            if(PROG(T->f[i].kind)) { S->np = 0; memset(S->p, 0, CS_LINES * CS_LLEN); }
             else if(T->f[i].kind == CF_CHOICE) S->c[i] = (uint8_t)atoi(T->f[i].def);
             else snprintf(S->v[i], CS_VLEN, "%s", T->f[i].def);
         }
@@ -719,8 +730,8 @@ static bool run_form(void)
             else if(k == K_DOWN) rtop++;                          /* (draw_result stops it at the end) */
             else if(k == K_PGDOWN) rtop += fits(rtop);
             else if(k == K_PGUP) rtop -= 8;
-            else if(k == K_LEFT) rx -= 50;
-            else if(k == K_RIGHT) rx += 50;
+            else if(CG_CS && k == K_LEFT) rx -= 50;
+            else if(CG_CS && k == K_RIGHT) rx += 50;
             else if(k == K_BACK || k == K_EXE || k == K_AC || k == K_PREVTAB) {
                 if(!T->nf) break;
                 result = false;
@@ -752,30 +763,30 @@ static bool run_form(void)
             }
             continue;
         }
-        if(k == K_OK && T->words && kind >= CF_WORD) { pick_word(i); continue; }
+        if(CG_CS && k == K_OK && T->words && kind >= CF_WORD) { pick_word(i); continue; }
         if(k == K_EXE || k == K_OK) {
             line = (line + 1) % nrows;
-            if(kind == CF_PROG && i - 100 == S->np) line = nrows - 1;     /* EXE on the empty last line: on to Execute */
+            if(PROG(kind) && i - 100 == S->np) line = nrows - 1;     /* EXE on the empty last line: on to Execute */
             fresh = rows[line] < 100;
             continue;
         }
         char *v = value(i);
-        if(k == K_AC) { v[0] = 0; fresh = false; if(i >= 100 && i - 100 == S->np - 1) S->np--; continue; }
+        if(k == K_AC) { v[0] = 0; fresh = false; if(LINE(i) && i - 100 == S->np - 1) S->np--; continue; }
         if(k == K_DEL) {
             if(fresh) v[0] = 0;
             else if(v[0]) v[strlen(v) - 1] = 0;
-            else if(i >= 100) { drop_line(i - 100); if(line && rows[line - 1] >= 100) line--; }
-            if(i >= 100 && i - 100 == S->np - 1 && !v[0]) S->np--;
+            else if(LINE(i)) { drop_line(i - 100); if(line && rows[line - 1] >= 100) line--; }
+            if(LINE(i) && i - 100 == S->np - 1 && !v[0]) S->np--;
             fresh = false;
             continue;
         }
-        if((kind == CF_WORD || kind == CF_PROG) && mod == MOD_NONE && (k == K_XTT || k == K_FRAC)) {
+        if((kind == CF_WORD || PROG(kind)) && mod == MOD_NONE && (k == K_XTT || k == K_FRAC)) {
             char const *s = k == K_XTT ? T->xtt : T->frac;
-            if(s) { add_text(i, s); continue; }
+            if(CG_CS && s) { add_text(i, s); continue; }
             if(k == K_XTT) { add_text(i, "X"); continue; }
             continue;
         }
-        if((kind == CF_WORD || kind == CF_PROG) && mod == MOD_NONE && (k == K_SQRT || k == K_POW || k == K_SQUARE || k == K_EXP)) continue;
+        if((kind == CF_WORD || PROG(kind)) && mod == MOD_NONE && (k == K_SQRT || k == K_POW || k == K_SQUARE || k == K_EXP)) continue;
         char c = typed_char(k, mod, kind);
         if(c) add_text(i, (char[2]){ c, 0 });
     }
@@ -877,9 +888,14 @@ void cs_num(char *t, int size, double v)
 }
 bool cs_term(char const *q)
 {
-    static char const *const terms[] = { "truth table", "hash table", "trace table", "baud rate", "bit rate", "sample rate", "bit depth", "colour depth", "state machine", "finite state", "state transition", "floating point",
+    static char const *const terms[] = {
+        "floating point", "relative error", "absolute error", "computer science", "bit depth", "colour depth", "sample rate",
+#if CG_CS
+        "truth table", "hash table", "trace table", "baud rate", "bit rate", "state machine", "finite state", "state transition",
         "shortest path", "binary search", "linear search", "merge sort", "bubble sort", "run length", "turing", "interrupt", "fetch execute", "de morgan", "half adder", "full adder", "flip flop", "big o", "big data", "time complexity",
-        "logic gate", "logic circuit", "regular expression", "regular language", "reverse polish", "subnet", "public key", "private key", "computer science", "relative error", "absolute error", "context free", "halting", "boolean" };
+        "logic gate", "logic circuit", "regular expression", "regular language", "reverse polish", "subnet", "public key", "private key", "context free", "halting", "boolean",
+#endif
+    };
     int n = (int)strlen(q);
     while(n && q[n - 1] == ' ') n--;
     for(int i = 0; i < (int)(sizeof terms / sizeof *terms); i++) {
