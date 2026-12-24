@@ -295,7 +295,7 @@ case('lib: cg_battery_raw: not with the link open or in the sandbox; the OS cloc
      'cg_files_sandbox || cg_remote_open()' in fn and 'cg_clock_os();' in fn and 'GINT_CALL((void *)k->adc, 1)' in fn
      and 'gtlb' not in fn and re.search(r'GINT_CALL\(\(void \*\)k->adc, 1\)\);\s*cg_mark\(0\);\s*return v', fn) is not None)
 sy = src('lib', 'sys.c')
-case('lib: sys.c counts the sleeps (the tick sleep, the tickless wait, cg_sleep_ms)', sy.count('g_slept += cg_ms() - t0;') == 3)
+case('lib: sys.c counts the sleeps (the tick sleep, the tickless wait, cg_sleep_ms, cg_nap)', sy.count('g_slept += cg_ms() - t0;') == 4)
 rm = src('lib', 'remote.c')
 case('lib: remote.c answers "batlog" with the add-in\'s bytes as a "cg"/"batlog" message, or "batlog none"',
      '!strncmp(h.type, "batlog", 16)' in rm and 'out_begin("cg", "batlog", n);' in rm

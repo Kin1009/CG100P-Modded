@@ -38,6 +38,9 @@ void cg_quit(void);
    and the OS's power-off included. */
 uint32_t cg_ms(void);
 void cg_sleep_ms(int ms);
+/* V200POWER: a pause inside work (between an animation's frames): asleep for ms, less when a key goes down. While the key interrupt can't be used (a key is held) at most poll: look at the keys, call again.
+   The tick goes on */
+void cg_nap(int ms, int poll);
 /* BATLOG1: ms the CPU has slept since cg_init(): in the key waits (cg_idle,
    cg_idle_for) and cg_sleep_ms. cg_ms() minus this is the time it was awake
    (the OS's power-off is neither: count it apart). */

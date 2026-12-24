@@ -242,6 +242,23 @@ void cg_idle_for(int ms)
 #endif
 }
 
+/* V200POWER: see cg.h */
+void cg_nap(int ms, int poll)
+{
+    if(ms <= 0) return;
+#if defined(GINT_CU) && GINT_CU >= 1
+    if(g_cu) {
+        bool armed = g_kw.kw == CG_KW_WORKS && !any_down() && cu_keywake_available();
+        if(!armed && ms > poll) ms = poll;
+        uint32_t t0 = cg_ms();
+        cu_wait_ms(ms, armed ? CU_WAIT_KEY : 0);        /* (the tick does not end it) */
+        g_slept += cg_ms() - t0;
+        return;
+    }
+#endif
+    cg_sleep_ms(ms > poll ? poll : ms);
+}
+
 void cg_idle(void)
 {
     cg_clock_wait();        /* CLK1: waiting: back to the power mode's own clock

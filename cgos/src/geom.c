@@ -4303,6 +4303,50 @@ static bool geom_load(void)     /* the drawing and the files, the first time (fa
 /* V110GEOM: Geometry's pictures are unpacked when it first opens (packed_assets.c; the sim has them) */
 __attribute__((weak)) int assets_unpack_lazy(void) { return 1; }
 
+/* V101GEOM3's blink, a second each. V200POWER: the whole screen was drawn and sent every second; now it is drawn once
+   more, and the box where the two pictures differ goes back and forth. A key, or -1: no room for that, draw again */
+static int blink_wait(void)
+{
+    int k = key_wait_timeout(1000), x0 = DWIDTH, x1 = -1, y0 = DHEIGHT, y1 = -1;
+    if(k >= 0) return k;
+    qlev = 3 - qlev;
+    size_t n = (size_t)DWIDTH * DHEIGHT * sizeof *gint_vram;
+    uint16_t *was = malloc(n), *box = NULL;
+    if(!was) return -1;
+    memcpy(was, gint_vram, n);
+    draw_screen();
+    for(int y = 0; y < DHEIGHT; y++) {
+        uint16_t const *a = was + DWIDTH * y, *b = gint_vram + DWIDTH * y;
+        if(!memcmp(a, b, DWIDTH * sizeof *a)) continue;
+        int l = 0, r = DWIDTH - 1;
+        while(a[l] == b[l]) l++;
+        while(a[r] == b[r]) r--;
+        if(l < x0) x0 = l;
+        if(r > x1) x1 = r;
+        if(y < y0) y0 = y;
+        y1 = y;
+    }
+    int w = x1 - x0 + 1, h = y1 - y0 + 1;
+    if(y1 >= 0) box = malloc((size_t)w * h * sizeof *box);
+    for(int r = 0; box && r < h; r++) memcpy(box + w * r, was + DWIDTH * (y0 + r) + x0, w * sizeof *box);
+    free(was);
+    if(y1 >= 0) cg_update_rect(x0, y0, x1, y1);
+    if(y1 >= 0 && !box) { while((k = key_wait_timeout(1000)) < 0) { qlev = 3 - qlev; draw_screen(); dupdate(); } return k; }
+    while((k = key_wait_timeout(1000)) < 0) {
+        qlev = 3 - qlev;
+        if(!box) continue;
+        for(int r = 0; r < h; r++)
+            for(int c = 0; c < w; c++) {
+                uint16_t *p = &gint_vram[DWIDTH * (y0 + r) + x0 + c], t = *p;
+                *p = box[w * r + c];
+                box[w * r + c] = t;
+            }
+        cg_update_rect(x0, y0, x1, y1);
+    }
+    free(box);
+    return k;
+}
+
 os_next_t geom_run(void)
 {
     key_wait_release();
@@ -4330,8 +4374,8 @@ os_next_t geom_run(void)
         int k;
         /* (cgemu, V101GEOM3) what is under the pointer blinks: yellow for a second, black for a second */
         if(hv >= 0 && qlev && !grasp && (!tool || tool == T_REFL || tool == T_TRS || tool == T_TAN)) {
-            k = key_wait_timeout(1000);
-            if(k < 0) { qlev = 3 - qlev; continue; }
+            k = blink_wait();
+            if(k < 0) continue;
             if(qlev == 1) qlev = 2;
         }
         else k = key_wait();

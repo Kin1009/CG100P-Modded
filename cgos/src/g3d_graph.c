@@ -264,6 +264,7 @@ static void spin(int way)
         uint32_t due = start + (uint32_t)at * 34;
         int left = (int)(due - cg_ms()), step = 5;
         int k = key_wait_timeout(left > 0 ? left : 1);
+        if((int)(cg_ms() - due) > 2000) start = cg_ms() - (uint32_t)at * 34;    /* V200POWER: it stood still on a dimmed screen */
         if(k == K_AC) { popup_message("Break", NULL, behind); return; }
         if(k == K_BACK || k == K_HOME) { home_key(k); return; }
         while(step < 20 && (int)(cg_ms() - due) > 34 * step) step += 5;

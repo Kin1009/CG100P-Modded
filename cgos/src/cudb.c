@@ -1092,9 +1092,10 @@ static void add_files_screen(void)
     key_wait_release();
     ELOG(elog_flush);           /* V101CRASH: the error log is in storage before the computer reads it */
     int cable = cg_usb_cable();
+    int drawn = -2;
+    os_wait_live = true;        /* V200POWER: the cable is looked for on a dimmed screen too */
     while(1) {
-        add_files_draw(cable);
-        dupdate();
+        if(cable != drawn) { add_files_draw(cable); dupdate(); drawn = cable; }
         /* the cable in (now, or already when this opened), or EXE: the OS's
            own popup; EXE also in case the cable check misses a cable */
         if(cable == 1) { cg_usb_flash(); break; }
@@ -1104,6 +1105,7 @@ static void add_files_screen(void)
         if((k == K_EXE || k == K_OK) && cable == 0) { cg_usb_flash(); break; }
         if(cable >= 0) cable = cg_usb_cable();
     }
+    os_wait_live = false;
     /* the popup closes on a key's press: lib's own wait, all keys up, or
        that key (still held) comes back here as a fresh press and EXIT
        would leave My files too (cgemu) */

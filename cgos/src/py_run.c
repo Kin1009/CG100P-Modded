@@ -10,7 +10,7 @@
 #include <string.h>
 #include "../mpy129/mpy129.h"
 
-#include "batlog.h"                     /* os_rtc_s() */
+#include "batlog.h"                     /* os_rtc_s(), os_dimmed() */
 #ifdef M2_HOST
 #include <ucontext.h>
 int sim_key_running(void);              /* sim.c: the next key of the script of keys (none left: the picture) */
@@ -181,7 +181,8 @@ bool py_syntax_ok(char const *s, int n)
 
 //--- what the interpreter asks for (mpy.h) ---------------------------------------------------
 
-void mpy_app_out(char const *s, unsigned n, bool error) { py_shell_out(s, (int)n, error); }
+static bool did_draw;           /* since the last look at the keys (mpy_draw_key) */
+void mpy_app_out(char const *s, unsigned n, bool error) { did_draw = true; py_shell_out(s, (int)n, error); }
 
 int mpy_app_input(char *out, int max)
 {
@@ -239,7 +240,9 @@ uint32_t mpy_app_ms(void) { return cg_ms() + slept; }
 void mpy_app_sleep(int ms) { slept += ms; }
 #else
 uint32_t mpy_app_ms(void) { return cg_ms(); }
-void mpy_app_sleep(int ms) { cg_sleep_ms(ms); }
+/* V200POWER: when the script last waited by itself: a pause, or a look at the keys */
+static uint32_t waited_at;
+void mpy_app_sleep(int ms) { waited_at = cg_ms(); cg_nap(ms, 10); }      /* (a key ends it early: the caller looks at AC and goes on) */
 #endif
 uint32_t mpy_app_clock(void) { return os_rtc_s(); }
 
@@ -262,9 +265,11 @@ bool mpy_app_ac(void)
         last = now;
         keys_update();
         if(key_down(K_AC) || os_off_asked()) stopped = true;
+        /* V200POWER: a script that only waits for someone: Auto Power Off as on any screen; it goes on at ON */
+        if(plus && !stopped && now - waited_at < 1000 && os_script_off_due()) { py_app_call(os_script_off); waited_at = busy_at = cg_ms(); }
     }
 #endif
-    if((int)(now - busy_at) >= 200) {
+    if((int)(now - busy_at) >= 200 && !(plus && os_dimmed())) {     /* V200POWER: nothing turns on a dimmed screen */
         busy_at = now;
         py_busy();
         cg_update_rect(FR_X + at_right(354), FR_Y, FR_X + at_right(383), FR_Y + 22);
@@ -289,6 +294,7 @@ void mpy_draw_clear(void)
 }
 void mpy_draw_pixel(int x, int y, uint16_t c)
 {
+    did_draw = true;
     if((unsigned)x < DRAW_W && (unsigned)y < DRAW_H && canvas_get()) canvas[DRAW_W * y + x] = c;
 }
 int mpy_draw_get(int x, int y)
@@ -327,6 +333,7 @@ void py_draw_screen(void)
 }
 void mpy_draw_show(void)
 {
+    did_draw = true;
     canvas_get();
     py_drawn = true;
     py_draw_screen();
@@ -343,9 +350,18 @@ int mpy_draw_key(void)
     held = -1;
     return k < 0 ? 0 : 10 * (10 - (k >> 4)) + (k & 15);
 #else
+    /* V200POWER: a loop that does nothing but look at the keys (looks less than 2 ms apart, nothing drawn or written between
+       them) sleeps between two looks, a key wakes it. Only with the +: Casio's own does not */
+    static int looks;
+    static uint32_t looked;
     keys_update();
+    waited_at = cg_ms();
+    if(did_draw || waited_at - looked >= 2) looks = 0;
+    did_draw = false;
+    if(plus && ++looks > 100) { cg_nap(10, 5); mpy129_poll(); keys_update(); }
+    looked = cg_ms();
     for(int r = 9; r >= 1; r--)
-        for(int c = 1; c <= 6; c++) if(key_down(r << 4 | c)) return 10 * (10 - r) + c;
+        for(int c = 1; c <= 6; c++) if(key_down(r << 4 | c)) { looks = 0; return 10 * (10 - r) + c; }
     return 0;
 #endif
 }

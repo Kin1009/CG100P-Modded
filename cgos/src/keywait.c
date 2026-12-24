@@ -113,6 +113,16 @@ static int calm_left(void)
 }
 /* BATLOG1: how long the backlight has been dimmed, for the battery log */
 static uint32_t dim_at, dim_total;
+/* V200POWER: with the extras the backlight goes by the time since the last key alone:
+   - it dims while the program works too (work_light, from the tick: a long solve, a script), and is back with the answer;
+   - what a screen does by itself (a timed wait ran out: an animation, a turning graph) is no use of the calculator: it does
+     not put the dimming or Auto Power Off off;
+   - on a dimmed screen nothing moves: the timed waits wait for a key, and the cursor stays shown.
+   os_wait_live: a timed wait that looks for something else than a key (a cable) goes on */
+bool os_wait_live;
+static bool ran_out;            /* the last wait ended by its time, not by a key */
+static volatile bool work_dim;  /* dimmed by work_light */
+int os_quiet_ms(void) { return (int)(cg_ms() - last); }
 bool os_dimmed(void) { return dimmed; }
 uint32_t os_dim_total_ms(void) { return dim_total + (dimmed ? cg_ms() - dim_at : 0); }
 static void undim_count(void)
@@ -513,6 +523,19 @@ static void watch_from(uint8_t const rows[12])
     runs_at = late_runs;
 }
 
+/* in the tick's interrupt; a frame on its way to the panel comes first (the backlight's commands take the same bus) */
+static void work_light(bool down)
+{
+    uint32_t t = cg_ms();
+    if(down) key_at = t;
+    int dim = os_dim_ms();
+    bool want = dim > 0 && dim < os_off_ms() && (int)(t - key_at) >= dim;
+    if(want == dimmed || off_panel_busy()) return;
+    undim_count();
+    dimmed = work_dim = want;
+    os_hw_dim(want);
+}
+
 static void watch(void)
 {
     uint8_t now[12];
@@ -534,6 +557,11 @@ static void watch(void)
         else if(!off_showing()) off_show_first();
         else if(!off_dark && (int)(cg_ms() - off_shown_at()) > BUSY_OFF_MS) { off_dark = true; off_black(); os_hw_dark(); }
         return;
+    }
+    if(os_extras) {
+        bool down = false;
+        for(int r = 0; r < 12; r++) if(now[r]) down = true;
+        work_light(down);
     }
     if(fresh < 0) return;
     if(tap_n < sizeof tap_q && fresh != K_ON && !(fresh == K_AC && busy_shift)) tap_q[tap_n++] = (uint8_t)fresh;
@@ -922,7 +950,12 @@ void os_idle_step(void)
         power_off(true);
         return;
     }
-    if(!dimmed && dim > 0 && dim < off && idle >= dim) { dimmed = true; dim_at = cg_ms(); os_hw_dim(true); }
+    if(!dimmed && dim > 0 && dim < off && idle >= dim) {
+        dimmed = true;
+        dim_at = cg_ms();
+        os_hw_dim(true);
+        if(os_extras && m2_blink_live() && m2_blink.off) m2_blink_set(false);
+    }
 }
 
 /* the app to open at start instead of HOME (after an off), or -1 */
@@ -1044,7 +1077,9 @@ static bool wait_start(void)    /* true: an off the app had taken the SHIFT of *
     key_del_repeats = key_accel = os_extras;        /* KEYS1 (lib/keys.c) */
     os_wait_begin();
     uint32_t now = cg_ms();
-    if((int)(now - wait_end) > BUSY_MS) key_at = now;
+    if((int)(now - wait_end) > BUSY_MS && !(os_extras && ran_out)) key_at = now;
+    if(work_dim && !ran_out) { undim_count(); dimmed = false; os_hw_dim(false); }      /* the answer is there */
+    work_dim = false;
     if((on_wait & 3) == 2) {    /* V200SNAP: the first key after ON has its answer */
         on_log.v[2] = tlog_ms((int32_t)(now - on_at));
         on_wait &= ~2;
@@ -1065,6 +1100,7 @@ static int wait_leave(int k)
 static int wait_done(int k)
 {
     wait_end = cg_ms();
+    ran_out = k < 0;
     if(k >= 0) m2_blink_key();          /* INP2: the cursor is shown again */
     if(k >= 0 && (on_wait & 1)) { on_log.v[1] = tlog_ms((int32_t)(key_last_at - on_at)); on_wait &= ~1; }
     uint8_t now[12];
@@ -1096,7 +1132,7 @@ int os_key_wait(void)
         if(boot_key >= 0) { int b = boot_key; boot_key = -1; if((b = wait_done(b)) != K_SWALLOWED) return b; }
         if(handed >= 0) { int h = wait_done(os_key_handed()); if(h != K_SWALLOWED) return h; }
         int next = os_idle_next(), t = next;
-        bool blink = m2_blink_live();
+        bool blink = m2_blink_live() && !(dimmed && os_extras);
         int left = BLINK_MS - (int)(cg_ms() - bt);
         if(left < 0) left = 0;
         if(blink && left < next) t = left;
@@ -1136,16 +1172,34 @@ int os_key_wait_timeout(int ms)
         if(handed >= 0) { int h = wait_done(os_key_handed()); if(h != K_SWALLOWED) return h; }
         int left = ms - (int)(cg_ms() - t0), next = os_idle_next();
         if(left < 0) left = 0;
-        int k = taken(key_wait_timeout(next < left ? next : left));
+        bool still = dimmed && os_extras && !os_wait_live;
+        int k = taken(key_wait_timeout(still || next < left ? next : left));
         if(k == -2) continue;
         if(k == -1) {
             if(os_idle_next() == 0) os_idle_step();
-            if((int)(cg_ms() - t0) < ms) continue;
+            if((int)(cg_ms() - t0) < ms || (dimmed && os_extras && !os_wait_live)) continue;
         }
         if((k = wait_done(k)) == K_SWALLOWED) { if(wait_start()) return wait_leave(K_SHIFT); continue; }    /* V110DAILY */
         return k;
     }
 }
+
+#ifndef M2_HOST
+/* V200POWER: a script that waits for a key itself (py_run.c): Auto Power Off's time has come; the off, back at ON */
+bool os_script_off_due(void)
+{
+    return (int)(cg_ms() - key_at) >= os_off_ms() && !cg_remote_busy();
+}
+int os_script_off(void)
+{
+    by_now = TR_WAIT;
+    power_off(true);
+    (key_wait_release)();       /* (lib's: ON is not a key for the script) */
+    wait_end = cg_ms();
+    by_now = TR_APP;
+    return 0;
+}
+#endif
 
 /* KEYS1: the capture box's time (capture.c): the first key pressed in it is the next
    key the app gets, as the OS has it */
