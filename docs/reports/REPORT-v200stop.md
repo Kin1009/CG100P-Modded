@@ -2,8 +2,10 @@
 
 Branch v200stop. No other repo was touched. Nothing was flashed, copied to a calculator, pushed or published. Everything here ran in the
 PC simulator or in the emulator (Casio's OS 02.20, both builds): **none of it was run on a real calculator**.
-One inbox note came in (23 Dec, size) and was acted on: the normal build must stay under what the loader copies to RAM. After the merge with
-main it has 16,216 B left; this job's code is about 7 KB of that, and nothing had to be moved or removed.
+
+**Size: after the merge with main (which now has v200kinbig) the normal build is 6,192 bytes over what the loader copies to RAM**, so the build
+stops there. As the newest inbox note says, nothing was squeezed or dropped for it: v200join merges this branch once v200core has made room.
+Just before that merge (commit 918b4f8b0) the build had 16,216 B left; this job's code is about 7 KB. Two inbox notes came in, both about size (23 and 24 Dec); the newer one was followed.
 
 **Was:** once CG100+ had started on something long, no key was looked at until it was done. A solve that found nothing kept the calculator
 busy for minutes, and the only way out was RESTART. Nothing on the screen said that it was working.
@@ -138,7 +140,8 @@ int how = work_end();
 if(how) { give back what was taken; work_break(how, draw_what_is_behind); return; }
 ```
 
-`bigint.c` already asks in its long loops, and in Calculate the scope is there: only a loop with no evaluator in it needs `work_stop()`. It costs a
+That is merged here: `bigint.c`'s own look at the keys, and the pointer it was reached by, are replaced by `work_stop()` in its `tick()`, so a stopped long number says
+"Break" like everything else, and Ans keeps all the digits it had. In Calculate the scope is there already: only a loop with no evaluator in it needs `work_stop()`. It costs a
 few instructions, so once in some 10 µs is fine and once a digit is too often. After a stop the value is worthless: never keep it.
 
 ## For the real calculator

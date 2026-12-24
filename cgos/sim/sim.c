@@ -651,6 +651,7 @@ static void sim_path(char *path, int size, char const *n)
    on any file but CG100P.LOG fails with that error, as lib/files.c tells the error log (elog.c). "log:-11": the
    writes of CG100P.LOG itself */
 #include "elog.h"
+#include "bigint.h"
 static int file_fail(int op, char const *call, char const *n, int size)
 {
     char const *f = getenv("SIM_FILEFAIL"), *c = f ? strchr(f, ':') : NULL;
@@ -1915,6 +1916,45 @@ int main(int argc, char **argv)
             }
             m2_free(out);
         }
+        return 0;
+    }
+    if(argc > 1 && !strcmp(argv[1], "--big")) {
+        /* KINBIG: Unlimited Integers (bigint.c) as calc.c uses it, one ASCII line per input line, Ans carried on:
+           "W <digits>" a whole answer, "F <value>" another, "LONG", "STOP" (SIM_STOPAT=n: AC at the nth look of a line)
+           or "-" (not one for it), then what the evaluator alone says; "@sci" is the last whole answer by FORMAT */
+        char *in = malloc(8192), last[BI_DIGITS + 3] = "0", sci[48];
+        while(fgets(in, 8192, stdin)) {
+            in[strcspn(in, "\r\n")] = 0;
+            if(!strcmp(in, "@sci")) {
+                expr_t *e = m2_new(NULL, 0, false);
+                cursor_t c = { e, 0 };
+                bi_sci(last, sci, sizeof sci);
+                m2_insert_string(&c, sci);
+                char lin[128];
+                m2_to_linear(e, lin, sizeof lin);
+                printf("%s\n", lin);
+                m2_free(e);
+                continue;
+            }
+            fn_prep(in, 8192);
+            bi_out_t b;
+            work_begin();
+            bool ok = bi_line(in, &b);
+            work_end();
+            value_t keep = ev_ans;
+            expr_t *out = m2_new(NULL, 0, false);
+            int rc = ev_line(in, out);
+            m2_free(out);
+            if(ok && b.num) { snprintf(last, sizeof last, "%s", b.num); printf("W %s%s", (uint8_t)*b.num == 0x87 ? "-" : "", b.num + ((uint8_t)*b.num == 0x87)); }
+            else if(ok) printf("F %.17g", b.d);
+            else printf(bi_stopped ? "STOP" : bi_too_long ? "LONG" : "-");
+            if(rc) printf(" | ERR %d\n", rc);
+            else printf(" | %.17g\n", ev_ans.d);
+            if(ok && b.num) { ev_ans = b.digits <= 15 ? ev_frac((int64_t)b.d, 1) : ev_real(b.d); bi_set_ans(b.num); }
+            else if(rc) ev_ans = keep;
+            bi_free(&b);
+        }
+        free(in);
         return 0;
     }
     if(argc > 1 && !strcmp(argv[1], "--index")) {

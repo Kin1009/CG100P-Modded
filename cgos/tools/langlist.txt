@@ -947,133 +947,133 @@ help	wraps	539	cas_tools.c:4163	Tried t from x or y, powers of t and sin\xe5\xc2
 help	wraps	567	cas_tools.c:6645	deprop(Q, expression, 1 or 2 (- falls)[, Q=value, rate[, printed]])
 help	wraps	594	cas_tools.c:6647	deforce(mass, forces, 1 dV/dT 2 VdV/dx 3 x'' 4 d(V\xe5\xc2)/dx[, printed])
 help	wraps	546	cas_tools.c:6648	derates(V=g(H), V or H (rate known), rate[, H=value or printed])
-help	wraps	720	catalog.c:1452	trig trigonometric trigonometry interval sin cos tan theta sec cosec cot trigsolve
-help	wraps	1474	catalog.c:1527	closest nearest perpendicular bisector distance line lines intersect intersects intersection meet meets parallel point points midpoint mid axis intercept coordinates
-help	wraps	767	catalog.c:1887	possible satisfies satisfy determine deduce obtain suitable stay stays remain remains
-help	wraps	1147	catalog.c:3082	stationary turning point points maximum minimum nature curve dy dx derivative differentiate gradient zero increasing decreasing
-help	wraps	782	catalog.c:3084	area areas shaded region enclosed bounded between curve curves line axis under integral
-help	wraps	924	catalog.c:3085	trig trigonometric equation solve interval range sin cos tan sec cosec cot theta degrees radians identity
-help	wraps	789	catalog.c:3087	binomial expansion expand ascending powers terms valid validity estimate approximation
-help	wraps	738	catalog.c:3088	binomial coefficient term x expansion given find value unknown constant k n bracket
-help	wraps	574	catalog.c:3090	integrate integration substitution substitute use integral exact
-help	wraps	921	catalog.c:3091	root roots sign change interval newton raphson iteration iterative fixed point approximation locate lies
-help	wraps	669	catalog.c:3092	vector vectors points magnitude distance angle triangle area position right
-help	wraps	756	catalog.c:3093	hypothesis test binomial significance level evidence claim proportion critical region
-help	wraps	611	catalog.c:3094	hypothesis test normal mean significance level evidence claim sample
-help	wraps	588	catalog.c:3095	conditional probability given independent events venn both either
-help	wraps	692	catalog.c:3096	normal normally distributed distribution mean standard deviation probability
-help	wraps	1537	catalog.c:3097	constant acceleration suvat velocity speed displacement distance time particle falls freely falling dropped thrown vertically upwards gravity brakes decelerates rest height
-help	wraps	1488	catalog.c:3098	slope inclined plane rough smooth friction coefficient forces incline horizontal flat ground surface crate sledge box block weight normal reaction limiting pushed pulled
-help	wraps	1322	catalog.c:3099	moments moment rod beam plank pivot support supports reaction equilibrium uniform tilt tilts tilting trestle trestles shelf cable cables hangs seesaw
-help	wraps	1119	catalog.c:3100	projectile projected ball launched angle horizontal range maximum height thrown kicked hit lands landing trajectory air caught
-help	wraps	660	catalog.c:3102	implicit implicitly curve dy dx gradient tangent normal stationary point xy
-help	wraps	797	catalog.c:3103	parametric parametrically parameter curve dy dx gradient tangent normal stationary point
-help	wraps	735	catalog.c:3104	form rsin rcos harmonic express sin cos maximum minimum greatest least value alpha
-help	wraps	531	catalog.c:3105	triangle sine cosine rule angle side length area obtuse acute
-help	wraps	658	catalog.c:3106	sector arc circle radians radius segment chord perimeter length area angle
-help	wraps	934	catalog.c:3107	differential equation equations solve separable separating separation variables separate given initially
-help	wraps	666	catalog.c:3108	connected rate rates change increasing decreasing chain rule volume radius
-help	wraps	1569	catalog.c:3109	exponential model ln log plot straight line gradient intercept growth decay constants temperature cooling cools population years year radioactive decays investment depreciates
-help	wraps	1587	catalog.c:3111	largest smallest maximum minimum greatest least biggest optimise optimisation optimum area volume surface perimeter rectangle semicircle cylinder box tank can circle dimensions
-help	wraps	1189	catalog.c:3112	circle centre center radius diameter points inside outside lies tangent touches length equation circumference chord segment cuts axis
-help	wraps	709	catalog.c:3113	first principles gradient chord line ab limit tends curve h derivative stationary
-help	wraps	643	catalog.c:3115	sequence sequences defined recurrence relation limit limiting constants
-help	wraps	785	catalog.c:3116	binomial distribution probability find mean variance trials successful successes chance
-help	wraps	726	catalog.c:3117	correlation coefficient pmcc hypothesis test critical value significance evidence
-help	wraps	1051	catalog.c:3118	variable acceleration velocity displacement time differentiate integrate particle moves moving straight rest distance
-help	wraps	1184	catalog.c:3119	force forces resultant vector vectors newtons equilibrium magnitude direction acceleration mass bearing act acting parallel constant
-help	wraps	1767	catalog.c:3120	connected particles pulley string tow bar trailer tension car towing inextensible peg rope wire tractor caravan truck van lorry towed tows engine driving resistance breaks bucket buckets hung hanging
-help	wraps	914	catalog.c:3122	velocity time graph speed displacement distance area trapezium gradient acceleration returns starting
-help	wraps	602	catalog.c:3123	function functions domain range inverse composite one many f g gf fg
-help	wraps	756	catalog.c:3124	discriminant quadratic roots real equal distinct repeated touches meets values range
-help	wraps	1726	catalog.c:3125	prove proof contradiction counter example counterexample disprove integer integers odd even multiple prime primes rational irrational statement true false exhaustion largest smallest infinitely
-help	wraps	1070	catalog.c:3127	strings string two hangs hanging hung ceiling tension tensions longer shorter equilibrium inextensible light mass resolve
-help	wraps	864	catalog.c:3128	log logs logarithm logarithms laws base equation solve show integer rational number express terms
-help	wraps	1214	catalog.c:3129	points shape parallel collinear path paths line quadrilateral parallelogram rhombus rectangle trapezium vertices position vectors square
-help	wraps	1147	catalog.c:3130	transformation transformations transform transformed stretch translation reflection scale factor graph maps curve point image f
-help	wraps	1653	catalog.c:3131	motion move moves moving vector vectors i j velocity position speed constant acceleration displacement distance direction bearing time particle boat ship travels directly east north unit
-help	wraps	994	catalog.c:3132	factor theorem polynomial cubic factorise fully show factors root roots one real unknown constants remainder p x
-help	wraps	2404	catalog.c:3133	assumption assumptions assume assumed modelling model limitation limitations explain comment unreliable reliable reason refine refinement improve criticise state why appropriate validity valid mistake extrapolation string rod particle light inextensible smooth uniform
-help	wraps	1441	catalog.c:3135	two way table probability probabilities events event selected chosen random given not both either neither independent independence row column totals conditional
-help	wraps	1749	catalog.c:3136	picked pick selected chosen taken random two three coins counters balls sweets bag box replacement replaced puts back without same type colour different tree diagram at least one given probability
-help	wraps	1083	catalog.c:3137	venn diagram sets events regions only at least two none given not probability independent independence circles survey own
-help	wraps	1683	catalog.c:3138	mean standard deviation variance outlier outliers sigma x summarised data compare comparison spread average interquartile range quartile quartiles median suitable normal frequency sample
-help	wraps	1390	catalog.c:3139	model modelled equation formula given initial initially time temperature maximum limit long run constant k value within rate exponential population predicted
-help	wraps	773	catalog.c:3140	large data set cars car make region emissions co2 knowledge claim error extract missing
-help	wraps	978	catalog.c:3142	complex number numbers modulus argument conjugate real imaginary part form polar exponential express argand
-help	wraps	1145	catalog.c:3143	complex equation root roots solve conjugate sixth fifth fourth cube unity modulus argument exponential form quartic cubic argand
-help	wraps	1352	catalog.c:3144	argand diagram loci locus region shade shaded inequality inequalities circle half line perpendicular bisector equidistant complex represented satisfied
-help	wraps	2566	catalog.c:3145	unit square rhombus parallelogram images vertices matrix matrices rule product transformation transformations determinant inverse singular invariant line lines points commute commutative rotation reflection stretch shear enlargement represent represented associated image scale factor
-help	wraps	1080	catalog.c:3146	three planes plane intersect intersection meet point unique inverse matrix sheaf prism consistent simultaneous equations
-help	wraps	1005	catalog.c:3147	vector cross product u v perpendicular angle acute sin area triangle parallelogram parallel find a and b 3d vectors
-help	wraps	1599	catalog.c:3148	equidistant plane planes line lines two parallel right angles acute angle between distance shortest perpendicular normal skew intersect point vector vectors scalar cross product 3d
-help	wraps	859	catalog.c:3149	polar curve equation area enclosed loop inner pole initial line sketch cartesian cardioid furthest
-help	wraps	761	catalog.c:3153	induction prove proof mathematical nth derivative derivatives differentiate integers
-help	wraps	576	catalog.c:3154	induction prove proof sequence defined recurrence term integers
-help	wraps	999	catalog.c:3155	sum series method differences partial fractions telescoping infinity standard summation formulae sigma express
-help	wraps	818	catalog.c:3157	maclaurin series expansion first terms derivatives estimate percentage error suitable value
-help	wraps	932	catalog.c:3158	roots polynomial cubic quartic quadratic equation sum product new alpha beta gamma coefficients related
-help	wraps	879	catalog.c:3159	regular polygon vertices vertex corners equilateral triangle pentagon hexagon octagon argand unity
-help	wraps	1261	catalog.c:3160	differential equation integrating factor general particular solution second order auxiliary damped damping oscillation harmonic motion linear
-help	wraps	959	catalog.c:3161	simultaneous coupled linked differential equations rate rates population populations species predator prey
-help	wraps	1352	catalog.c:3162	integral integrate exact value mean root square rms volume revolution rotated inverse arcsin arctan arsinh arcosh hyperbolic improper completing square
-help	wraps	859	catalog.c:3164	hyperbolic cosh sinh tanh equation solve logarithms logarithmic exact exponential identity prove
-help	wraps	1015	catalog.c:3166	dimension dimensions dimensional analysis consistent dimensionally formula power powers constant units quantity
-help	wraps	1946	catalog.c:3167	collision collisions collide collides direct impact coefficient restitution momentum spheres particles balls pucks trucks coalesce impulse speed after kinetic energy loss lost perfectly elastic tow rope tightens taut jerk
-help	wraps	1779	catalog.c:3168	oblique collision collisions impact spheres line centres coefficient restitution collide velocities deflected angle perpendicular impulse kinetic energy loss lost smooth uniform snooker pool table balls
-help	wraps	1497	catalog.c:3169	bounce bounces rebound rebounds wall floor cushion oblique impact coefficient restitution ball strikes hits dropped height impulse plane barrier angle bouncing stopped
-help	wraps	915	catalog.c:3170	impulse momentum change variable force newton seconds kick struck velocity average constant acts time
-help	wraps	1761	catalog.c:3171	power engine driving force resistance car tractor train lorry cyclist greatest maximum speed rate working work kw watts hill acceleration develops ascends ascend top bottom steady work done against
-help	wraps	1457	catalog.c:3172	work energy principle kinetic potential done against friction resistance gravitational block slope ramp rope pull rough conservation lost speed distance coefficient
-help	wraps	1155	catalog.c:3173	blocks block string rope pulley ramp hanging energy work done friction coefficient connected rough speed travelled potential total
-help	wraps	1889	catalog.c:3174	horizontal circle circular motion conical pendulum angular speed bowl cone banked track road string tension radius angle vertical car bend conical shell outside table hole hangs greatest depth ring threaded passing
-help	wraps	2447	catalog.c:3175	vertical circle circular motion complete circles revolutions leaves loses contact surface sphere hemisphere bowl string rod wire bead ring slack tension reaction ball speed subsequent highest point lowest tangential acceleration breaks angular projected horizontal string taut
-help	wraps	1985	catalog.c:3176	centre mass lamina composite uniform solid cone cylinder hemisphere rod rods particles framework suspended hung hangs semicircle triangle rectangle hole density densities gravity joined disc circular cut removed remainder
-help	wraps	1233	catalog.c:3177	centre mass lamina region bounded curve solid revolution coordinates uniform area calculus integration rotated suspended hangs triangular
-help	wraps	1177	catalog.c:3178	topple topples toppling slide slides sliding tilt tilted inclined plane slope cube cuboid cylinder cone solid friction edge equilibrium
-help	wraps	1124	catalog.c:3179	triangle forces three equilibrium point direction resultant particle lami strings tensions magnitude horizontal pan object rest
-help	wraps	1032	catalog.c:3180	couple lamina forces rhombus square rectangle equilibrium moment magnitude sense force coplanar act sides vertices
-help	wraps	1564	catalog.c:3181	rod ladder prism wall floor rough rests equilibrium cross section triangular limiting friction coefficient slipping vertical horizontal leaning moments angle uniform force weight
-help	wraps	1301	catalog.c:3182	projectile projected inclined plane slope range greatest maximum particle angle up down strikes point bounce coefficient restitution line greatest
-help	wraps	1956	catalog.c:3183	trajectory equation projectile projected cartesian bounding region reach reached points two distinct real roots tan angle range maximum speed fired hit target machine launch launched ball balls bounds pass freely gravity
-help	wraps	2135	catalog.c:3184	spring springs elastic string strings modulus elasticity extension natural length hooke law elastic energy hangs hanging equilibrium oscillate oscillates stretched ceiling damped stiffness oscillations harmonic pulled released slack shortest
-help	wraps	1185	catalog.c:3185	simple harmonic motion amplitude period angular frequency oscillates oscillation greatest maximum speed centre platform box contact
-help	wraps	1800	catalog.c:3186	vector vectors motion position velocity acceleration force time parallel direction particle kinetic energy cartesian path speed magnitude function acts mass kg given displacement perpendicular equation
-help	wraps	1434	catalog.c:3187	variable force resistance proportional speed velocity differential equation terminal motion particle v dv dx falls falling vertically upwards work done against air
-help	wraps	1791	catalog.c:3188	rod peg hinge hinged smoothly rests equilibrium rough ground string tension uniform beam bar moments friction coefficient contact force normal horizontal inclined attached load resultant range possible
-help	wraps	1368	catalog.c:3189	two particles vertically upwards projected released rest instant collide collision time ground subsequently coefficient restitution above drop throw meet
-help	wraps	1525	catalog.c:3190	explain why state assumption assumptions improvement improve model modelling smooth light inextensible particle realistic suggest how reason refine refinement limitation
-help	wraps	973	catalog.c:3192	confidence interval sample mean estimate population t distribution width software support unbiased variance
-help	wraps	1661	catalog.c:3193	hypothesis test t z wilcoxon signed rank which mean median average exceeds paired pairs differences normality normal probability plot kolmogorov smirnov p value significance level sample
-help	wraps	1441	catalog.c:3194	chi squared association independence independent contingency table hypothesis test expected frequency frequencies contribution contributions degrees freedom
-help	wraps	1212	catalog.c:3195	chi squared goodness fit hypothesis test model suitable expected frequency frequencies poisson binomial geometric uniform proportions
-help	wraps	1412	catalog.c:3196	product moment correlation coefficient pmcc regression line equation summary statistics sums residual hypothesis test least squares scatter diagram estimate
-help	wraps	1055	catalog.c:3197	regression line estimate estimates predict prediction reliability reliable interpolation extrapolation scatter diagram
-help	wraps	644	catalog.c:3198	spearman rank ranks correlation coefficient association hypothesis test
-help	wraps	1934	catalog.c:3199	total sum difference combined normal normally distributed variables linear combination independent random sample mean central limit theorem thickness thicknesses mass masses length lengths weight weights time times
-help	wraps	1748	catalog.c:3200	uniform distribution continuous discrete independent values sum mean variance central limit theorem spreadsheet simulation set integers inclusive dice die sided fair score rolled spinner numbered
-help	wraps	1432	catalog.c:3201	probability density function pdf cumulative distribution cdf continuous random variable median mode mean variance quartile constant value verify show satisfies
-help	wraps	1121	catalog.c:3202	discrete random variable table probability distribution expected value mean variance find independent values sum prove takes
-help	wraps	1525	catalog.c:3203	poisson distribution mean rate per randomly independently model suitable probability events occur constant average random independent arrivals arrive standard deviation
-help	wraps	1026	catalog.c:3204	geometric distribution first fifth second third fourth time success successful until attempts tries on probability p
-help	wraps	1047	catalog.c:3205	people succeed attempts attempt tries at least once more than exactly days boxes sample probability independent each
-help	wraps	597	catalog.c:3206	simulation simulated spreadsheet estimate probability rows output
-help	wraps	2197	catalog.c:3207	explain comment comments why discuss reason bias random sample model suitable valid assumption assumptions necessary effect size cause type variable horizontal axis dependent assumptions outlier point labelled scatter diagram relative evidence
-help	wraps	581	catalog.c:3209	normal approximation approximate binomial continuity correction
-help	wraps	904	catalog.c:3210	ladder rod wall peg rough ground smooth string moments friction equilibrium limiting resultant leaning
-help	wraps	905	catalog.c:3212	venn diagram circles region regions letters events independent conditional probability greatest least
-help	wraps	691	catalog.c:3213	two way table venn diagram complete percentage percent events classification
-help	wraps	606	catalog.c:3214	two normals both normal independent assumption proportion multiply
-help	wraps	580	catalog.c:3218	histogram curve model area limitation frequency polygon constant
-help	wraps	962	catalog.c:3219	speed velocity time graph stages accelerates decelerates constant speed deceleration distance race journey
-help	wraps	581	catalog.c:3220	vector vectors point line parallel extended produced segment lies
-help	wraps	772	catalog.c:3222	transformation transformations image point coordinates lies curve maps mapped sketch
-help	wraps	999	catalog.c:3223	model constants equation quadratic cubic turning point points maximum minimum passes through reliable suitable
-help	wraps	824	catalog.c:3224	geometric arithmetic sequence series terms k common ratio difference sum infinity converges
-help	wraps	1080	catalog.c:3227	sine cosine model wave period periodic amplitude revolution wheel tide height oscillate maximum minimum repeats daylight
-help	wraps	575	catalog.c:3233	function functions composite inverse domain range fg gf one many
-help	wraps	1407	catalog.c:3234	range values k discriminant intersect intersects intersection meets crosses twice real roots distinct tangent circles set notation quadratic positive how many
-help	wraps	1640	catalog.c:3235	prove proof contradiction even odd irrational primes infinitely integers counter example counterexample disprove integer multiple prime rational irrational statement true whole number
+help	wraps	720	catalog.c:1453	trig trigonometric trigonometry interval sin cos tan theta sec cosec cot trigsolve
+help	wraps	1474	catalog.c:1528	closest nearest perpendicular bisector distance line lines intersect intersects intersection meet meets parallel point points midpoint mid axis intercept coordinates
+help	wraps	767	catalog.c:1888	possible satisfies satisfy determine deduce obtain suitable stay stays remain remains
+help	wraps	1147	catalog.c:3096	stationary turning point points maximum minimum nature curve dy dx derivative differentiate gradient zero increasing decreasing
+help	wraps	782	catalog.c:3098	area areas shaded region enclosed bounded between curve curves line axis under integral
+help	wraps	924	catalog.c:3099	trig trigonometric equation solve interval range sin cos tan sec cosec cot theta degrees radians identity
+help	wraps	789	catalog.c:3101	binomial expansion expand ascending powers terms valid validity estimate approximation
+help	wraps	738	catalog.c:3102	binomial coefficient term x expansion given find value unknown constant k n bracket
+help	wraps	574	catalog.c:3104	integrate integration substitution substitute use integral exact
+help	wraps	921	catalog.c:3105	root roots sign change interval newton raphson iteration iterative fixed point approximation locate lies
+help	wraps	669	catalog.c:3106	vector vectors points magnitude distance angle triangle area position right
+help	wraps	756	catalog.c:3107	hypothesis test binomial significance level evidence claim proportion critical region
+help	wraps	611	catalog.c:3108	hypothesis test normal mean significance level evidence claim sample
+help	wraps	588	catalog.c:3109	conditional probability given independent events venn both either
+help	wraps	692	catalog.c:3110	normal normally distributed distribution mean standard deviation probability
+help	wraps	1537	catalog.c:3111	constant acceleration suvat velocity speed displacement distance time particle falls freely falling dropped thrown vertically upwards gravity brakes decelerates rest height
+help	wraps	1488	catalog.c:3112	slope inclined plane rough smooth friction coefficient forces incline horizontal flat ground surface crate sledge box block weight normal reaction limiting pushed pulled
+help	wraps	1322	catalog.c:3113	moments moment rod beam plank pivot support supports reaction equilibrium uniform tilt tilts tilting trestle trestles shelf cable cables hangs seesaw
+help	wraps	1119	catalog.c:3114	projectile projected ball launched angle horizontal range maximum height thrown kicked hit lands landing trajectory air caught
+help	wraps	660	catalog.c:3116	implicit implicitly curve dy dx gradient tangent normal stationary point xy
+help	wraps	797	catalog.c:3117	parametric parametrically parameter curve dy dx gradient tangent normal stationary point
+help	wraps	735	catalog.c:3118	form rsin rcos harmonic express sin cos maximum minimum greatest least value alpha
+help	wraps	531	catalog.c:3119	triangle sine cosine rule angle side length area obtuse acute
+help	wraps	658	catalog.c:3120	sector arc circle radians radius segment chord perimeter length area angle
+help	wraps	934	catalog.c:3121	differential equation equations solve separable separating separation variables separate given initially
+help	wraps	666	catalog.c:3122	connected rate rates change increasing decreasing chain rule volume radius
+help	wraps	1569	catalog.c:3123	exponential model ln log plot straight line gradient intercept growth decay constants temperature cooling cools population years year radioactive decays investment depreciates
+help	wraps	1587	catalog.c:3125	largest smallest maximum minimum greatest least biggest optimise optimisation optimum area volume surface perimeter rectangle semicircle cylinder box tank can circle dimensions
+help	wraps	1189	catalog.c:3126	circle centre center radius diameter points inside outside lies tangent touches length equation circumference chord segment cuts axis
+help	wraps	709	catalog.c:3127	first principles gradient chord line ab limit tends curve h derivative stationary
+help	wraps	643	catalog.c:3129	sequence sequences defined recurrence relation limit limiting constants
+help	wraps	785	catalog.c:3130	binomial distribution probability find mean variance trials successful successes chance
+help	wraps	726	catalog.c:3131	correlation coefficient pmcc hypothesis test critical value significance evidence
+help	wraps	1051	catalog.c:3132	variable acceleration velocity displacement time differentiate integrate particle moves moving straight rest distance
+help	wraps	1184	catalog.c:3133	force forces resultant vector vectors newtons equilibrium magnitude direction acceleration mass bearing act acting parallel constant
+help	wraps	1767	catalog.c:3134	connected particles pulley string tow bar trailer tension car towing inextensible peg rope wire tractor caravan truck van lorry towed tows engine driving resistance breaks bucket buckets hung hanging
+help	wraps	914	catalog.c:3136	velocity time graph speed displacement distance area trapezium gradient acceleration returns starting
+help	wraps	602	catalog.c:3137	function functions domain range inverse composite one many f g gf fg
+help	wraps	756	catalog.c:3138	discriminant quadratic roots real equal distinct repeated touches meets values range
+help	wraps	1726	catalog.c:3139	prove proof contradiction counter example counterexample disprove integer integers odd even multiple prime primes rational irrational statement true false exhaustion largest smallest infinitely
+help	wraps	1070	catalog.c:3141	strings string two hangs hanging hung ceiling tension tensions longer shorter equilibrium inextensible light mass resolve
+help	wraps	864	catalog.c:3142	log logs logarithm logarithms laws base equation solve show integer rational number express terms
+help	wraps	1214	catalog.c:3143	points shape parallel collinear path paths line quadrilateral parallelogram rhombus rectangle trapezium vertices position vectors square
+help	wraps	1147	catalog.c:3144	transformation transformations transform transformed stretch translation reflection scale factor graph maps curve point image f
+help	wraps	1653	catalog.c:3145	motion move moves moving vector vectors i j velocity position speed constant acceleration displacement distance direction bearing time particle boat ship travels directly east north unit
+help	wraps	994	catalog.c:3146	factor theorem polynomial cubic factorise fully show factors root roots one real unknown constants remainder p x
+help	wraps	2404	catalog.c:3147	assumption assumptions assume assumed modelling model limitation limitations explain comment unreliable reliable reason refine refinement improve criticise state why appropriate validity valid mistake extrapolation string rod particle light inextensible smooth uniform
+help	wraps	1441	catalog.c:3149	two way table probability probabilities events event selected chosen random given not both either neither independent independence row column totals conditional
+help	wraps	1749	catalog.c:3150	picked pick selected chosen taken random two three coins counters balls sweets bag box replacement replaced puts back without same type colour different tree diagram at least one given probability
+help	wraps	1083	catalog.c:3151	venn diagram sets events regions only at least two none given not probability independent independence circles survey own
+help	wraps	1683	catalog.c:3152	mean standard deviation variance outlier outliers sigma x summarised data compare comparison spread average interquartile range quartile quartiles median suitable normal frequency sample
+help	wraps	1390	catalog.c:3153	model modelled equation formula given initial initially time temperature maximum limit long run constant k value within rate exponential population predicted
+help	wraps	773	catalog.c:3154	large data set cars car make region emissions co2 knowledge claim error extract missing
+help	wraps	978	catalog.c:3156	complex number numbers modulus argument conjugate real imaginary part form polar exponential express argand
+help	wraps	1145	catalog.c:3157	complex equation root roots solve conjugate sixth fifth fourth cube unity modulus argument exponential form quartic cubic argand
+help	wraps	1352	catalog.c:3158	argand diagram loci locus region shade shaded inequality inequalities circle half line perpendicular bisector equidistant complex represented satisfied
+help	wraps	2566	catalog.c:3159	unit square rhombus parallelogram images vertices matrix matrices rule product transformation transformations determinant inverse singular invariant line lines points commute commutative rotation reflection stretch shear enlargement represent represented associated image scale factor
+help	wraps	1080	catalog.c:3160	three planes plane intersect intersection meet point unique inverse matrix sheaf prism consistent simultaneous equations
+help	wraps	1005	catalog.c:3161	vector cross product u v perpendicular angle acute sin area triangle parallelogram parallel find a and b 3d vectors
+help	wraps	1599	catalog.c:3162	equidistant plane planes line lines two parallel right angles acute angle between distance shortest perpendicular normal skew intersect point vector vectors scalar cross product 3d
+help	wraps	859	catalog.c:3163	polar curve equation area enclosed loop inner pole initial line sketch cartesian cardioid furthest
+help	wraps	761	catalog.c:3167	induction prove proof mathematical nth derivative derivatives differentiate integers
+help	wraps	576	catalog.c:3168	induction prove proof sequence defined recurrence term integers
+help	wraps	999	catalog.c:3169	sum series method differences partial fractions telescoping infinity standard summation formulae sigma express
+help	wraps	818	catalog.c:3171	maclaurin series expansion first terms derivatives estimate percentage error suitable value
+help	wraps	932	catalog.c:3172	roots polynomial cubic quartic quadratic equation sum product new alpha beta gamma coefficients related
+help	wraps	879	catalog.c:3173	regular polygon vertices vertex corners equilateral triangle pentagon hexagon octagon argand unity
+help	wraps	1261	catalog.c:3174	differential equation integrating factor general particular solution second order auxiliary damped damping oscillation harmonic motion linear
+help	wraps	959	catalog.c:3175	simultaneous coupled linked differential equations rate rates population populations species predator prey
+help	wraps	1352	catalog.c:3176	integral integrate exact value mean root square rms volume revolution rotated inverse arcsin arctan arsinh arcosh hyperbolic improper completing square
+help	wraps	859	catalog.c:3178	hyperbolic cosh sinh tanh equation solve logarithms logarithmic exact exponential identity prove
+help	wraps	1015	catalog.c:3180	dimension dimensions dimensional analysis consistent dimensionally formula power powers constant units quantity
+help	wraps	1946	catalog.c:3181	collision collisions collide collides direct impact coefficient restitution momentum spheres particles balls pucks trucks coalesce impulse speed after kinetic energy loss lost perfectly elastic tow rope tightens taut jerk
+help	wraps	1779	catalog.c:3182	oblique collision collisions impact spheres line centres coefficient restitution collide velocities deflected angle perpendicular impulse kinetic energy loss lost smooth uniform snooker pool table balls
+help	wraps	1497	catalog.c:3183	bounce bounces rebound rebounds wall floor cushion oblique impact coefficient restitution ball strikes hits dropped height impulse plane barrier angle bouncing stopped
+help	wraps	915	catalog.c:3184	impulse momentum change variable force newton seconds kick struck velocity average constant acts time
+help	wraps	1761	catalog.c:3185	power engine driving force resistance car tractor train lorry cyclist greatest maximum speed rate working work kw watts hill acceleration develops ascends ascend top bottom steady work done against
+help	wraps	1457	catalog.c:3186	work energy principle kinetic potential done against friction resistance gravitational block slope ramp rope pull rough conservation lost speed distance coefficient
+help	wraps	1155	catalog.c:3187	blocks block string rope pulley ramp hanging energy work done friction coefficient connected rough speed travelled potential total
+help	wraps	1889	catalog.c:3188	horizontal circle circular motion conical pendulum angular speed bowl cone banked track road string tension radius angle vertical car bend conical shell outside table hole hangs greatest depth ring threaded passing
+help	wraps	2447	catalog.c:3189	vertical circle circular motion complete circles revolutions leaves loses contact surface sphere hemisphere bowl string rod wire bead ring slack tension reaction ball speed subsequent highest point lowest tangential acceleration breaks angular projected horizontal string taut
+help	wraps	1985	catalog.c:3190	centre mass lamina composite uniform solid cone cylinder hemisphere rod rods particles framework suspended hung hangs semicircle triangle rectangle hole density densities gravity joined disc circular cut removed remainder
+help	wraps	1233	catalog.c:3191	centre mass lamina region bounded curve solid revolution coordinates uniform area calculus integration rotated suspended hangs triangular
+help	wraps	1177	catalog.c:3192	topple topples toppling slide slides sliding tilt tilted inclined plane slope cube cuboid cylinder cone solid friction edge equilibrium
+help	wraps	1124	catalog.c:3193	triangle forces three equilibrium point direction resultant particle lami strings tensions magnitude horizontal pan object rest
+help	wraps	1032	catalog.c:3194	couple lamina forces rhombus square rectangle equilibrium moment magnitude sense force coplanar act sides vertices
+help	wraps	1564	catalog.c:3195	rod ladder prism wall floor rough rests equilibrium cross section triangular limiting friction coefficient slipping vertical horizontal leaning moments angle uniform force weight
+help	wraps	1301	catalog.c:3196	projectile projected inclined plane slope range greatest maximum particle angle up down strikes point bounce coefficient restitution line greatest
+help	wraps	1956	catalog.c:3197	trajectory equation projectile projected cartesian bounding region reach reached points two distinct real roots tan angle range maximum speed fired hit target machine launch launched ball balls bounds pass freely gravity
+help	wraps	2135	catalog.c:3198	spring springs elastic string strings modulus elasticity extension natural length hooke law elastic energy hangs hanging equilibrium oscillate oscillates stretched ceiling damped stiffness oscillations harmonic pulled released slack shortest
+help	wraps	1185	catalog.c:3199	simple harmonic motion amplitude period angular frequency oscillates oscillation greatest maximum speed centre platform box contact
+help	wraps	1800	catalog.c:3200	vector vectors motion position velocity acceleration force time parallel direction particle kinetic energy cartesian path speed magnitude function acts mass kg given displacement perpendicular equation
+help	wraps	1434	catalog.c:3201	variable force resistance proportional speed velocity differential equation terminal motion particle v dv dx falls falling vertically upwards work done against air
+help	wraps	1791	catalog.c:3202	rod peg hinge hinged smoothly rests equilibrium rough ground string tension uniform beam bar moments friction coefficient contact force normal horizontal inclined attached load resultant range possible
+help	wraps	1368	catalog.c:3203	two particles vertically upwards projected released rest instant collide collision time ground subsequently coefficient restitution above drop throw meet
+help	wraps	1525	catalog.c:3204	explain why state assumption assumptions improvement improve model modelling smooth light inextensible particle realistic suggest how reason refine refinement limitation
+help	wraps	973	catalog.c:3206	confidence interval sample mean estimate population t distribution width software support unbiased variance
+help	wraps	1661	catalog.c:3207	hypothesis test t z wilcoxon signed rank which mean median average exceeds paired pairs differences normality normal probability plot kolmogorov smirnov p value significance level sample
+help	wraps	1441	catalog.c:3208	chi squared association independence independent contingency table hypothesis test expected frequency frequencies contribution contributions degrees freedom
+help	wraps	1212	catalog.c:3209	chi squared goodness fit hypothesis test model suitable expected frequency frequencies poisson binomial geometric uniform proportions
+help	wraps	1412	catalog.c:3210	product moment correlation coefficient pmcc regression line equation summary statistics sums residual hypothesis test least squares scatter diagram estimate
+help	wraps	1055	catalog.c:3211	regression line estimate estimates predict prediction reliability reliable interpolation extrapolation scatter diagram
+help	wraps	644	catalog.c:3212	spearman rank ranks correlation coefficient association hypothesis test
+help	wraps	1934	catalog.c:3213	total sum difference combined normal normally distributed variables linear combination independent random sample mean central limit theorem thickness thicknesses mass masses length lengths weight weights time times
+help	wraps	1748	catalog.c:3214	uniform distribution continuous discrete independent values sum mean variance central limit theorem spreadsheet simulation set integers inclusive dice die sided fair score rolled spinner numbered
+help	wraps	1432	catalog.c:3215	probability density function pdf cumulative distribution cdf continuous random variable median mode mean variance quartile constant value verify show satisfies
+help	wraps	1121	catalog.c:3216	discrete random variable table probability distribution expected value mean variance find independent values sum prove takes
+help	wraps	1525	catalog.c:3217	poisson distribution mean rate per randomly independently model suitable probability events occur constant average random independent arrivals arrive standard deviation
+help	wraps	1026	catalog.c:3218	geometric distribution first fifth second third fourth time success successful until attempts tries on probability p
+help	wraps	1047	catalog.c:3219	people succeed attempts attempt tries at least once more than exactly days boxes sample probability independent each
+help	wraps	597	catalog.c:3220	simulation simulated spreadsheet estimate probability rows output
+help	wraps	2197	catalog.c:3221	explain comment comments why discuss reason bias random sample model suitable valid assumption assumptions necessary effect size cause type variable horizontal axis dependent assumptions outlier point labelled scatter diagram relative evidence
+help	wraps	581	catalog.c:3223	normal approximation approximate binomial continuity correction
+help	wraps	904	catalog.c:3224	ladder rod wall peg rough ground smooth string moments friction equilibrium limiting resultant leaning
+help	wraps	905	catalog.c:3226	venn diagram circles region regions letters events independent conditional probability greatest least
+help	wraps	691	catalog.c:3227	two way table venn diagram complete percentage percent events classification
+help	wraps	606	catalog.c:3228	two normals both normal independent assumption proportion multiply
+help	wraps	580	catalog.c:3232	histogram curve model area limitation frequency polygon constant
+help	wraps	962	catalog.c:3233	speed velocity time graph stages accelerates decelerates constant speed deceleration distance race journey
+help	wraps	581	catalog.c:3234	vector vectors point line parallel extended produced segment lies
+help	wraps	772	catalog.c:3236	transformation transformations image point coordinates lies curve maps mapped sketch
+help	wraps	999	catalog.c:3237	model constants equation quadratic cubic turning point points maximum minimum passes through reliable suitable
+help	wraps	824	catalog.c:3238	geometric arithmetic sequence series terms k common ratio difference sum infinity converges
+help	wraps	1080	catalog.c:3241	sine cosine model wave period periodic amplitude revolution wheel tide height oscillate maximum minimum repeats daylight
+help	wraps	575	catalog.c:3247	function functions composite inverse domain range fg gf one many
+help	wraps	1407	catalog.c:3248	range values k discriminant intersect intersects intersection meets crosses twice real roots distinct tangent circles set notation quadratic positive how many
+help	wraps	1640	catalog.c:3249	prove proof contradiction even odd irrational primes infinitely integers counter example counterexample disprove integer multiple prime rational irrational statement true whole number
 help	wraps	2294	cudb.c:1435	# Head\n## Sub\n- item **bold** text\n1. one\n> quote\n---\n\nplain \\$ text\nArea $A=pi*r^2$ and $$x=(-b+sqrt(b^2-4*a*c))/(2*a)$$\n$$int(x^2,0,1)+sum(k,k,1,n)-root(3,x)/abs(y)$$\n$sin(x)^2+cos(theta)<=log(2,x)*ln(e^(2x))$ $((((((x))))))$ $1/2/3/4$ $x^$ $/$\n
 help	wraps	837	cudb.c:1438	Name,Height (cm),"Mass, kg"\x0d\nAmy,162,55.2\x0d\n"Bo ""B""",175,\x0d\nCy\x0d\n,,,,,,\x0d\n1e5,-2.5e-3,x\x0d\n
 help	wraps	629	cudb_parse.c:52	AAAAAAACEEEEIIIIDNOOOOO*OUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuyty
@@ -1814,8 +1814,8 @@ message	wraps	221	cudb.c:1119	(40 characters at most).
 message	wraps	208	cudb.c:1120	Can't open: its name has
 message	wraps	256	cudb.c:1120	letters the calculator lacks.
 message	wraps	218	cudb.c:1120	Rename it on a computer.
-message	wraps	74	gt_func.c:784 x_eqx.c:5506	No Graph
-message	wraps	208	gt_func.c:784 x_eqx.c:5506	Type a y= function first
+message	wraps	74	gt_func.c:784 x_eqx.c:5507	No Graph
+message	wraps	208	gt_func.c:784 x_eqx.c:5507	Type a y= function first
 message	wraps	151	gt_func.c:1524	Cannot solve this
 message	wraps	160	gt_func.c:1524	equation exactly.
 message	wraps	228	gt_graph.c:4150	No maximum in this window
@@ -1904,8 +1904,9 @@ popup title	300	80	x_freebody.c:2131 x_freebody.c:2396	Solve For
 popup title	300	137	x_statnotes.c:804 x_statnotes.c:810	Tools > Comment
 popup title	300	142	x_statnotes.c:1018	Tools > Sampling
 popup title	300	166	x_statnotes.c:1038	Tools > Which Test?
+reason	wraps	315	eval.c:1037	n! needs a whole number from 0 to 69
 reason	wraps	82	fn_cplx.c:126	ln of zero
-reason	wraps	284	fn_dist.c:187 fn_prob.c:20	Lists are not supported here yet
+reason	wraps	284	fn_dist.c:187 fn_prob.c:21	Lists are not supported here yet
 reason	wraps	677	fn_fnmem.c:91	Function memories are used inside one another too deeply (or one uses itself)
 reason	wraps	442	fn_fnmem.c:93	y needs the number of a function memory: y1 to y20
 reason	wraps	264	fn_fnmem.c:96	That function memory is empty
@@ -2263,25 +2264,29 @@ row	250	157	board.c:11	Formulae: Edexcel
 row	250	145	board.c:11	Edexcel: Booklet
 row	250	166	board.c:11	Edexcel: Must Know
 row	250	119	board.c:11	Edexcel: GCSE
-row	250	132	calc.c:97 solver.c:442 solver.c:444 +2	TOOLS: Working
-row	250	105	calc.c:635 fin_work.c:202 gt_exact.c:273 +2	Working: %s
-row	250	127	calc.c:636	Working: solve
-row	250	69	calc.c:637 sci.c:1204 sci.c:1204 +1	Working
-row	250	43	calc.c:2052 calc.c:2066	with 
-row	250	78	calc.c:2060	its value
-row	250	39	calc.c:2069 numineq.c:234 numineq.c:239 +4	 and 
-row	250	111	calc.c:2072	 from memory
-row	250	105	calc.c:2205 calc.c:2212	Tangent: %s
-row	250	190	calc.c:2265 cas_cmd.c:1045	\xe6O inside %s: radians
-row	250	310	calc.c:2425	A \xa910 exponent has at most 2 digits
-row	250	115	calc.c:3001 calc.c:3146 fin.c:474 +6	Show Working
-row	250	179	calc.c:3005 x_eqx.c:5434	Integration Methods
-row	250	99	calc.c:3005 x_eqx.c:5434	Expansions
-row	250	143	calc.c:3005 catalog.c:1322 onboard.c:187	Solve a Question
-row	250	55	calc.c:3006 x_eqx.c:349 x_eqx.c:349	R Form
-row	250	85	calc.c:3006 catalog.c:1792 catalog.c:1795 +5	Show That
-row	250	131	calc.c:3006 x_eqx.c:360 x_eqx.c:5458	Complex Series
-row	250	108	calc.c:3006	CG100+ Help
+row	250	132	calc.c:98 solver.c:442 solver.c:444 +2	TOOLS: Working
+row	250	105	calc.c:644 fin_work.c:202 gt_exact.c:273 +2	Working: %s
+row	250	127	calc.c:645	Working: solve
+row	250	69	calc.c:646 sci.c:1204 sci.c:1204 +1	Working
+row	250	43	calc.c:2065 calc.c:2079	with 
+row	250	78	calc.c:2073	its value
+row	250	39	calc.c:2082 numineq.c:234 numineq.c:239 +4	 and 
+row	250	111	calc.c:2085	 from memory
+row	250	105	calc.c:2218 calc.c:2225	Tangent: %s
+row	250	190	calc.c:2278 cas_cmd.c:1045	\xe6O inside %s: radians
+row	250	86	calc.c:2383	%d digits
+row	250	308	calc.c:2484	A number here has over 2700 digits
+row	250	194	calc.c:2485	Ans is 10^100 or more
+row	250	165	calc.c:2503	The line is too long
+row	250	310	calc.c:2505	A \xa910 exponent has at most 2 digits
+row	250	115	calc.c:3109 calc.c:3255 fin.c:474 +6	Show Working
+row	250	179	calc.c:3113 x_eqx.c:5435	Integration Methods
+row	250	99	calc.c:3113 x_eqx.c:5435	Expansions
+row	250	143	calc.c:3113 catalog.c:1323 onboard.c:187	Solve a Question
+row	250	55	calc.c:3114 x_eqx.c:349 x_eqx.c:349	R Form
+row	250	85	calc.c:3114 catalog.c:1793 catalog.c:1796 +5	Show That
+row	250	131	calc.c:3114 x_eqx.c:360 x_eqx.c:5459	Complex Series
+row	250	108	calc.c:3114	CG100+ Help
 row	250	161	capture.c:104	Capt\\Capt%d.bmp
 row	250	66	capture.c:114	Capt%d
 row	250	73	capture.c:115	Not Capt
@@ -2818,434 +2823,434 @@ row	250	96	cas_wk1.c:504	Always Odd
 row	250	103	cas_wk1.c:504	Always Even
 row	250	334	cas_wk1.c:507	%s when %s is even, %s when %s is odd
 row	250	196	cas_wk1.c:509	Not Always Odd or Even
-row	250	169	catalog.c:235	a point, typed (x,y)
-row	250	196	catalog.c:236	a vector, typed (a,b,c)
-row	250	214	catalog.c:237	a list, typed (a,b,c,...)
-row	250	245	catalog.c:238	a matrix, typed ((a,b),(c,d))
-row	250	122	catalog.c:239	an expression
-row	250	102	catalog.c:240	an equation
-row	250	68	catalog.c:241	a letter
-row	250	129	catalog.c:242	a whole number
-row	250	76	catalog.c:243	a number
-row	250	210	catalog.c:244	a value or an expression
-row	250	101	catalog.c:261	if you like: 
-row	250	160	catalog.c:261	, then, if you like: 
-row	250	111	catalog.c:261	, if you like: 
-row	250	115	catalog.c:287	0 (in %s now)
-row	250	128	catalog.c:288	%s (in %s now)
-row	250	134	catalog.c:404	 (can leave out)
-row	250	392	catalog.c:412	One more is right: lower, upper, then the rest
-row	250	248	catalog.c:413	Too many values: it takes %d
-row	250	352	catalog.c:416	> <: CATALOG All>Symbol  |x|: Numeric Calc
-row	250	230	catalog.c:1110	Lines and Points  Equation
-row	250	292	catalog.c:1116	Arithmetic Series  Formula Solver
-row	250	285	catalog.c:1118	Geometric Series  Formula Solver
-row	250	182	catalog.c:1120	Binomial  Expansions
-row	250	214	catalog.c:1121	Small Angles  Expansions
-row	250	174	catalog.c:1123	Trig Solve  Equation
-row	250	188	catalog.c:1125	Sign Change  Equation
-row	250	279	catalog.c:1126	Fixed-Point Iteration  Equation
-row	250	228	catalog.c:1127	Newton-Raphson  Equation
-row	250	216	catalog.c:1128	Trapezium Rule  Equation
-row	250	183	catalog.c:1129	By Parts  Integration
-row	250	249	catalog.c:1130	By Substitution  Integration
-row	250	224	catalog.c:1131	Show That  (Start, Target)
-row	250	151	catalog.c:1133	Tangent to y=f(x)
-row	250	280	catalog.c:1134 catalog.c:1140 catalog.c:1143 +1	Graph&Table, Graph tab: TOOLS >
-row	250	231	catalog.c:1135	Tangent: parametric curve
-row	250	296	catalog.c:1136	Graph&Table, a Param row: TOOLS >
-row	250	252	catalog.c:1136	dy/dx, At T=: Tangent, Normal
-row	250	258	catalog.c:1137	Composite gf(x)  Function tab
-row	250	307	catalog.c:1138	Graph&Table, Function tab: TOOLS >
-row	250	241	catalog.c:1138	Composite (here: compose()
-row	250	200	catalog.c:1142	Key Points  Graph Solve
-row	250	209	catalog.c:1143	Graph Solve > Key Points
-row	250	92	catalog.c:1145	Undo, Redo
-row	250	267	catalog.c:1145	In any editor: SHIFT BACK Undo,
-row	250	118	catalog.c:1145	SHIFT OK Redo
-row	250	105	catalog.c:1146	Recent Apps
-row	250	180	catalog.c:1146	On HOME: HOME again,
-row	250	130	catalog.c:1147	Copy an Answer
-row	250	253	catalog.c:1147	On an answer or line: SHIFT 0,
-row	250	243	catalog.c:1147	Copy, then SHIFT . pastes it
-row	250	267	catalog.c:1148	Sequence Behaviour  Recursion
-row	250	118	catalog.c:1150	cot()  1\xb9tan x
-row	250	120	catalog.c:1151	sec()  1\xb9cos x
-row	250	138	catalog.c:1152	cosec()  1\xb9sin x
-row	250	276	catalog.c:1158	Statistics, Setup tab: top row >
-row	250	309	catalog.c:1158	Hypothesis Test; level: Which Test?
-row	250	271	catalog.c:1163 homesearch.c:103	Mean, SD, quartiles  1-Variable
-row	250	306	catalog.c:1164	Statistics: data in List 1, Results:
-row	250	268	catalog.c:1164	TOOLS > Comment;  IQR = Q3 - Q1
-row	250	340	catalog.c:1169	N(\xe6K, \xe6Q\xe5\xc2): \xe6K = mean, \xe6Q\xe5\xc2 = variance,
-row	250	286	catalog.c:1169	\xe6Q = standard deviation = \x86(2nd)
-row	250	156	catalog.c:1179	=, \x11: Normal TOOLS
-row	250	285	catalog.c:1180	Find \xe6K and \xe6Q; Find x, P, \xe6K or \xe6Q
-row	250	162	catalog.c:1184	Mean, SD from sums
-row	250	224	catalog.c:1185	\xc2 = \xe5Qx \xb9 n,  \xe6Q = \x86(Sxx \xb9 n)
-row	250	326	catalog.c:1185	Sxx = \xe5Q(x-\xc2)\xe5\xc2 or \xe5Qx\xe5\xc2 - (\xe5Qx)\xe5\xc2 \xb9 n
-row	250	266	catalog.c:1201	x out of n. Its TOOLS menu has:
-row	250	288	catalog.c:1201	Mean and Variance, When to Use It
-row	250	196	catalog.c:1209 homesearch.c:101	Discrete  Distribution
-row	250	258	catalog.c:1210	Its 9th row, Discrete (Table):
-row	250	302	catalog.c:1210	x and P(X=x) (letters: k, or c and k)
-row	250	154	catalog.c:1211	Sampling methods
-row	250	277	catalog.c:1212	Statistics, List Editor: TOOLS >
-row	250	202	catalog.c:1212	Sampling (the last row)
-row	250	178	catalog.c:1219	Correlation r (pmcc)
-row	250	310	catalog.c:1220	r is -1 to 1 only; r>0: rise, r<0: fall
-row	250	333	catalog.c:1220	Near 1, -1: strong (line); 0: scattered
-row	250	164	catalog.c:1223	Mutually exclusive
-row	250	232	catalog.c:1224	P(A and B) = 0: none in both
-row	250	216	catalog.c:1229	Conditional: P(A given B)
-row	250	251	catalog.c:1230	P(A given B) = P(A and B)\xb9P(B)
-row	250	287	catalog.c:1230	= A that are also B \xb9 everyone in B
-row	250	173	catalog.c:1238	Independent events
-row	250	282	catalog.c:1239	P(A and B) = P(A) \xa9 P(B), and so on
-row	250	256	catalog.c:1239	If not equal: not independent
-row	250	171	catalog.c:1246	Compare two groups
-row	250	310	catalog.c:1247	Bigger mean/Med: higher on average
-row	250	312	catalog.c:1247	Bigger SD/IQR (Q3-Q1): more spread
-row	250	263	catalog.c:1250	Box plot: min, Q1, Med, Q3, max
-row	250	282	catalog.c:1251	Q3-Med > Med-Q1: positive skew
-row	250	281	catalog.c:1251	<: negative skew, =: symmetrical
-row	250	254	catalog.c:1254	Population (census: all of it)
-row	250	273	catalog.c:1255	Whole group the sample is from:
-row	250	308	catalog.c:1255	all ___ on the list (sampling frame)
-row	250	277	catalog.c:1263	Probability from counts (table)
-row	250	277	catalog.c:1264	P(A) = all of A \xb9 total (everyone)
-row	250	294	catalog.c:1264	P(A and B) = number in both \xb9 total
-row	250	296	catalog.c:1272	At least 1 = 1 - P(none); same type
-row	250	275	catalog.c:1273	Same type: P(both A) + P(both B)
-row	250	273	catalog.c:1273	Put back: P(both A) = P(A) \xa9 P(A)
-row	250	259	catalog.c:1281	2+ picks without replacement
-row	250	307	catalog.c:1282	Different ones, a of n are A: P(all A)
-row	250	186	catalog.c:1288	\xe6\xc4 \xe6\xc3 ' |  Venn symbols
-row	250	283	catalog.c:1289	A\xe6\xc4B: A and B (both);  A\xe6\xc3B: A or B
-row	250	250	catalog.c:1289	A': not A;  P(A|B): P(A given B)
-row	250	180	catalog.c:1295	\xe6\xc3: P(A or B), neither
-row	250	284	catalog.c:1296	P(A or B) = P(A) + P(B) - P(A and B)
-row	250	295	catalog.c:1296	P(A or B) = 1 - P(A' and B'): neither
-row	250	294	catalog.c:1301 homesearch.c:104	1-Variable: frequencies in List 2
-row	250	269	catalog.c:1302	Setup tab: 1Var Freq > List > 2,
-row	250	296	catalog.c:1302	then Results tab: TOOLS > Comment
-row	250	319	catalog.c:1309	Probabilities (table, Venn) add to 1,
-row	250	237	catalog.c:1309	so P(A') = P(not A) = 1 - P(A)
-row	250	260	catalog.c:1316	Histogram: frequency density
-row	250	273	catalog.c:1317	Used as the class widths differ
-row	250	308	catalog.c:1317	Long tail on the left: negative skew
-row	250	257	catalog.c:1318	Histogram: number from a to b
-row	250	275	catalog.c:1319	= total \xa9 bar squares a to b \xb9 all
-row	250	299	catalog.c:1319	An estimate: exact values unknown
-row	250	114	catalog.c:1327	Welcome Tour
-row	250	133	catalog.c:1331	Sliders  Modify
-row	250	177	catalog.c:1332	Modify (a, b, c in y=)
-row	250	276	catalog.c:1335	Circle, Inequality  Function tab
-row	250	282	catalog.c:1336	Graph&Table, Function tab: type
-row	250	224	catalog.c:1338	Inequalities Drawn  Graph
-row	250	228	catalog.c:1339	Graph&Table: type y<2x+1
-row	250	321	catalog.c:1339	(< CATALOG), SETTINGS 4 Intersection
-row	250	166	catalog.c:1343	Formulae  Database
-row	250	173	catalog.c:1344	Must Know  Formulae
-row	250	210	catalog.c:1345	GCSE Formulae  Database
-row	250	183	catalog.c:1346	Unit Circle  Database
-row	250	198	catalog.c:1347	Exact Values  Database
-row	250	176	catalog.c:1350	Save as CSV  My files
-row	250	278	catalog.c:1351	Lists, matrices, sheets, tables:
-row	250	267	catalog.c:1351	TOOLS > CSV > Save As > My files
-row	250	168	catalog.c:1352	Open a CSV  My files
-row	250	250	catalog.c:1353	Database > My files opens it;
-row	250	254	catalog.c:1353	TOOLS > CSV > Load reads it in
-row	250	248	catalog.c:1355	Statistical Tables  Formulae
-row	250	94	catalog.c:1455	term terms
-row	250	280	catalog.c:1476	setting settings option options
-row	250	130	catalog.c:1521	gradient curve
-row	250	245	catalog.c:1528	vdist( vmeet( vpar( vpgram(
-row	250	186	catalog.c:1530	intercept intercepts
-row	250	378	catalog.c:1532	area areas shaded region enclosed bounded
-row	250	187	catalog.c:1532	integrate( parea( \xe6\xbb(
-row	250	456	catalog.c:1534	shaded enclosed bounded area areas axis axes curve
-row	250	78	catalog.c:1535	sum sums
-row	250	118	catalog.c:1535	Sum( CellSum(
-row	250	343	catalog.c:1537	solve solves solving solution solutions
-row	250	220	catalog.c:1538	minimum maximum min max
-row	250	82	catalog.c:1538	Min( Max(
-row	250	139	catalog.c:1541	tide tides tidal
-row	250	245	catalog.c:1541	simplify( Lower tLow Normal
-row	250	176	catalog.c:1542	sumseries( seriesx(
-row	250	130	catalog.c:1773 catalog.c:2118 x_eqx.c:179 +2	Trapezium Rule
-row	250	144	catalog.c:1778 catalog.c:2127 x_eqx.c:129 +2	Lines and Points
-row	250	115	catalog.c:1788 catalog.c:2010	Correlation r
-row	250	76	catalog.c:1789	Discrete
-row	250	78	catalog.c:1791 stat.c:932 stat.c:941	Sampling
-row	250	107	catalog.c:1794 x_eqx.c:347 x_eqx.c:347 +1	Small Angles
-row	250	95	catalog.c:1964	speed time
-row	250	106	catalog.c:1965	speed graph
-row	250	102	catalog.c:1966	image point
-row	250	246	catalog.c:1967	coordinates transformation
-row	250	91	catalog.c:1968	logs terms
-row	250	87	catalog.c:1969	point line
-row	250	107	catalog.c:1970	vectors line
-row	250	64	catalog.c:1971	terms k
-row	250	186	catalog.c:1973	way table percentage
-row	250	127	catalog.c:1974	way table venn
-row	250	90	catalog.c:1976	large data
-row	250	175	catalog.c:1977	normal distribution
-row	250	172	catalog.c:1978	region inequalities
-row	250	166	catalog.c:1978 catalog.c:1979	Inequalities Drawn
-row	250	100	catalog.c:1979	shade label
-row	250	67	catalog.c:1980	two way
-row	250	173	catalog.c:1981	table probabilities
-row	250	155	catalog.c:1982	probability table
-row	250	86	catalog.c:1985	same type
-row	250	102	catalog.c:1986	same colour
-row	250	180	catalog.c:1987	without replacement
-row	250	75	catalog.c:1988 catalog.c:1989	put back
-row	250	99	catalog.c:1989	At least 1 =
-row	250	146	catalog.c:1992	summarised data
-row	250	118	catalog.c:1993	compare mean
-row	250	46	catalog.c:1994	sum x
-row	250	149	catalog.c:1995 catalog.c:1996 catalog.c:1997 +2	Geometric Series
-row	250	137	catalog.c:1998	suitable normal
-row	250	229	catalog.c:1999	normal distribution model
-row	250	167	catalog.c:2000	probability weight
-row	250	165	catalog.c:2001	probability height
-row	250	150	catalog.c:2002	probability mass
-row	250	164	catalog.c:2003	probability length
-row	250	187	catalog.c:2004	probability diameter
-row	250	147	catalog.c:2005	probability time
-row	250	236	catalog.c:2008	standard deviation number
-row	250	268	catalog.c:2009	random variable mean variance
-row	250	137	catalog.c:2010	product moment
-row	250	131	catalog.c:2012	equation curve
-row	250	160	catalog.c:2015	modelled equation
-row	250	143	catalog.c:2017	rectangle circle
-row	250	81	catalog.c:2020	cuts axis
-row	250	147	catalog.c:2022	stationary point
-row	250	104	catalog.c:2023	set values k
-row	250	105	catalog.c:2024	set values p
-row	250	104	catalog.c:2025	set values x
-row	250	168	catalog.c:2028	cartesian equation
-row	250	151	catalog.c:2029	consecutive term
-row	250	143	catalog.c:2030	consecutive odd
-row	250	151	catalog.c:2031	consecutive even
-row	250	156	catalog.c:2032	stretch direction
-row	250	131	catalog.c:2033	factor theorem
-row	250	116	catalog.c:2034	largest angle
-row	250	126	catalog.c:2035	smallest angle
-row	250	101	catalog.c:2036	two strings
-row	250	133	catalog.c:2037	strings ceiling
-row	250	138	catalog.c:2038	hanging strings
-row	250	136	catalog.c:2039	strings lengths
-row	250	109	catalog.c:2040	log equation
-row	250	104	catalog.c:2041	log rational
-row	250	78	catalog.c:2042	log solve
-row	250	73	catalog.c:2043	log show
-row	250	79	catalog.c:2044	log given
-row	250	115	catalog.c:2045	parallel path
-row	250	86	catalog.c:2050	last digit
-row	250	94	catalog.c:2051	final digit
-row	250	113	catalog.c:2053	percent each
-row	250	122	catalog.c:2054	percent every
-row	250	112	catalog.c:2055	percent year
-row	250	136	catalog.c:2056	velocity vector
-row	250	175	catalog.c:2057	acceleration vector
-row	250	114	catalog.c:2058	speed vector
-row	250	181	catalog.c:2059	position vector time
-row	250	184	catalog.c:2060	position vector move
-row	250	216	catalog.c:2061	position vector particle
-row	250	143	catalog.c:2062	travels directly
-row	250	103	catalog.c:2063	factor show
-row	250	111	catalog.c:2064	factor prove
-row	250	156	catalog.c:2065	factor polynomial
-row	250	86	catalog.c:2066	factor p x
-row	250	143	catalog.c:2067 catalog.c:2167	tangent parallel
-row	250	149	catalog.c:2068	tangent gradient
-row	250	128	catalog.c:2069	length tangent
-row	250	146	catalog.c:2070	triangular prism
-row	250	118	catalog.c:2071 homesearch.c:191	turning point
-row	250	86	catalog.c:2074	prove odd
-row	250	94	catalog.c:2075	prove even
-row	250	128	catalog.c:2076	prove multiple
-row	250	125	catalog.c:2078	given integral
-row	250	130	catalog.c:2085	velocity time t
-row	250	108	catalog.c:2086	speed time t
-row	250	63	catalog.c:2087	terms t
-row	250	130	catalog.c:2088	maximum speed
-row	250	133	catalog.c:2089	greatest speed
-row	250	152	catalog.c:2090	maximum velocity
-row	250	88	catalog.c:2091	maximum v
-row	250	235	catalog.c:2092	acceleration displacement
-row	250	111	catalog.c:2093	distance run
-row	250	93	catalog.c:2094	two forces
-row	250	110	catalog.c:2095	three forces
-row	250	91	catalog.c:2096	forces act
-row	250	118	catalog.c:2097 catalog.c:2199	driving force
-row	250	145	catalog.c:2098	rough horizontal
-row	250	90	catalog.c:2107	rod string
-row	250	180	catalog.c:2108	percentage increase
-row	250	183	catalog.c:2109	percentage decrease
-row	250	131	catalog.c:2110	increases each
-row	250	156	catalog.c:2110 catalog.c:2111 catalog.c:2112 +3	Arithmetic Series
-row	250	183	catalog.c:2111	minimum number days
-row	250	127	catalog.c:2112	total distance
-row	250	135	catalog.c:2113	prove sequence
-row	250	154	catalog.c:2114 catalog.c:2115	sequence defined
-row	250	172	catalog.c:2115	Sequence Behaviour
-row	250	129	catalog.c:2116	limit sequence
-row	250	123	catalog.c:2117	limiting value
-row	250	41	catalog.c:2119	r sin
-row	250	43	catalog.c:2120	r cos
-row	250	145	catalog.c:2121	area normal axes
-row	250	155	catalog.c:2122	area tangent axes
-row	250	140	catalog.c:2123	enclosed normal
-row	250	120	catalog.c:2125	centre radius
-row	250	133	catalog.c:2126	first principle
-row	250	116	catalog.c:2127	gradient line
-row	250	81	catalog.c:2129	sum first
-row	250	120	catalog.c:2130	decimal place
-row	250	114	catalog.c:2131	real solution
-row	250	78	catalog.c:2132	real root
-row	250	90	catalog.c:2133	equal root
-row	250	122	catalog.c:2134	repeated root
-row	250	74	catalog.c:2137	half life
-row	250	145	catalog.c:2138	ascending power
-row	250	117	catalog.c:2139	coefficient x
-row	250	196	catalog.c:2140	coefficient expansion
-row	250	183	catalog.c:2141	coefficient binomial
-row	250	154	catalog.c:2142	term independent
-row	250	93	catalog.c:2148	area under
-row	250	152	catalog.c:2149	modulus equation
-row	250	129	catalog.c:2150	solve equation
-row	250	73	catalog.c:2151	be equal
-row	250	132	catalog.c:2161	exact value sin
-row	250	134	catalog.c:2162	exact value cos
-row	250	133	catalog.c:2163	exact value tan
-row	250	198	catalog.c:2164	probability given that
-row	250	241	catalog.c:2165	coordinates curve gradient
-row	250	172	catalog.c:2166	point with gradient
-row	250	63	catalog.c:2172	form bi
-row	250	124	catalog.c:2173	argument form
-row	250	114	catalog.c:2174	form complex
-row	250	92	catalog.c:2176	alpha beta
-row	250	142	catalog.c:2177 catalog.c:2309	harmonic motion
-row	250	110	catalog.c:2178	three planes
-row	250	101	catalog.c:2180 catalog.c:2305	unit square
-row	250	93	catalog.c:2182	mean value
-row	250	148	catalog.c:2183	root mean square
-row	250	132	catalog.c:2187	vector product
-row	250	123	catalog.c:2188	cross product
-row	250	107	catalog.c:2194	line centres
-row	250	104	catalog.c:2201	work energy
-row	250	86	catalog.c:2202	work done
-row	250	125	catalog.c:2203	energy method
-row	250	121	catalog.c:2204	ring threaded
-row	250	128	catalog.c:2206	kinetic energy
-row	250	118	catalog.c:2207	energy pulley
-row	250	87	catalog.c:2208	work ramp
-row	250	85	catalog.c:2209	work rope
-row	250	213	catalog.c:2210	position vector parallel
-row	250	211	catalog.c:2211	velocity parallel vector
-row	250	121	catalog.c:2212	vector motion
-row	250	127	catalog.c:2213	vector kinetic
-row	250	130	catalog.c:2214	vector impulse
-row	250	127	catalog.c:2215	variable force
-row	250	214	catalog.c:2216	resistance proportional
-row	250	121	catalog.c:2217	energy blocks
-row	250	122	catalog.c:2219	angular speed
-row	250	150	catalog.c:2220 catalog.c:2314	horizontal circle
-row	250	136	catalog.c:2221	circular motion
-row	250	131	catalog.c:2223 catalog.c:2314	vertical circle
-row	250	137	catalog.c:2224	complete circle
-row	250	176	catalog.c:2225	complete revolution
-row	250	140	catalog.c:2226	contact surface
-row	250	143	catalog.c:2228	solid revolution
-row	250	104	catalog.c:2229 catalog.c:2230 catalog.c:2315	centre mass
-row	250	157	catalog.c:2231	centre mass curve
-row	250	165	catalog.c:2232	centre mass region
-row	250	181	catalog.c:2233	centre mass bounded
-row	250	201	catalog.c:2234	centre mass revolution
-row	250	125	catalog.c:2237	triangle force
-row	250	110	catalog.c:2238	forces point
-row	250	123	catalog.c:2242	bounds region
-row	250	167	catalog.c:2243	projected inclined
-row	250	141	catalog.c:2244 catalog.c:2315	projected plane
-row	250	145	catalog.c:2245	projectile plane
-row	250	145	catalog.c:2246	projectile slope
-row	250	165	catalog.c:2249	modulus elasticity
-row	250	141	catalog.c:2252 catalog.c:2316	simple harmonic
-row	250	141	catalog.c:2255	smoothly hinged
-row	250	193	catalog.c:2256	released same instant
-row	250	212	catalog.c:2257	vertically above collide
-row	250	113	catalog.c:2258	conical shell
-row	250	120	catalog.c:2260	string breaks
-row	250	210	catalog.c:2261	tangential acceleration
-row	250	155	catalog.c:2262	tow rope tightens
-row	250	120	catalog.c:2263	explain model
-row	250	138	catalog.c:2264	explain impulse
-row	250	150	catalog.c:2265	explain collision
-row	250	131	catalog.c:2266	explain smooth
-row	250	130	catalog.c:2267	explain sphere
-row	250	126	catalog.c:2268	explain string
-row	250	88	catalog.c:2274 catalog.c:2319	first time
-row	250	205	catalog.c:2275 catalog.c:2319	geometric distribution
-row	250	92	catalog.c:2281 catalog.c:2320	which test
-row	250	207	catalog.c:2282	normal probability plot
-row	250	160	catalog.c:2288 catalog.c:2319	summary statistic
-row	250	176	catalog.c:2291 catalog.c:2318	probability density
-row	250	148	catalog.c:2292 catalog.c:2318	density function
-row	250	293	catalog.c:2293	cumulative distribution function
-row	250	185	catalog.c:2294	uniform distribution
-row	250	169	catalog.c:2295	continuous uniform
-row	250	113	catalog.c:2296 catalog.c:2318	central limit
-row	250	154	catalog.c:2304	modulus argument
-row	250	99	catalog.c:2307	initial line
-row	250	162	catalog.c:2307	difference method
-row	250	114	catalog.c:2308	second order
-row	250	108	catalog.c:2310	arcsin integ
-row	250	109	catalog.c:2310	arctan integ
-row	250	84	catalog.c:2311	root mean
-row	250	125	catalog.c:2311	multiple angle
-row	250	119	catalog.c:2314	loses contact
-row	250	128	catalog.c:2315	centre gravity
-row	250	135	catalog.c:2316	triangle forces
-row	250	88	catalog.c:2319	fifth time
-row	250	145	catalog.c:2319	probability plot
-row	250	91	catalog.c:2592	least most
-row	250	133	catalog.c:2656	3d dimensional
-row	250	88	catalog.c:2714	Constants
-row	250	242	catalog.c:2717	%s (%s, %d)  Periodic Table
-row	250	70	catalog.c:2720 cudb.c:212 database.c:124	My files
-row	250	60	catalog.c:2721	Add-in
-row	250	89	catalog.c:2736	Question: 
-row	250	127	catalog.c:2745	type its words
-row	250	183	catalog.c:2745	type a name or a word
-row	250	176	catalog.c:2766	%s  Solve a Question
-row	250	111	catalog.c:2768	%s  Question
-row	250	75	catalog.c:2818	No Match
-row	250	61	catalog.c:2912	\xe5Q  sum
-row	250	100	catalog.c:2912	|\x90|  modulus
-row	250	127	catalog.c:2912	>  greater than
-row	250	97	catalog.c:2912	<  less than
-row	250	204	catalog.c:2913	\x12  greater than or equal
-row	250	174	catalog.c:2913	\x10  less than or equal
-row	250	210	catalog.c:2914	f\xe5\xca(\x90)  inverse function
-row	250	101	catalog.c:2914	\xe6\xbb  integral
-row	250	492	catalog.c:3083	tangent normal gradient line equation curve point meets
-row	250	493	catalog.c:3086	partial fractions fraction express form hence integrate
-row	250	375	catalog.c:3089	integrate integration parts integral exact
-row	250	530	catalog.c:3114	percentage percent error approximation estimate true value
-row	250	357	catalog.c:3126	integral integrals given value find f x dx
-row	250	438	catalog.c:3150	induction prove proof divisible multiple integers
-row	250	424	catalog.c:3151	induction prove proof sum series sigma integers
-row	250	391	catalog.c:3152	induction prove proof matrix power integers
-row	250	489	catalog.c:3156	series infinite sum cos sin complex geometric de moivre
-row	250	536	catalog.c:3163	de moivre theorem powers multiple angles express sin cos tan
-row	250	342	catalog.c:3215	expected profit income cost sold price
-row	250	494	catalog.c:3216	discrete distribution spinner same constant model show
-row	250	456	catalog.c:3217	histogram frequency density bar bars area estimate
-row	250	528	catalog.c:3225	recurrence relation sequence next term periodic k u defined
-row	250	477	catalog.c:3226	logs log logarithm logarithms laws terms base simplify
+row	250	169	catalog.c:236	a point, typed (x,y)
+row	250	196	catalog.c:237	a vector, typed (a,b,c)
+row	250	214	catalog.c:238	a list, typed (a,b,c,...)
+row	250	245	catalog.c:239	a matrix, typed ((a,b),(c,d))
+row	250	122	catalog.c:240	an expression
+row	250	102	catalog.c:241	an equation
+row	250	68	catalog.c:242	a letter
+row	250	129	catalog.c:243	a whole number
+row	250	76	catalog.c:244	a number
+row	250	210	catalog.c:245	a value or an expression
+row	250	101	catalog.c:262	if you like: 
+row	250	160	catalog.c:262	, then, if you like: 
+row	250	111	catalog.c:262	, if you like: 
+row	250	115	catalog.c:288	0 (in %s now)
+row	250	128	catalog.c:289	%s (in %s now)
+row	250	134	catalog.c:405	 (can leave out)
+row	250	392	catalog.c:413	One more is right: lower, upper, then the rest
+row	250	248	catalog.c:414	Too many values: it takes %d
+row	250	352	catalog.c:417	> <: CATALOG All>Symbol  |x|: Numeric Calc
+row	250	230	catalog.c:1111	Lines and Points  Equation
+row	250	292	catalog.c:1117	Arithmetic Series  Formula Solver
+row	250	285	catalog.c:1119	Geometric Series  Formula Solver
+row	250	182	catalog.c:1121	Binomial  Expansions
+row	250	214	catalog.c:1122	Small Angles  Expansions
+row	250	174	catalog.c:1124	Trig Solve  Equation
+row	250	188	catalog.c:1126	Sign Change  Equation
+row	250	279	catalog.c:1127	Fixed-Point Iteration  Equation
+row	250	228	catalog.c:1128	Newton-Raphson  Equation
+row	250	216	catalog.c:1129	Trapezium Rule  Equation
+row	250	183	catalog.c:1130	By Parts  Integration
+row	250	249	catalog.c:1131	By Substitution  Integration
+row	250	224	catalog.c:1132	Show That  (Start, Target)
+row	250	151	catalog.c:1134	Tangent to y=f(x)
+row	250	280	catalog.c:1135 catalog.c:1141 catalog.c:1144 +1	Graph&Table, Graph tab: TOOLS >
+row	250	231	catalog.c:1136	Tangent: parametric curve
+row	250	296	catalog.c:1137	Graph&Table, a Param row: TOOLS >
+row	250	252	catalog.c:1137	dy/dx, At T=: Tangent, Normal
+row	250	258	catalog.c:1138	Composite gf(x)  Function tab
+row	250	307	catalog.c:1139	Graph&Table, Function tab: TOOLS >
+row	250	241	catalog.c:1139	Composite (here: compose()
+row	250	200	catalog.c:1143	Key Points  Graph Solve
+row	250	209	catalog.c:1144	Graph Solve > Key Points
+row	250	92	catalog.c:1146	Undo, Redo
+row	250	267	catalog.c:1146	In any editor: SHIFT BACK Undo,
+row	250	118	catalog.c:1146	SHIFT OK Redo
+row	250	105	catalog.c:1147	Recent Apps
+row	250	180	catalog.c:1147	On HOME: HOME again,
+row	250	130	catalog.c:1148	Copy an Answer
+row	250	253	catalog.c:1148	On an answer or line: SHIFT 0,
+row	250	243	catalog.c:1148	Copy, then SHIFT . pastes it
+row	250	267	catalog.c:1149	Sequence Behaviour  Recursion
+row	250	118	catalog.c:1151	cot()  1\xb9tan x
+row	250	120	catalog.c:1152	sec()  1\xb9cos x
+row	250	138	catalog.c:1153	cosec()  1\xb9sin x
+row	250	276	catalog.c:1159	Statistics, Setup tab: top row >
+row	250	309	catalog.c:1159	Hypothesis Test; level: Which Test?
+row	250	271	catalog.c:1164 homesearch.c:103	Mean, SD, quartiles  1-Variable
+row	250	306	catalog.c:1165	Statistics: data in List 1, Results:
+row	250	268	catalog.c:1165	TOOLS > Comment;  IQR = Q3 - Q1
+row	250	340	catalog.c:1170	N(\xe6K, \xe6Q\xe5\xc2): \xe6K = mean, \xe6Q\xe5\xc2 = variance,
+row	250	286	catalog.c:1170	\xe6Q = standard deviation = \x86(2nd)
+row	250	156	catalog.c:1180	=, \x11: Normal TOOLS
+row	250	285	catalog.c:1181	Find \xe6K and \xe6Q; Find x, P, \xe6K or \xe6Q
+row	250	162	catalog.c:1185	Mean, SD from sums
+row	250	224	catalog.c:1186	\xc2 = \xe5Qx \xb9 n,  \xe6Q = \x86(Sxx \xb9 n)
+row	250	326	catalog.c:1186	Sxx = \xe5Q(x-\xc2)\xe5\xc2 or \xe5Qx\xe5\xc2 - (\xe5Qx)\xe5\xc2 \xb9 n
+row	250	266	catalog.c:1202	x out of n. Its TOOLS menu has:
+row	250	288	catalog.c:1202	Mean and Variance, When to Use It
+row	250	196	catalog.c:1210 homesearch.c:101	Discrete  Distribution
+row	250	258	catalog.c:1211	Its 9th row, Discrete (Table):
+row	250	302	catalog.c:1211	x and P(X=x) (letters: k, or c and k)
+row	250	154	catalog.c:1212	Sampling methods
+row	250	277	catalog.c:1213	Statistics, List Editor: TOOLS >
+row	250	202	catalog.c:1213	Sampling (the last row)
+row	250	178	catalog.c:1220	Correlation r (pmcc)
+row	250	310	catalog.c:1221	r is -1 to 1 only; r>0: rise, r<0: fall
+row	250	333	catalog.c:1221	Near 1, -1: strong (line); 0: scattered
+row	250	164	catalog.c:1224	Mutually exclusive
+row	250	232	catalog.c:1225	P(A and B) = 0: none in both
+row	250	216	catalog.c:1230	Conditional: P(A given B)
+row	250	251	catalog.c:1231	P(A given B) = P(A and B)\xb9P(B)
+row	250	287	catalog.c:1231	= A that are also B \xb9 everyone in B
+row	250	173	catalog.c:1239	Independent events
+row	250	282	catalog.c:1240	P(A and B) = P(A) \xa9 P(B), and so on
+row	250	256	catalog.c:1240	If not equal: not independent
+row	250	171	catalog.c:1247	Compare two groups
+row	250	310	catalog.c:1248	Bigger mean/Med: higher on average
+row	250	312	catalog.c:1248	Bigger SD/IQR (Q3-Q1): more spread
+row	250	263	catalog.c:1251	Box plot: min, Q1, Med, Q3, max
+row	250	282	catalog.c:1252	Q3-Med > Med-Q1: positive skew
+row	250	281	catalog.c:1252	<: negative skew, =: symmetrical
+row	250	254	catalog.c:1255	Population (census: all of it)
+row	250	273	catalog.c:1256	Whole group the sample is from:
+row	250	308	catalog.c:1256	all ___ on the list (sampling frame)
+row	250	277	catalog.c:1264	Probability from counts (table)
+row	250	277	catalog.c:1265	P(A) = all of A \xb9 total (everyone)
+row	250	294	catalog.c:1265	P(A and B) = number in both \xb9 total
+row	250	296	catalog.c:1273	At least 1 = 1 - P(none); same type
+row	250	275	catalog.c:1274	Same type: P(both A) + P(both B)
+row	250	273	catalog.c:1274	Put back: P(both A) = P(A) \xa9 P(A)
+row	250	259	catalog.c:1282	2+ picks without replacement
+row	250	307	catalog.c:1283	Different ones, a of n are A: P(all A)
+row	250	186	catalog.c:1289	\xe6\xc4 \xe6\xc3 ' |  Venn symbols
+row	250	283	catalog.c:1290	A\xe6\xc4B: A and B (both);  A\xe6\xc3B: A or B
+row	250	250	catalog.c:1290	A': not A;  P(A|B): P(A given B)
+row	250	180	catalog.c:1296	\xe6\xc3: P(A or B), neither
+row	250	284	catalog.c:1297	P(A or B) = P(A) + P(B) - P(A and B)
+row	250	295	catalog.c:1297	P(A or B) = 1 - P(A' and B'): neither
+row	250	294	catalog.c:1302 homesearch.c:104	1-Variable: frequencies in List 2
+row	250	269	catalog.c:1303	Setup tab: 1Var Freq > List > 2,
+row	250	296	catalog.c:1303	then Results tab: TOOLS > Comment
+row	250	319	catalog.c:1310	Probabilities (table, Venn) add to 1,
+row	250	237	catalog.c:1310	so P(A') = P(not A) = 1 - P(A)
+row	250	260	catalog.c:1317	Histogram: frequency density
+row	250	273	catalog.c:1318	Used as the class widths differ
+row	250	308	catalog.c:1318	Long tail on the left: negative skew
+row	250	257	catalog.c:1319	Histogram: number from a to b
+row	250	275	catalog.c:1320	= total \xa9 bar squares a to b \xb9 all
+row	250	299	catalog.c:1320	An estimate: exact values unknown
+row	250	114	catalog.c:1328	Welcome Tour
+row	250	133	catalog.c:1332	Sliders  Modify
+row	250	177	catalog.c:1333	Modify (a, b, c in y=)
+row	250	276	catalog.c:1336	Circle, Inequality  Function tab
+row	250	282	catalog.c:1337	Graph&Table, Function tab: type
+row	250	224	catalog.c:1339	Inequalities Drawn  Graph
+row	250	228	catalog.c:1340	Graph&Table: type y<2x+1
+row	250	321	catalog.c:1340	(< CATALOG), SETTINGS 4 Intersection
+row	250	166	catalog.c:1344	Formulae  Database
+row	250	173	catalog.c:1345	Must Know  Formulae
+row	250	210	catalog.c:1346	GCSE Formulae  Database
+row	250	183	catalog.c:1347	Unit Circle  Database
+row	250	198	catalog.c:1348	Exact Values  Database
+row	250	176	catalog.c:1351	Save as CSV  My files
+row	250	278	catalog.c:1352	Lists, matrices, sheets, tables:
+row	250	267	catalog.c:1352	TOOLS > CSV > Save As > My files
+row	250	168	catalog.c:1353	Open a CSV  My files
+row	250	250	catalog.c:1354	Database > My files opens it;
+row	250	254	catalog.c:1354	TOOLS > CSV > Load reads it in
+row	250	248	catalog.c:1356	Statistical Tables  Formulae
+row	250	94	catalog.c:1456	term terms
+row	250	280	catalog.c:1477	setting settings option options
+row	250	130	catalog.c:1522	gradient curve
+row	250	245	catalog.c:1529	vdist( vmeet( vpar( vpgram(
+row	250	186	catalog.c:1531	intercept intercepts
+row	250	378	catalog.c:1533	area areas shaded region enclosed bounded
+row	250	187	catalog.c:1533	integrate( parea( \xe6\xbb(
+row	250	456	catalog.c:1535	shaded enclosed bounded area areas axis axes curve
+row	250	78	catalog.c:1536	sum sums
+row	250	118	catalog.c:1536	Sum( CellSum(
+row	250	343	catalog.c:1538	solve solves solving solution solutions
+row	250	220	catalog.c:1539	minimum maximum min max
+row	250	82	catalog.c:1539	Min( Max(
+row	250	139	catalog.c:1542	tide tides tidal
+row	250	245	catalog.c:1542	simplify( Lower tLow Normal
+row	250	176	catalog.c:1543	sumseries( seriesx(
+row	250	130	catalog.c:1774 catalog.c:2119 x_eqx.c:179 +2	Trapezium Rule
+row	250	144	catalog.c:1779 catalog.c:2128 x_eqx.c:129 +2	Lines and Points
+row	250	115	catalog.c:1789 catalog.c:2011	Correlation r
+row	250	76	catalog.c:1790	Discrete
+row	250	78	catalog.c:1792 stat.c:932 stat.c:941	Sampling
+row	250	107	catalog.c:1795 x_eqx.c:347 x_eqx.c:347 +1	Small Angles
+row	250	95	catalog.c:1965	speed time
+row	250	106	catalog.c:1966	speed graph
+row	250	102	catalog.c:1967	image point
+row	250	246	catalog.c:1968	coordinates transformation
+row	250	91	catalog.c:1969	logs terms
+row	250	87	catalog.c:1970	point line
+row	250	107	catalog.c:1971	vectors line
+row	250	64	catalog.c:1972	terms k
+row	250	186	catalog.c:1974	way table percentage
+row	250	127	catalog.c:1975	way table venn
+row	250	90	catalog.c:1977	large data
+row	250	175	catalog.c:1978	normal distribution
+row	250	172	catalog.c:1979	region inequalities
+row	250	166	catalog.c:1979 catalog.c:1980	Inequalities Drawn
+row	250	100	catalog.c:1980	shade label
+row	250	67	catalog.c:1981	two way
+row	250	173	catalog.c:1982	table probabilities
+row	250	155	catalog.c:1983	probability table
+row	250	86	catalog.c:1986	same type
+row	250	102	catalog.c:1987	same colour
+row	250	180	catalog.c:1988	without replacement
+row	250	75	catalog.c:1989 catalog.c:1990	put back
+row	250	99	catalog.c:1990	At least 1 =
+row	250	146	catalog.c:1993	summarised data
+row	250	118	catalog.c:1994	compare mean
+row	250	46	catalog.c:1995	sum x
+row	250	149	catalog.c:1996 catalog.c:1997 catalog.c:1998 +2	Geometric Series
+row	250	137	catalog.c:1999	suitable normal
+row	250	229	catalog.c:2000	normal distribution model
+row	250	167	catalog.c:2001	probability weight
+row	250	165	catalog.c:2002	probability height
+row	250	150	catalog.c:2003	probability mass
+row	250	164	catalog.c:2004	probability length
+row	250	187	catalog.c:2005	probability diameter
+row	250	147	catalog.c:2006	probability time
+row	250	236	catalog.c:2009	standard deviation number
+row	250	268	catalog.c:2010	random variable mean variance
+row	250	137	catalog.c:2011	product moment
+row	250	131	catalog.c:2013	equation curve
+row	250	160	catalog.c:2016	modelled equation
+row	250	143	catalog.c:2018	rectangle circle
+row	250	81	catalog.c:2021	cuts axis
+row	250	147	catalog.c:2023	stationary point
+row	250	104	catalog.c:2024	set values k
+row	250	105	catalog.c:2025	set values p
+row	250	104	catalog.c:2026	set values x
+row	250	168	catalog.c:2029	cartesian equation
+row	250	151	catalog.c:2030	consecutive term
+row	250	143	catalog.c:2031	consecutive odd
+row	250	151	catalog.c:2032	consecutive even
+row	250	156	catalog.c:2033	stretch direction
+row	250	131	catalog.c:2034	factor theorem
+row	250	116	catalog.c:2035	largest angle
+row	250	126	catalog.c:2036	smallest angle
+row	250	101	catalog.c:2037	two strings
+row	250	133	catalog.c:2038	strings ceiling
+row	250	138	catalog.c:2039	hanging strings
+row	250	136	catalog.c:2040	strings lengths
+row	250	109	catalog.c:2041	log equation
+row	250	104	catalog.c:2042	log rational
+row	250	78	catalog.c:2043	log solve
+row	250	73	catalog.c:2044	log show
+row	250	79	catalog.c:2045	log given
+row	250	115	catalog.c:2046	parallel path
+row	250	86	catalog.c:2051	last digit
+row	250	94	catalog.c:2052	final digit
+row	250	113	catalog.c:2054	percent each
+row	250	122	catalog.c:2055	percent every
+row	250	112	catalog.c:2056	percent year
+row	250	136	catalog.c:2057	velocity vector
+row	250	175	catalog.c:2058	acceleration vector
+row	250	114	catalog.c:2059	speed vector
+row	250	181	catalog.c:2060	position vector time
+row	250	184	catalog.c:2061	position vector move
+row	250	216	catalog.c:2062	position vector particle
+row	250	143	catalog.c:2063	travels directly
+row	250	103	catalog.c:2064	factor show
+row	250	111	catalog.c:2065	factor prove
+row	250	156	catalog.c:2066	factor polynomial
+row	250	86	catalog.c:2067	factor p x
+row	250	143	catalog.c:2068 catalog.c:2168	tangent parallel
+row	250	149	catalog.c:2069	tangent gradient
+row	250	128	catalog.c:2070	length tangent
+row	250	146	catalog.c:2071	triangular prism
+row	250	118	catalog.c:2072 homesearch.c:191	turning point
+row	250	86	catalog.c:2075	prove odd
+row	250	94	catalog.c:2076	prove even
+row	250	128	catalog.c:2077	prove multiple
+row	250	125	catalog.c:2079	given integral
+row	250	130	catalog.c:2086	velocity time t
+row	250	108	catalog.c:2087	speed time t
+row	250	63	catalog.c:2088	terms t
+row	250	130	catalog.c:2089	maximum speed
+row	250	133	catalog.c:2090	greatest speed
+row	250	152	catalog.c:2091	maximum velocity
+row	250	88	catalog.c:2092	maximum v
+row	250	235	catalog.c:2093	acceleration displacement
+row	250	111	catalog.c:2094	distance run
+row	250	93	catalog.c:2095	two forces
+row	250	110	catalog.c:2096	three forces
+row	250	91	catalog.c:2097	forces act
+row	250	118	catalog.c:2098 catalog.c:2200	driving force
+row	250	145	catalog.c:2099	rough horizontal
+row	250	90	catalog.c:2108	rod string
+row	250	180	catalog.c:2109	percentage increase
+row	250	183	catalog.c:2110	percentage decrease
+row	250	131	catalog.c:2111	increases each
+row	250	156	catalog.c:2111 catalog.c:2112 catalog.c:2113 +3	Arithmetic Series
+row	250	183	catalog.c:2112	minimum number days
+row	250	127	catalog.c:2113	total distance
+row	250	135	catalog.c:2114	prove sequence
+row	250	154	catalog.c:2115 catalog.c:2116	sequence defined
+row	250	172	catalog.c:2116	Sequence Behaviour
+row	250	129	catalog.c:2117	limit sequence
+row	250	123	catalog.c:2118	limiting value
+row	250	41	catalog.c:2120	r sin
+row	250	43	catalog.c:2121	r cos
+row	250	145	catalog.c:2122	area normal axes
+row	250	155	catalog.c:2123	area tangent axes
+row	250	140	catalog.c:2124	enclosed normal
+row	250	120	catalog.c:2126	centre radius
+row	250	133	catalog.c:2127	first principle
+row	250	116	catalog.c:2128	gradient line
+row	250	81	catalog.c:2130	sum first
+row	250	120	catalog.c:2131	decimal place
+row	250	114	catalog.c:2132	real solution
+row	250	78	catalog.c:2133	real root
+row	250	90	catalog.c:2134	equal root
+row	250	122	catalog.c:2135	repeated root
+row	250	74	catalog.c:2138	half life
+row	250	145	catalog.c:2139	ascending power
+row	250	117	catalog.c:2140	coefficient x
+row	250	196	catalog.c:2141	coefficient expansion
+row	250	183	catalog.c:2142	coefficient binomial
+row	250	154	catalog.c:2143	term independent
+row	250	93	catalog.c:2149	area under
+row	250	152	catalog.c:2150	modulus equation
+row	250	129	catalog.c:2151	solve equation
+row	250	73	catalog.c:2152	be equal
+row	250	132	catalog.c:2162	exact value sin
+row	250	134	catalog.c:2163	exact value cos
+row	250	133	catalog.c:2164	exact value tan
+row	250	198	catalog.c:2165	probability given that
+row	250	241	catalog.c:2166	coordinates curve gradient
+row	250	172	catalog.c:2167	point with gradient
+row	250	63	catalog.c:2173	form bi
+row	250	124	catalog.c:2174	argument form
+row	250	114	catalog.c:2175	form complex
+row	250	92	catalog.c:2177	alpha beta
+row	250	142	catalog.c:2178 catalog.c:2310	harmonic motion
+row	250	110	catalog.c:2179	three planes
+row	250	101	catalog.c:2181 catalog.c:2306	unit square
+row	250	93	catalog.c:2183	mean value
+row	250	148	catalog.c:2184	root mean square
+row	250	132	catalog.c:2188	vector product
+row	250	123	catalog.c:2189	cross product
+row	250	107	catalog.c:2195	line centres
+row	250	104	catalog.c:2202	work energy
+row	250	86	catalog.c:2203	work done
+row	250	125	catalog.c:2204	energy method
+row	250	121	catalog.c:2205	ring threaded
+row	250	128	catalog.c:2207	kinetic energy
+row	250	118	catalog.c:2208	energy pulley
+row	250	87	catalog.c:2209	work ramp
+row	250	85	catalog.c:2210	work rope
+row	250	213	catalog.c:2211	position vector parallel
+row	250	211	catalog.c:2212	velocity parallel vector
+row	250	121	catalog.c:2213	vector motion
+row	250	127	catalog.c:2214	vector kinetic
+row	250	130	catalog.c:2215	vector impulse
+row	250	127	catalog.c:2216	variable force
+row	250	214	catalog.c:2217	resistance proportional
+row	250	121	catalog.c:2218	energy blocks
+row	250	122	catalog.c:2220	angular speed
+row	250	150	catalog.c:2221 catalog.c:2315	horizontal circle
+row	250	136	catalog.c:2222	circular motion
+row	250	131	catalog.c:2224 catalog.c:2315	vertical circle
+row	250	137	catalog.c:2225	complete circle
+row	250	176	catalog.c:2226	complete revolution
+row	250	140	catalog.c:2227	contact surface
+row	250	143	catalog.c:2229	solid revolution
+row	250	104	catalog.c:2230 catalog.c:2231 catalog.c:2316	centre mass
+row	250	157	catalog.c:2232	centre mass curve
+row	250	165	catalog.c:2233	centre mass region
+row	250	181	catalog.c:2234	centre mass bounded
+row	250	201	catalog.c:2235	centre mass revolution
+row	250	125	catalog.c:2238	triangle force
+row	250	110	catalog.c:2239	forces point
+row	250	123	catalog.c:2243	bounds region
+row	250	167	catalog.c:2244	projected inclined
+row	250	141	catalog.c:2245 catalog.c:2316	projected plane
+row	250	145	catalog.c:2246	projectile plane
+row	250	145	catalog.c:2247	projectile slope
+row	250	165	catalog.c:2250	modulus elasticity
+row	250	141	catalog.c:2253 catalog.c:2317	simple harmonic
+row	250	141	catalog.c:2256	smoothly hinged
+row	250	193	catalog.c:2257	released same instant
+row	250	212	catalog.c:2258	vertically above collide
+row	250	113	catalog.c:2259	conical shell
+row	250	120	catalog.c:2261	string breaks
+row	250	210	catalog.c:2262	tangential acceleration
+row	250	155	catalog.c:2263	tow rope tightens
+row	250	120	catalog.c:2264	explain model
+row	250	138	catalog.c:2265	explain impulse
+row	250	150	catalog.c:2266	explain collision
+row	250	131	catalog.c:2267	explain smooth
+row	250	130	catalog.c:2268	explain sphere
+row	250	126	catalog.c:2269	explain string
+row	250	88	catalog.c:2275 catalog.c:2320	first time
+row	250	205	catalog.c:2276 catalog.c:2320	geometric distribution
+row	250	92	catalog.c:2282 catalog.c:2321	which test
+row	250	207	catalog.c:2283	normal probability plot
+row	250	160	catalog.c:2289 catalog.c:2320	summary statistic
+row	250	176	catalog.c:2292 catalog.c:2319	probability density
+row	250	148	catalog.c:2293 catalog.c:2319	density function
+row	250	293	catalog.c:2294	cumulative distribution function
+row	250	185	catalog.c:2295	uniform distribution
+row	250	169	catalog.c:2296	continuous uniform
+row	250	113	catalog.c:2297 catalog.c:2319	central limit
+row	250	154	catalog.c:2305	modulus argument
+row	250	99	catalog.c:2308	initial line
+row	250	162	catalog.c:2308	difference method
+row	250	114	catalog.c:2309	second order
+row	250	108	catalog.c:2311	arcsin integ
+row	250	109	catalog.c:2311	arctan integ
+row	250	84	catalog.c:2312	root mean
+row	250	125	catalog.c:2312	multiple angle
+row	250	119	catalog.c:2315	loses contact
+row	250	128	catalog.c:2316	centre gravity
+row	250	135	catalog.c:2317	triangle forces
+row	250	88	catalog.c:2320	fifth time
+row	250	145	catalog.c:2320	probability plot
+row	250	91	catalog.c:2593	least most
+row	250	133	catalog.c:2657	3d dimensional
+row	250	88	catalog.c:2717	Constants
+row	250	242	catalog.c:2720	%s (%s, %d)  Periodic Table
+row	250	70	catalog.c:2723 cudb.c:212 database.c:124	My files
+row	250	60	catalog.c:2724	Add-in
+row	250	89	catalog.c:2739	Question: 
+row	250	127	catalog.c:2748	type its words
+row	250	183	catalog.c:2748	type a name or a word
+row	250	176	catalog.c:2769	%s  Solve a Question
+row	250	111	catalog.c:2771	%s  Question
+row	250	75	catalog.c:2832	No Match
+row	250	61	catalog.c:2926	\xe5Q  sum
+row	250	100	catalog.c:2926	|\x90|  modulus
+row	250	127	catalog.c:2926	>  greater than
+row	250	97	catalog.c:2926	<  less than
+row	250	204	catalog.c:2927	\x12  greater than or equal
+row	250	174	catalog.c:2927	\x10  less than or equal
+row	250	210	catalog.c:2928	f\xe5\xca(\x90)  inverse function
+row	250	101	catalog.c:2928	\xe6\xbb  integral
+row	250	492	catalog.c:3097	tangent normal gradient line equation curve point meets
+row	250	493	catalog.c:3100	partial fractions fraction express form hence integrate
+row	250	375	catalog.c:3103	integrate integration parts integral exact
+row	250	530	catalog.c:3128	percentage percent error approximation estimate true value
+row	250	357	catalog.c:3140	integral integrals given value find f x dx
+row	250	438	catalog.c:3164	induction prove proof divisible multiple integers
+row	250	424	catalog.c:3165	induction prove proof sum series sigma integers
+row	250	391	catalog.c:3166	induction prove proof matrix power integers
+row	250	489	catalog.c:3170	series infinite sum cos sin complex geometric de moivre
+row	250	536	catalog.c:3177	de moivre theorem powers multiple angles express sin cos tan
+row	250	342	catalog.c:3229	expected profit income cost sold price
+row	250	494	catalog.c:3230	discrete distribution spinner same constant model show
+row	250	456	catalog.c:3231	histogram frequency density bar bars area estimate
+row	250	528	catalog.c:3239	recurrence relation sequence next term periodic k u defined
+row	250	477	catalog.c:3240	logs log logarithm logarithms laws terms base simplify
 row	250	71	conic.c:277	%s\xbb%sd
 row	250	90	conic_graph.c:735	Rcos (-)=P
 row	250	64	conic_graph.c:735	Rcos =P
@@ -3325,7 +3330,7 @@ row	250	133	equation.c:1117 x_eqx.c:234 x_eqx.c:234 +2	Factor Theorem
 row	250	120	equation.c:1117	Root Patterns
 row	250	170	eval.c:263 fn_num.c:18 matrix.c:137	You divided by zero
 row	250	286	eval.c:311	Square root of a negative number
-row	250	259	eval.c:347 eval.c:1386 fn_cplx.c:119 +1	The answer is 10^100 or more
+row	250	259	eval.c:347 eval.c:1390 fn_cplx.c:119 +1	The answer is 10^100 or more
 row	250	213	eval.c:348 fn_cplx.c:114	Zero to a negative power
 row	250	266	eval.c:372	Even root of a negative number
 row	250	315	eval.c:436 eval.c:441	tan is undefined here (90\x9c + 180\x9cn)
@@ -3333,24 +3338,22 @@ row	250	326	eval.c:449	sin\xe5\xca/cos\xe5\xca need a value from -1 to 1
 row	250	279	eval.c:570	A number has two decimal points
 row	250	226	eval.c:578	Something is missing here
 row	250	290	eval.c:594	Too many values for this function
-row	250	209	eval.c:787 fn_cplx.c:30 fn_list.c:370 +1	This needs real numbers
-row	250	373	eval.c:790	ln and log of a negative number are not real
-row	250	248	eval.c:797	1/0: undefined at this angle
-row	250	266	eval.c:800	ln of zero or a negative number
-row	250	276	eval.c:802	log of zero or a negative number
-row	250	306	eval.c:807	log base must be positive and not 1
-row	250	172	eval.c:811	There is no 0th root
-row	250	245	eval.c:823	GCD/LCM need whole numbers
-row	250	287	eval.c:835	cosh\xe5\xca needs a value of 1 or more
-row	250	332	eval.c:836	tanh\xe5\xca needs a value between -1 and 1
-row	250	303	eval.c:840	RndFix needs 0 to 9 decimal places
-row	250	473	eval.c:873	\xe5Q needs whole-number limits (at most 100000 terms)
-row	250	354	eval.c:969 eval.c:985 fn_dist.c:58	Wrong number of values for this function
-row	250	315	eval.c:1025 eval.c:1044	n! needs a whole number from 0 to 69
-row	250	432	eval.c:1110	A number can't follow a value:\nput \xa9 between them
-row	250	337	eval.c:1334	Input value must be a matrix\nor vector
-row	250	273	eval.c:1379 eval.c:2037	Something is in the wrong place
-row	250	124	eval.c:1551	%sd\x9c%sd'%sd
+row	250	209	eval.c:788 fn_cplx.c:30 fn_list.c:370 +1	This needs real numbers
+row	250	373	eval.c:791	ln and log of a negative number are not real
+row	250	248	eval.c:798	1/0: undefined at this angle
+row	250	266	eval.c:801	ln of zero or a negative number
+row	250	276	eval.c:803	log of zero or a negative number
+row	250	306	eval.c:808	log base must be positive and not 1
+row	250	172	eval.c:812	There is no 0th root
+row	250	287	eval.c:845	cosh\xe5\xca needs a value of 1 or more
+row	250	332	eval.c:846	tanh\xe5\xca needs a value between -1 and 1
+row	250	303	eval.c:850	RndFix needs 0 to 9 decimal places
+row	250	473	eval.c:883	\xe5Q needs whole-number limits (at most 100000 terms)
+row	250	354	eval.c:980 eval.c:996 fn_dist.c:58	Wrong number of values for this function
+row	250	432	eval.c:1114	A number can't follow a value:\nput \xa9 between them
+row	250	337	eval.c:1338	Input value must be a matrix\nor vector
+row	250	273	eval.c:1383 eval.c:2041	Something is in the wrong place
+row	250	124	eval.c:1555	%sd\x9c%sd'%sd
 row	250	97	fin.c:77	Dirty Price
 row	250	134	fin.c:405	Iteration Limit
 row	250	75	fin_work.c:153	Interest
@@ -3373,10 +3376,11 @@ row	250	41	fn_dist.c:312	zLow
 row	250	41	fn_dist.c:312	tLow
 row	250	433	fn_prob.c:15	r must not be bigger than n (and neither negative)
 row	250	415	fn_prob.c:16	A value is outside the range this function takes
-row	250	411	fn_prob.c:17	Ran#'s sequence number must be a whole number
-row	250	339	fn_prob.c:18	No solution found from this start value
-row	250	291	fn_prob.c:19	The equation has no solution here
-row	250	535	fn_prob.c:28	Can't Solve!\nAdjust initial value or bounds.\nThen try again.
+row	250	305	fn_prob.c:17	The answer has more than 10 digits
+row	250	411	fn_prob.c:18	Ran#'s sequence number must be a whole number
+row	250	339	fn_prob.c:19	No solution found from this start value
+row	250	291	fn_prob.c:20	The equation has no solution here
+row	250	535	fn_prob.c:30	Can't Solve!\nAdjust initial value or bounds.\nThen try again.
 row	250	36	fn_solve.c:100	Int/
 row	250	436	fn_solve.c:764	The commas are already there:\n\xe6\x9e moves over them
 row	250	30	fn_stat.c:83	Sxy
@@ -3427,7 +3431,7 @@ row	250	466	help.c:97	AC on an empty line asks before it clears the history.
 row	250	190	help.c:98	#Calculate: commands
 row	250	313	help.c:104	#Settings: Calculate's and System's
 row	250	200	help.c:105	In Calculate, SETTINGS:
-row	250	508	help.c:106	Unlimited Integers: whole numbers of any length (2^200).
+row	250	547	help.c:106	Unlimited Integers: whole numbers up to 2700 digits (1000!).
 row	250	468	help.c:107	Exact ln and e: answers like ln(2) and e^2 stay exact.
 row	250	469	help.c:108	Error Reasons: a line under Math ERROR that says why.
 row	250	253	help.c:110	In System > Display Settings:
@@ -5529,8 +5533,8 @@ row	250	84	theme.c:85	Blueprint
 row	250	52	theme.c:86	Lemon
 row	250	48	theme.c:87	Retro
 row	250	162	theme.c:88	High Contrast Dark
-row	250	187	theme.c:1253	you've got this, cutie
-row	250	83	theme.c:1810	ocbi @%0
+row	250	187	theme.c:1256	you've got this, cutie
+row	250	83	theme.c:1813	ocbi @%0
 row	250	78	varmenu.c:144	List %d: 
 row	250	70	varmenu.c:153	%s Ans: 
 row	250	59	varmenu.c:216	%s Ans
@@ -6142,16 +6146,16 @@ row	250	307	x_eqx.c:307	u: the substitution, in x,\ne.g. x+1
 row	250	72	x_eqx.c:309 x_eqx.c:309 x_eqx.c:456 +1	By Parts
 row	250	176	x_eqx.c:310	e.g. x sin x or x ln x
 row	250	458	x_eqx.c:311 x_eqx.c:458	u: the part to differentiate\n(empty: chosen for you)
-row	250	110	x_eqx.c:313 x_eqx.c:313 x_eqx.c:5424	Match a Form
+row	250	110	x_eqx.c:313 x_eqx.c:313 x_eqx.c:5425	Match a Form
 row	250	199	x_eqx.c:314	f(x): what to integrate
 row	250	169	x_eqx.c:315	From, To: the limits
 row	250	48	x_eqx.c:317 x_eqx.c:353 x_eqx.c:580 +1	Form:
-row	250	93	x_eqx.c:318 x_eqx.c:318 x_eqx.c:5425	Mean Value
+row	250	93	x_eqx.c:318 x_eqx.c:318 x_eqx.c:5426	Mean Value
 row	250	155	x_eqx.c:319 x_eqx.c:324	f(x): the function
 row	250	188	x_eqx.c:320 x_eqx.c:325	From, To: the interval
 row	250	95	x_eqx.c:322 x_eqx.c:327	Show it is=
 row	250	487	x_eqx.c:322 x_eqx.c:327	Show it is: the answer the\nquestion gives (empty: none)
-row	250	83	x_eqx.c:323 x_eqx.c:323 x_eqx.c:5425	RMS Value
+row	250	83	x_eqx.c:323 x_eqx.c:323 x_eqx.c:5426	RMS Value
 row	250	168	x_eqx.c:330 x_eqx.c:445 x_eqx.c:445 +2	Binomial Expansion
 row	250	78	x_eqx.c:331 x_eqx.c:446 x_eqx.c:452 +1	Bracket=
 row	250	452	x_eqx.c:331	Bracket: as printed, with its\npower, e.g. (2x-3)\xe5\xc7
@@ -6166,13 +6170,13 @@ row	250	520	x_eqx.c:336 x_eqx.c:453	In front: a bracket multiplying\nit, e.g. 3+
 row	250	76	x_eqx.c:337 x_eqx.c:337	One Term
 row	250	386	x_eqx.c:338	f(x): a bracket to a power,\ne.g. (2x+1/x)\xe5\xc3
 row	250	438	x_eqx.c:339	Power of x: the term wanted,\ne.g. 2 for the x term
-row	250	86	x_eqx.c:340 x_eqx.c:5427	Maclaurin
+row	250	86	x_eqx.c:340 x_eqx.c:5428	Maclaurin
 row	250	147	x_eqx.c:340 x_eqx.c:936	Maclaurin Series
 row	250	161	x_eqx.c:341	f(x): the function,
 row	250	194	x_eqx.c:341	e.g. sin 3x or ln(1+x)
 row	250	110	x_eqx.c:342 x_eqx.c:345 x_eqx.c:938	Up to power=
 row	250	397	x_eqx.c:342	Up to power: the last power\nof x kept, 1 to 12
-row	250	167	x_eqx.c:343 x_eqx.c:343 x_eqx.c:5428	From Known Results
+row	250	167	x_eqx.c:343 x_eqx.c:343 x_eqx.c:5429	From Known Results
 row	250	502	x_eqx.c:344	f(x): built from known series,\ne.g. ln(1+2x) or 1/(1-2x)
 row	250	385	x_eqx.c:345	Up to power: the last power\nof x kept, 1 to 8
 row	250	125	x_eqx.c:346 x_eqx.c:448 x_eqx.c:939 +1	Estimate at x=
@@ -6186,7 +6190,7 @@ row	250	78	x_eqx.c:353 x_eqx.c:580 x_eqx.c:1748 +1	R sin(x-)
 row	250	80	x_eqx.c:353 x_eqx.c:580 x_eqx.c:1748 +1	R cos(x+)
 row	250	80	x_eqx.c:353 x_eqx.c:580 x_eqx.c:1748 +1	R cos(x-)
 row	250	65	x_eqx.c:356	Target:
-row	250	129	x_eqx.c:357 x_eqx.c:357 x_eqx.c:5429	Identity Check
+row	250	129	x_eqx.c:357 x_eqx.c:357 x_eqx.c:5430	Identity Check
 row	250	88	x_eqx.c:358	Left side:
 row	250	97	x_eqx.c:359	Right side:
 row	250	187	x_eqx.c:359	e.g. sinx+cosx and 1
@@ -6194,7 +6198,7 @@ row	250	51	x_eqx.c:361 x_eqx.c:365 x_eqx.c:368 +4	Term=
 row	250	65	x_eqx.c:362	From k=
 row	250	253	x_eqx.c:362	From k: the first k (empty: 0)
 row	250	446	x_eqx.c:363	To k: the last k, e.g. N\n(empty: it goes on for ever)
-row	250	72	x_eqx.c:364 x_eqx.c:5456	With nCr
+row	250	72	x_eqx.c:364 x_eqx.c:5457	With nCr
 row	250	171	x_eqx.c:364	Complex Series: nCr
 row	250	477	x_eqx.c:365	Term: what each nCk multiplies,\nin K and x, e.g. cos Kx
 row	250	178	x_eqx.c:366	n: k goes from 0 to n,
@@ -8962,207 +8966,207 @@ row	250	58	x_statnotes.c:1016	Design
 row	250	227	x_statnotes.c:1034	Proportion or probability
 row	250	120	x_statnotes.c:1034	Mean (Normal)
 row	250	165	x_statnotes.c:1035 x_statnotes.c:1037	Correlation (pmcc)
-search words	-	1806	catalog.c:1110	midpoint mid point points coordinates closest nearest y x axis axes intercept intercepts intersect intersects intersection meet meets perpendicular bisector distance line lines parallel gradient straight
-search words	-	432	catalog.c:1114	area areas shaded region enclosed bounded under
-search words	-	1276	catalog.c:1116	arith arithmetic series sequence progression ap nth term terms sum common difference second third fourth fifth sixth seventh eighth ninth tenth
-search words	-	1246	catalog.c:1118	geom geometric series sequence progression gp ratio sum to infinity nth term terms second third fourth fifth sixth seventh eighth ninth tenth
-search words	-	732	catalog.c:1120	binomial expansion expand coefficient term binterm ascending powers independent
-search words	-	566	catalog.c:1121	small angle angles approx approximation approximate smallangle
-search words	-	650	catalog.c:1123	solve trig trigonometric trigonometry interval sin cos tan theta trigsolve
-search words	-	498	catalog.c:1125	sign change root interval lies between locate signchange
-search words	-	629	catalog.c:1126	fixed point iteration iterative cobweb staircase converge root fixedpt
-search words	-	351	catalog.c:1127	newton raphson iteration iterative root
-search words	-	513	catalog.c:1128	trapezium trapezoidal rule estimate ordinates strips trap
-search words	-	270	catalog.c:1129	parts integration by integrate
-search words	-	310	catalog.c:1130	substitution integration integrate
-search words	-	276	catalog.c:1131	show that prove hence showthat
-search words	-	385	catalog.c:1133	tangent normal gradient line equation curve
-search words	-	313	catalog.c:1135	tangent normal parametric gradient
-search words	-	351	catalog.c:1137	composite composition gf fg function of
-search words	-	166	catalog.c:1139	range set of values
-search words	-	474	catalog.c:1142	key points sketch label turning asymptote asymptotes
-search words	-	85	catalog.c:1145	undo redo
-search words	-	98	catalog.c:1146	recent last
-search words	-	160	catalog.c:1146	the apps used last
-search words	-	186	catalog.c:1147	copy clipboard paste
-search words	-	1061	catalog.c:1148	convergent divergent periodic increasing decreasing oscillating behaviour sequence recurrence consecutive term terms
-search words	-	121	catalog.c:1150	cot cotangent
-search words	-	93	catalog.c:1151	sec secant
-search words	-	167	catalog.c:1152	cosec csc cosecant
-search words	-	352	catalog.c:1157	significance level evidence investigate
-search words	-	559	catalog.c:1163	standard deviation variances median interquartile iqr outliers
-search words	-	476	catalog.c:1168	normally distributed distribution standard deviation
-search words	-	525	catalog.c:1184	estimates summarised summary sums sxx standard deviation
-search words	-	1084	catalog.c:1199	assumption binomialnomorethanatmost binomialbatches binomialexactlyfewerthanatleast binomialboxes distribution mean
-search words	-	493	catalog.c:1211	sample quota stratified systematic opportunity cluster
-search words	-	709	catalog.c:1246	comparison comparecentraltendency varied variation spread consistent average
-search words	-	460	catalog.c:1250	skewed skewness symmetrical whisker shape boxplot
-search words	-	175	catalog.c:1263	chosen random total
-search words	-	409	catalog.c:1272	atleast sametype replace replacement putback
-search words	-	240	catalog.c:1281	chosen withoutreplacement
-search words	-	320	catalog.c:1288	union complement probabilityevents
-search words	-	293	catalog.c:1295	neither union addition twoevents
-search words	-	273	catalog.c:1301	frequency iqrinterquartile iqr
-search words	-	213	catalog.c:1316	widths skewed skewness
-search words	-	216	catalog.c:1322	question questions exam
-search words	-	583	catalog.c:1327	welcome tour getting introduction intro onboarding tutorial guide
-search words	-	261	catalog.c:1331	slider sliders modify animate
-search words	-	555	catalog.c:1335	circle circles ellipse implicit relation inequality inequalities
-search words	-	385	catalog.c:1338	satisfies satisfied inequalities inequality
-search words	-	355	catalog.c:1343	formula formulae formulas booklet|sheet
-search words	-	680	catalog.c:1344	must learn memorise memorize remember|know heart formula formulae formulas
-search words	-	328	catalog.c:1345	gcse|formula formulae formulas sheet
-search words	-	392	catalog.c:1346	unit cast|circle diagram quadrant quadrants
-search words	-	396	catalog.c:1347	values value|exact table special angle angles
-search words	-	606	catalog.c:1350	csv save export file files computer laptop pc excel copy transfer usb
-search words	-	351	catalog.c:1352	csv open load import file files computer
-search words	-	1317	catalog.c:1355	tables table percentage cumulative|statistical statistics points normal binomial pmcc correlation critical values value random numbers distribution
-search words	-	662	catalog.c:1496	dy dx chain product quotient rule derivative differentiate differentiation
-search words	-	890	catalog.c:1498	exceeds exceed exceeding exceeded inequality inequalities more greater less fewer below above than
-search words	-	486	catalog.c:1529	vector vectors plane planes 3d skew direction position
-search words	-	139	catalog.c:1530	log model linear
-search words	-	478	catalog.c:1532	integrate integral integration integrating parametric
-search words	-	412	catalog.c:1534	critical hypothesis test binomial significance
-search words	-	282	catalog.c:1535	list lists cell cells spreadsheet
-search words	-	162	catalog.c:1537	complex conjugate
-search words	-	82	catalog.c:1538	list lists
-search words	-	428	catalog.c:1542	expansion expansions expand binomial maclaurin
-search words	-	945	catalog.c:1752	trailer tow towing towed pulley peg tension|string rope taut inextensible driving resistance released light
-search words	-	643	catalog.c:1753	rod plank pivot moments uniform|equilibrium reaction horizontal support
-search words	-	793	catalog.c:1754	friction rough slope inclined crate|coefficient surface horizontal rope pull plane remains
-search words	-	684	catalog.c:1755	projectile projected|angle horizontal ball height above ground maximum lands
-search words	-	825	catalog.c:1756	resultant newtons weight|force forces magnitude acting mass equilibrium resistance particle
-search words	-	1004	catalog.c:1757	speed|velocity acceleration constant displacement distance time travel ball rest seconds straight particle graph
-search words	-	1005	catalog.c:1758	displacement|velocity acceleration expression time terms particle moves moving distance speed position seconds
-search words	-	1415	catalog.c:1759	model modelled population predict january|year years temperature estimate growth log against plot straight fit constants value minutes likely long context days
-search words	-	953	catalog.c:1760	initially temperature|model modelled equation maximum predicted value minutes hours constant find formula
-search words	-	409	catalog.c:1761	venn|diagram region regions probability event
-search words	-	664	catalog.c:1762	|table probability probabilities events selected random event independent
-search words	-	744	catalog.c:1763	coins counters replacement|random probability both type same bag box colour places
-search words	-	739	catalog.c:1764	outlier outliers summarised|mean standard deviation data calculate sample compare
-search words	-	580	catalog.c:1765	differential dt|rate proportional solve equation time terms model
-search words	-	620	catalog.c:1766	rate dv dh dr|increasing decreasing change volume radius depth height
-search words	-	637	catalog.c:1767	sector arc segment|radians minor subtended perimeter angle area centre
-search words	-	697	catalog.c:1768	circle centre radius diameter|tangent equation passes through intersect chord
-search words	-	655	catalog.c:1769	triangle|angle obtuse acute length side sides area abc ab ac bc cosine sine
-search words	-	991	catalog.c:1770	vector vectors parallelogram quadrilateral collinear rhombus|position vertices points magnitude parallel speed
-search words	-	620	catalog.c:1771	calculus|maximum minimum area volume surface height radius rectangle
-search words	-	498	catalog.c:1772	shaded region bounded enclosed|area curve axis between
-search words	-	844	catalog.c:1773	ordinates strips trapezium underestimate overestimate|rule estimate approxim area rectangles
-search words	-	291	catalog.c:1774	parametric|dt curve terms length
-search words	-	549	catalog.c:1775	principles|differentiation differentiate gradient limit chord
-search words	-	1095	catalog.c:1776	stationary turning inflection convex concave maximum minimum|nature curve point points coordinates increasing decreasing
-search words	-	517	catalog.c:1777	tangent normal|curve equation point parallel gradient axis
-search words	-	821	catalog.c:1778	perpendicular bisector midpoint|line parallel equation points coordinates gradient straight
-search words	-	626	catalog.c:1779	expansion ascending|binomial powers coefficient terms valid approxim
-search words	-	627	catalog.c:1780	coefficient|binomial expansion power bracket constant given find term
-search words	-	838	catalog.c:1781	raphson iterative cobweb staircase|root formula xn newton considering solution fails converge
-search words	-	410	catalog.c:1782	sequence recurrence|un periodic limit defined
-search words	-	1213	catalog.c:1783	transformation transformations transformed stretch translation translated maps mapped onto|graph curve scale factor sequence parallel
-search words	-	496	catalog.c:1784	correlation|hypothesis test significance level evidence
-search words	-	790	catalog.c:1785	hypothesis|mean normally test level significance claim evidence investigate sample carry
-search words	-	702	catalog.c:1786	hypothesis|proportion test level significance claim evidence investigate carry
-search words	-	660	catalog.c:1787	normally distributed|mean standard deviation random variable probability
-search words	-	432	catalog.c:1788	scatter correlation|diagram outlier relationship
-search words	-	443	catalog.c:1789	discrete|distribution random variable table value
-search words	-	1060	catalog.c:1790	fewer binomial independence|probability least more exactly particular random assumption necessary distribution times
-search words	-	731	catalog.c:1791	sampling advantage disadvantage|sample method random simple name collect survey
-search words	-	845	catalog.c:1792	prove proof contradiction identity multiple|odd even integer integers prime rational irrational
-search words	-	451	catalog.c:1793	|sin cos tan theta solve solutions interval equation
-search words	-	236	catalog.c:1794	|small approxim sin cos tan
-search words	-	293	catalog.c:1795	rearrang|equation form satisfies
-search words	-	604	catalog.c:1796	inequality logarithms|solve equation solution log ln exact values set
-search words	-	564	catalog.c:1969	tangent normal circle distance gradient midpoint perpendicular
-search words	-	169	catalog.c:1971	binomial expansion
-search words	-	308	catalog.c:1977	test hypothesis evidence sum total
-search words	-	224	catalog.c:1978	argand complex locus loci
-search words	-	267	catalog.c:1979	argand complex locus loci area
-search words	-	353	catalog.c:1981 catalog.c:1982	discrete distribution variable binomial
-search words	-	514	catalog.c:1990	tree box scatter histogram force forces argand cumulative
-search words	-	273	catalog.c:1991	scatter correlation regression
-search words	-	292	catalog.c:1994	series term geometric arithmetic
-search words	-	292	catalog.c:1997	correlation test hypothesis mean
-search words	-	140	catalog.c:1999	test hypothesis
-search words	-	98	catalog.c:2005	first times
-search words	-	495	catalog.c:2007	hypothesis test evidence sample directly inversely rate
-search words	-	301	catalog.c:2009	discrete table density continuous
-search words	-	319	catalog.c:2010	regression residual hypothesis test
-search words	-	794	catalog.c:2012	tangent normal parametric circle area stationary line sketch translated stretch cartesian
-search words	-	350	catalog.c:2014	correlation normal standard hypothesis
-search words	-	227	catalog.c:2015	distribution differential
-search words	-	1218	catalog.c:2016	modelled formula equation temperature normal binomial distribution probability modelling assumption explain comment accurate realistic
-search words	-	140	catalog.c:2017	equation centre
-search words	-	538	catalog.c:2018	unit sector arc segment theorem quadrant horizontal vertical
-search words	-	172	catalog.c:2019	sector arc gradient
-search words	-	309	catalog.c:2022	implicit parametric tangent normal
-search words	-	833	catalog.c:2026	equation rate implicit parametric principles integrate velocity vector acceleration induction
-search words	-	383	catalog.c:2028	polar complex vector plane line circle locus
-search words	-	93	catalog.c:2030 catalog.c:2031	sum series
-search words	-	211	catalog.c:2043 catalog.c:2044	line graph gradient plot
-search words	-	211	catalog.c:2056 catalog.c:2057 catalog.c:2058 +1	integrate differentiate
-search words	-	116	catalog.c:2067	circle vector
-search words	-	286	catalog.c:2068	circle curve parametric implicit
-search words	-	194	catalog.c:2072	matrix matrices check
-search words	-	131	catalog.c:2077	largest random
-search words	-	181	catalog.c:2083	slope beam rod plank
-search words	-	132	catalog.c:2088 catalog.c:2089 catalog.c:2090	ball projectile
-search words	-	178	catalog.c:2096	slope rough friction
-search words	-	253	catalog.c:2097	string trailer tow towing car
-search words	-	115	catalog.c:2098	string pulley
-search words	-	138	catalog.c:2099	normal binomial
-search words	-	361	catalog.c:2100	normal binomial sample test distribution
-search words	-	665	catalog.c:2105 catalog.c:2106	sample test bias correlation random effect impulse collision collide sphere
-search words	-	85	catalog.c:2107	two hangs
-search words	-	172	catalog.c:2110	percent percentage
-search words	-	524	catalog.c:2112	particle velocity speed time metres train car journey graph
-search words	-	78	catalog.c:2119	sine rule
-search words	-	98	catalog.c:2120	cosine rule
-search words	-	127	catalog.c:2124	greatest least
-search words	-	91	catalog.c:2125	sector arc
-search words	-	130	catalog.c:2127	tangent normal
-search words	-	485	catalog.c:2139	restitution friction correlation spearman pmcc moment
-search words	-	167	catalog.c:2146 catalog.c:2147	sequence term rate
-search words	-	204	catalog.c:2149	vector vectors complex
-search words	-	917	catalog.c:2150	trig trigonometric interval simultaneous differential quadratic cubic sin cos tan theta degrees radians
-search words	-	300	catalog.c:2154	gradient derivative dy stationary
-search words	-	75	catalog.c:2158	dy terms
-search words	-	255	catalog.c:2160	region gradient normal shade
-search words	-	223	catalog.c:2164	distribution distributed
-search words	-	349	catalog.c:2165	stationary turning normal line midpoint
-search words	-	100	catalog.c:2167	vector axis
-search words	-	272	catalog.c:2169	form complex argument modulus
-search words	-	114	catalog.c:2170	form modulus
-search words	-	593	catalog.c:2171	equation solve root roots argand locus loci moivre conjugate series
-search words	-	133	catalog.c:2175	series infinite
-search words	-	378	catalog.c:2181	integral integrate integrating volume mean
-search words	-	319	catalog.c:2182	distribution normal binomial sample
-search words	-	134	catalog.c:2186	argand complex
-search words	-	64	catalog.c:2190 catalog.c:2313	3 three
-search words	-	178	catalog.c:2191 catalog.c:2192	line centres oblique
-search words	-	459	catalog.c:2193	line centres oblique wall floor plane rebound bounce
-search words	-	178	catalog.c:2197	slope plane inclined
-search words	-	307	catalog.c:2198	sphere spheres collision wall floor
-search words	-	97	catalog.c:2199 catalog.c:2200 catalog.c:2314	tow trailer
-search words	-	159	catalog.c:2202	string rope pulley
-search words	-	280	catalog.c:2206	collision sphere spheres vector
-search words	-	195	catalog.c:2222	vertical height leaves
-search words	-	155	catalog.c:2227	elastic extension
-search words	-	176	catalog.c:2228	centre mass uniform
-search words	-	284	catalog.c:2229	curve revolution region bounded
-search words	-	140	catalog.c:2238	moment moments
-search words	-	121	catalog.c:2240	volume planes
-search words	-	178	catalog.c:2241	inclined plane slope
-search words	-	62	catalog.c:2251 catalog.c:2316	sin cos
-search words	-	202	catalog.c:2270 catalog.c:2316	normal binomial sample
-search words	-	319	catalog.c:2273	first fifth fourth third second until
-search words	-	111	catalog.c:2276	goodness fit
-search words	-	125	catalog.c:2283	rank spearman
-search words	-	181	catalog.c:2291 catalog.c:2292	frequency histogram
-search words	-	184	catalog.c:2300	graph vector vectors
-search words	-	495	catalog.c:2306	slope rough smooth inclined particle friction horizontal
-search words	-	367	catalog.c:2314	series expansion ascending index indices
-search words	-	252	catalog.c:2318	rod beam plank ladder lamina
-search words	-	154	catalog.c:2914	dy/dx  derivative
+search words	-	1806	catalog.c:1111	midpoint mid point points coordinates closest nearest y x axis axes intercept intercepts intersect intersects intersection meet meets perpendicular bisector distance line lines parallel gradient straight
+search words	-	432	catalog.c:1115	area areas shaded region enclosed bounded under
+search words	-	1276	catalog.c:1117	arith arithmetic series sequence progression ap nth term terms sum common difference second third fourth fifth sixth seventh eighth ninth tenth
+search words	-	1246	catalog.c:1119	geom geometric series sequence progression gp ratio sum to infinity nth term terms second third fourth fifth sixth seventh eighth ninth tenth
+search words	-	732	catalog.c:1121	binomial expansion expand coefficient term binterm ascending powers independent
+search words	-	566	catalog.c:1122	small angle angles approx approximation approximate smallangle
+search words	-	650	catalog.c:1124	solve trig trigonometric trigonometry interval sin cos tan theta trigsolve
+search words	-	498	catalog.c:1126	sign change root interval lies between locate signchange
+search words	-	629	catalog.c:1127	fixed point iteration iterative cobweb staircase converge root fixedpt
+search words	-	351	catalog.c:1128	newton raphson iteration iterative root
+search words	-	513	catalog.c:1129	trapezium trapezoidal rule estimate ordinates strips trap
+search words	-	270	catalog.c:1130	parts integration by integrate
+search words	-	310	catalog.c:1131	substitution integration integrate
+search words	-	276	catalog.c:1132	show that prove hence showthat
+search words	-	385	catalog.c:1134	tangent normal gradient line equation curve
+search words	-	313	catalog.c:1136	tangent normal parametric gradient
+search words	-	351	catalog.c:1138	composite composition gf fg function of
+search words	-	166	catalog.c:1140	range set of values
+search words	-	474	catalog.c:1143	key points sketch label turning asymptote asymptotes
+search words	-	85	catalog.c:1146	undo redo
+search words	-	98	catalog.c:1147	recent last
+search words	-	160	catalog.c:1147	the apps used last
+search words	-	186	catalog.c:1148	copy clipboard paste
+search words	-	1061	catalog.c:1149	convergent divergent periodic increasing decreasing oscillating behaviour sequence recurrence consecutive term terms
+search words	-	121	catalog.c:1151	cot cotangent
+search words	-	93	catalog.c:1152	sec secant
+search words	-	167	catalog.c:1153	cosec csc cosecant
+search words	-	352	catalog.c:1158	significance level evidence investigate
+search words	-	559	catalog.c:1164	standard deviation variances median interquartile iqr outliers
+search words	-	476	catalog.c:1169	normally distributed distribution standard deviation
+search words	-	525	catalog.c:1185	estimates summarised summary sums sxx standard deviation
+search words	-	1084	catalog.c:1200	assumption binomialnomorethanatmost binomialbatches binomialexactlyfewerthanatleast binomialboxes distribution mean
+search words	-	493	catalog.c:1212	sample quota stratified systematic opportunity cluster
+search words	-	709	catalog.c:1247	comparison comparecentraltendency varied variation spread consistent average
+search words	-	460	catalog.c:1251	skewed skewness symmetrical whisker shape boxplot
+search words	-	175	catalog.c:1264	chosen random total
+search words	-	409	catalog.c:1273	atleast sametype replace replacement putback
+search words	-	240	catalog.c:1282	chosen withoutreplacement
+search words	-	320	catalog.c:1289	union complement probabilityevents
+search words	-	293	catalog.c:1296	neither union addition twoevents
+search words	-	273	catalog.c:1302	frequency iqrinterquartile iqr
+search words	-	213	catalog.c:1317	widths skewed skewness
+search words	-	216	catalog.c:1323	question questions exam
+search words	-	583	catalog.c:1328	welcome tour getting introduction intro onboarding tutorial guide
+search words	-	261	catalog.c:1332	slider sliders modify animate
+search words	-	555	catalog.c:1336	circle circles ellipse implicit relation inequality inequalities
+search words	-	385	catalog.c:1339	satisfies satisfied inequalities inequality
+search words	-	355	catalog.c:1344	formula formulae formulas booklet|sheet
+search words	-	680	catalog.c:1345	must learn memorise memorize remember|know heart formula formulae formulas
+search words	-	328	catalog.c:1346	gcse|formula formulae formulas sheet
+search words	-	392	catalog.c:1347	unit cast|circle diagram quadrant quadrants
+search words	-	396	catalog.c:1348	values value|exact table special angle angles
+search words	-	606	catalog.c:1351	csv save export file files computer laptop pc excel copy transfer usb
+search words	-	351	catalog.c:1353	csv open load import file files computer
+search words	-	1317	catalog.c:1356	tables table percentage cumulative|statistical statistics points normal binomial pmcc correlation critical values value random numbers distribution
+search words	-	662	catalog.c:1497	dy dx chain product quotient rule derivative differentiate differentiation
+search words	-	890	catalog.c:1499	exceeds exceed exceeding exceeded inequality inequalities more greater less fewer below above than
+search words	-	486	catalog.c:1530	vector vectors plane planes 3d skew direction position
+search words	-	139	catalog.c:1531	log model linear
+search words	-	478	catalog.c:1533	integrate integral integration integrating parametric
+search words	-	412	catalog.c:1535	critical hypothesis test binomial significance
+search words	-	282	catalog.c:1536	list lists cell cells spreadsheet
+search words	-	162	catalog.c:1538	complex conjugate
+search words	-	82	catalog.c:1539	list lists
+search words	-	428	catalog.c:1543	expansion expansions expand binomial maclaurin
+search words	-	945	catalog.c:1753	trailer tow towing towed pulley peg tension|string rope taut inextensible driving resistance released light
+search words	-	643	catalog.c:1754	rod plank pivot moments uniform|equilibrium reaction horizontal support
+search words	-	793	catalog.c:1755	friction rough slope inclined crate|coefficient surface horizontal rope pull plane remains
+search words	-	684	catalog.c:1756	projectile projected|angle horizontal ball height above ground maximum lands
+search words	-	825	catalog.c:1757	resultant newtons weight|force forces magnitude acting mass equilibrium resistance particle
+search words	-	1004	catalog.c:1758	speed|velocity acceleration constant displacement distance time travel ball rest seconds straight particle graph
+search words	-	1005	catalog.c:1759	displacement|velocity acceleration expression time terms particle moves moving distance speed position seconds
+search words	-	1415	catalog.c:1760	model modelled population predict january|year years temperature estimate growth log against plot straight fit constants value minutes likely long context days
+search words	-	953	catalog.c:1761	initially temperature|model modelled equation maximum predicted value minutes hours constant find formula
+search words	-	409	catalog.c:1762	venn|diagram region regions probability event
+search words	-	664	catalog.c:1763	|table probability probabilities events selected random event independent
+search words	-	744	catalog.c:1764	coins counters replacement|random probability both type same bag box colour places
+search words	-	739	catalog.c:1765	outlier outliers summarised|mean standard deviation data calculate sample compare
+search words	-	580	catalog.c:1766	differential dt|rate proportional solve equation time terms model
+search words	-	620	catalog.c:1767	rate dv dh dr|increasing decreasing change volume radius depth height
+search words	-	637	catalog.c:1768	sector arc segment|radians minor subtended perimeter angle area centre
+search words	-	697	catalog.c:1769	circle centre radius diameter|tangent equation passes through intersect chord
+search words	-	655	catalog.c:1770	triangle|angle obtuse acute length side sides area abc ab ac bc cosine sine
+search words	-	991	catalog.c:1771	vector vectors parallelogram quadrilateral collinear rhombus|position vertices points magnitude parallel speed
+search words	-	620	catalog.c:1772	calculus|maximum minimum area volume surface height radius rectangle
+search words	-	498	catalog.c:1773	shaded region bounded enclosed|area curve axis between
+search words	-	844	catalog.c:1774	ordinates strips trapezium underestimate overestimate|rule estimate approxim area rectangles
+search words	-	291	catalog.c:1775	parametric|dt curve terms length
+search words	-	549	catalog.c:1776	principles|differentiation differentiate gradient limit chord
+search words	-	1095	catalog.c:1777	stationary turning inflection convex concave maximum minimum|nature curve point points coordinates increasing decreasing
+search words	-	517	catalog.c:1778	tangent normal|curve equation point parallel gradient axis
+search words	-	821	catalog.c:1779	perpendicular bisector midpoint|line parallel equation points coordinates gradient straight
+search words	-	626	catalog.c:1780	expansion ascending|binomial powers coefficient terms valid approxim
+search words	-	627	catalog.c:1781	coefficient|binomial expansion power bracket constant given find term
+search words	-	838	catalog.c:1782	raphson iterative cobweb staircase|root formula xn newton considering solution fails converge
+search words	-	410	catalog.c:1783	sequence recurrence|un periodic limit defined
+search words	-	1213	catalog.c:1784	transformation transformations transformed stretch translation translated maps mapped onto|graph curve scale factor sequence parallel
+search words	-	496	catalog.c:1785	correlation|hypothesis test significance level evidence
+search words	-	790	catalog.c:1786	hypothesis|mean normally test level significance claim evidence investigate sample carry
+search words	-	702	catalog.c:1787	hypothesis|proportion test level significance claim evidence investigate carry
+search words	-	660	catalog.c:1788	normally distributed|mean standard deviation random variable probability
+search words	-	432	catalog.c:1789	scatter correlation|diagram outlier relationship
+search words	-	443	catalog.c:1790	discrete|distribution random variable table value
+search words	-	1060	catalog.c:1791	fewer binomial independence|probability least more exactly particular random assumption necessary distribution times
+search words	-	731	catalog.c:1792	sampling advantage disadvantage|sample method random simple name collect survey
+search words	-	845	catalog.c:1793	prove proof contradiction identity multiple|odd even integer integers prime rational irrational
+search words	-	451	catalog.c:1794	|sin cos tan theta solve solutions interval equation
+search words	-	236	catalog.c:1795	|small approxim sin cos tan
+search words	-	293	catalog.c:1796	rearrang|equation form satisfies
+search words	-	604	catalog.c:1797	inequality logarithms|solve equation solution log ln exact values set
+search words	-	564	catalog.c:1970	tangent normal circle distance gradient midpoint perpendicular
+search words	-	169	catalog.c:1972	binomial expansion
+search words	-	308	catalog.c:1978	test hypothesis evidence sum total
+search words	-	224	catalog.c:1979	argand complex locus loci
+search words	-	267	catalog.c:1980	argand complex locus loci area
+search words	-	353	catalog.c:1982 catalog.c:1983	discrete distribution variable binomial
+search words	-	514	catalog.c:1991	tree box scatter histogram force forces argand cumulative
+search words	-	273	catalog.c:1992	scatter correlation regression
+search words	-	292	catalog.c:1995	series term geometric arithmetic
+search words	-	292	catalog.c:1998	correlation test hypothesis mean
+search words	-	140	catalog.c:2000	test hypothesis
+search words	-	98	catalog.c:2006	first times
+search words	-	495	catalog.c:2008	hypothesis test evidence sample directly inversely rate
+search words	-	301	catalog.c:2010	discrete table density continuous
+search words	-	319	catalog.c:2011	regression residual hypothesis test
+search words	-	794	catalog.c:2013	tangent normal parametric circle area stationary line sketch translated stretch cartesian
+search words	-	350	catalog.c:2015	correlation normal standard hypothesis
+search words	-	227	catalog.c:2016	distribution differential
+search words	-	1218	catalog.c:2017	modelled formula equation temperature normal binomial distribution probability modelling assumption explain comment accurate realistic
+search words	-	140	catalog.c:2018	equation centre
+search words	-	538	catalog.c:2019	unit sector arc segment theorem quadrant horizontal vertical
+search words	-	172	catalog.c:2020	sector arc gradient
+search words	-	309	catalog.c:2023	implicit parametric tangent normal
+search words	-	833	catalog.c:2027	equation rate implicit parametric principles integrate velocity vector acceleration induction
+search words	-	383	catalog.c:2029	polar complex vector plane line circle locus
+search words	-	93	catalog.c:2031 catalog.c:2032	sum series
+search words	-	211	catalog.c:2044 catalog.c:2045	line graph gradient plot
+search words	-	211	catalog.c:2057 catalog.c:2058 catalog.c:2059 +1	integrate differentiate
+search words	-	116	catalog.c:2068	circle vector
+search words	-	286	catalog.c:2069	circle curve parametric implicit
+search words	-	194	catalog.c:2073	matrix matrices check
+search words	-	131	catalog.c:2078	largest random
+search words	-	181	catalog.c:2084	slope beam rod plank
+search words	-	132	catalog.c:2089 catalog.c:2090 catalog.c:2091	ball projectile
+search words	-	178	catalog.c:2097	slope rough friction
+search words	-	253	catalog.c:2098	string trailer tow towing car
+search words	-	115	catalog.c:2099	string pulley
+search words	-	138	catalog.c:2100	normal binomial
+search words	-	361	catalog.c:2101	normal binomial sample test distribution
+search words	-	665	catalog.c:2106 catalog.c:2107	sample test bias correlation random effect impulse collision collide sphere
+search words	-	85	catalog.c:2108	two hangs
+search words	-	172	catalog.c:2111	percent percentage
+search words	-	524	catalog.c:2113	particle velocity speed time metres train car journey graph
+search words	-	78	catalog.c:2120	sine rule
+search words	-	98	catalog.c:2121	cosine rule
+search words	-	127	catalog.c:2125	greatest least
+search words	-	91	catalog.c:2126	sector arc
+search words	-	130	catalog.c:2128	tangent normal
+search words	-	485	catalog.c:2140	restitution friction correlation spearman pmcc moment
+search words	-	167	catalog.c:2147 catalog.c:2148	sequence term rate
+search words	-	204	catalog.c:2150	vector vectors complex
+search words	-	917	catalog.c:2151	trig trigonometric interval simultaneous differential quadratic cubic sin cos tan theta degrees radians
+search words	-	300	catalog.c:2155	gradient derivative dy stationary
+search words	-	75	catalog.c:2159	dy terms
+search words	-	255	catalog.c:2161	region gradient normal shade
+search words	-	223	catalog.c:2165	distribution distributed
+search words	-	349	catalog.c:2166	stationary turning normal line midpoint
+search words	-	100	catalog.c:2168	vector axis
+search words	-	272	catalog.c:2170	form complex argument modulus
+search words	-	114	catalog.c:2171	form modulus
+search words	-	593	catalog.c:2172	equation solve root roots argand locus loci moivre conjugate series
+search words	-	133	catalog.c:2176	series infinite
+search words	-	378	catalog.c:2182	integral integrate integrating volume mean
+search words	-	319	catalog.c:2183	distribution normal binomial sample
+search words	-	134	catalog.c:2187	argand complex
+search words	-	64	catalog.c:2191 catalog.c:2314	3 three
+search words	-	178	catalog.c:2192 catalog.c:2193	line centres oblique
+search words	-	459	catalog.c:2194	line centres oblique wall floor plane rebound bounce
+search words	-	178	catalog.c:2198	slope plane inclined
+search words	-	307	catalog.c:2199	sphere spheres collision wall floor
+search words	-	97	catalog.c:2200 catalog.c:2201 catalog.c:2315	tow trailer
+search words	-	159	catalog.c:2203	string rope pulley
+search words	-	280	catalog.c:2207	collision sphere spheres vector
+search words	-	195	catalog.c:2223	vertical height leaves
+search words	-	155	catalog.c:2228	elastic extension
+search words	-	176	catalog.c:2229	centre mass uniform
+search words	-	284	catalog.c:2230	curve revolution region bounded
+search words	-	140	catalog.c:2239	moment moments
+search words	-	121	catalog.c:2241	volume planes
+search words	-	178	catalog.c:2242	inclined plane slope
+search words	-	62	catalog.c:2252 catalog.c:2317	sin cos
+search words	-	202	catalog.c:2271 catalog.c:2317	normal binomial sample
+search words	-	319	catalog.c:2274	first fifth fourth third second until
+search words	-	111	catalog.c:2277	goodness fit
+search words	-	125	catalog.c:2284	rank spearman
+search words	-	181	catalog.c:2292 catalog.c:2293	frequency histogram
+search words	-	184	catalog.c:2301	graph vector vectors
+search words	-	495	catalog.c:2307	slope rough smooth inclined particle friction horizontal
+search words	-	367	catalog.c:2315	series expansion ascending index indices
+search words	-	252	catalog.c:2319	rod beam plank ladder lamina
+search words	-	154	catalog.c:2928	dy/dx  derivative
 search words	-	32	dblearn.c:528 x_eqx.c:1475 x_mech.c:1392 +1	sin 
 search words	-	34	dblearn.c:528 x_eqx.c:1475 x_mech.c:1392 +4	cos 
 search words	-	33	dblearn.c:528 x_eqx.c:1475 x_mech.c:810	tan 
