@@ -2080,6 +2080,7 @@ static bool angle_letter(v3_t u, v3_t v, cx c, bool sine, char const *us, char c
 }
 /* Vectors: lines and planes. What the fields give decides the parts: angles, where they meet, distances */
 #define LAM_ "\xe6J"
+static void lines_plane(v3_t p, v3_t d1, char const *how, v3_t e);       /* x_fmopts3.h */
 static bool t_fvec(A)
 {
     enum { fA, fB, fV, fL1, fL2, fP1, fP2, fC };
@@ -2274,6 +2275,7 @@ static bool t_fvec(A)
             fw("= " R0, v);
             S->value(plab("Distance="), v);
             next_part();
+            if(!v3_zero(v3_cross(d1, w))) lines_plane(p1, d1, "(A" S2 "-A" S1 ")", w);
         }
         else {
             cx trip = v3_dot(w, cr);
@@ -2316,6 +2318,7 @@ static bool t_fvec(A)
             head("The angle between them");
             vec_angle("d" S1, "d" S2, d1, d2, false, "Between lines:");
             next_part();
+            if(meet) lines_plane(p1, d1, "d" S2, d2);
         }
     }
     if(hA && !ab) {
@@ -2385,7 +2388,9 @@ static bool t_fvec(A)
     return !cas_error || fail("Math ERROR", NULL, 0);
 }
 
-static bool cross_triple(A, v3_t u, v3_t v, v3_t uv);     /* x_fmopts3.h */
+static bool cross_triple(A, v3_t u, v3_t v, v3_t uv);
+static bool cross_zero(v3_t u, v3_t v);
+     /* x_fmopts3.h */
 /* u x v by its rows; a given u x v with letters: the letters; the angle by sin */
 static bool t_fcross(A)
 {
@@ -2429,6 +2434,7 @@ static bool t_fcross(A)
             if(!c_is(e, 0) && fletter(e, -1) < 0) return fail("Math ERROR", "No letter makes them equal", 2);
         }
         next_part();
+        if(v3_zero(g) && !v3_zero(w)) return cross_zero(u, v);
     }
     if(a[3][0]) return cross_triple(a, u, v, w);
     for(int i = 0; i < 3; i++) if(fletter(u.v[i], -1) >= 0 || fletter(v.v[i], -1) >= 0) return !cas_error || fail("Math ERROR", NULL, 0);

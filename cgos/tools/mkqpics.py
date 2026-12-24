@@ -571,6 +571,10 @@ def _(p): p.text('{b}y', 14, 2); p.arrow('k', 11, 11, 18, 11, w=1.3, h=4); p.tex
 def _(p): p.text('{o}M^3{k}→{b}M', 15, size=9)
 @pic('FWPL')
 def _(p): p.ring(7, 11, 5, 'b', None, 1.6); p.arrow('k', 14, 11, 21.5, 11, w=1.3, h=4); p.line('o', (24, 19), (32, 3), w=1.8)
+@pic('FDIR')
+def _(p): p.arrow('k', 9, 16, 32, 16, w=1.2, h=4); p.arrow('k', 9, 16, 9, 2, w=1.2, h=4); p.arrow('b', 9, 16, 25, 4.5, w=1.7, h=4.5); p.arc('o', 9, 16, 9, 0, 34, 1.5)
+@pic('FCNB')
+def _(p): p.ring(19, 11, 13, 'b', None, 1.6, .62); p.dot(10.5, 11, 'o', 2); p.dot(27.5, 11, 'o', 2); p.line('l', (3, 2), (3, 20), w=1.6)
 @pic('NITR')
 def _(p):
     p.rect('k', 2, 11, 33, 12); f = lambda x: 19 - .022 * (x - 3) ** 2; p.plot('b', f, 4, 31)
@@ -606,7 +610,7 @@ def _(p):
 def _(p):
     p.ring(17, 11, 9.5, 'k', None, 1.2); p.ring(17, 11, 4.5, 'k', None, 1.2)
     for x, y in ((16, 10), (19, 12), (16.5, 13), (19, 8.8)): p.dot(x, y, 'o', 1.5)
-AFTER += 'FREC FSURF FGRP FBIN FHCF FMOD FPOW FBASE FDIV FCNT FTAY FDSR FLBN FTAN FDSB FCH FWPL NITR NSEQ NQUA NDIF NPOL NERR SPGF SVAR STWO SRANK SESTM'.split()
+AFTER += 'FREC FSURF FGRP FBIN FHCF FMOD FPOW FBASE FDIV FCNT FTAY FDSR FLBN FTAN FDSB FCH FWPL FDIR FCNB NITR NSEQ NQUA NDIF NPOL NERR SPGF SVAR STWO SRANK SESTM'.split()
 
 def main():
     font()

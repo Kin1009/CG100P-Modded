@@ -251,6 +251,7 @@ static bool t_fmod(A)
         else {
             next_part();
             head("Put them together");
+            if(gcd_(M, m) == 1) flf("%s and %s have no common factor, so there is one answer mod %s (Chinese remainder theorem)", itx(M), itx(m), itx(M * m));
             flf("x = %s + %sk: %s + %sk" EQV "%s (mod %s)", itx(R), itx(M), itx(R), itx(M), itx(r), itx(m));
             int64_t k, km;
             if(!cong_lin(M, r - R, m, &k, &km, "k")) { fl("So no x does both"); answer_text(plab("No solution")); return true; }
@@ -413,6 +414,17 @@ static bool t_fdiv(A)
         else flf("Divide by %s and look at the remainder", itx(d));
     }
     int n = 0, all = 1;
+    bool gone = nl > 0;                     /* 1001a: the letters can't matter */
+    int64_t rest = 0;
+    for(int j = 0; j <= nl; j++) { int64_t w = 0, p = 1; for(int i = L - 1; i >= 0; i--) { if(j < nl ? s[i] == l[j] : s[i] <= '9') w = (w + p * (j < nl ? 1 : s[i] - '0')) % d; p = p * 10 % d; } if(j == nl) rest = w; else if(w) gone = false; }
+    if(gone) {
+        int64_t w = 0;
+        for(int i = 0; i < L; i++) w = w * 10 + (s[i] == l[0]);
+        flf("In the number %c is worth %s%c, and %s = %s\xa9%s", l[0] + 32, itx(w), l[0] + 32, itx(w), itx(w / d), itx(d));
+        if(rest) { flf("The letters add nothing to the remainder: it is always %s", itx(rest)); anf(plab(""), "Never: remainder %s", itx(rest)); }
+        else { flf("The same for each letter, so %s divides it whatever the digits are", itx(d)); answer_text(plab("Always divisible")); }
+        return true;
+    }
     for(int i = 0; i < nl; i++) all *= 10;
     k = 0;
     for(int c = 0; c < all; c++) {
@@ -741,6 +753,7 @@ static bool t_fdsr(A)
     }
     for(int i = 0; i < 8; i++) cas_slot_name[i] = old[i];
     if(!good) return fail("Math ERROR", "No value at the start", 2);
+    if(n >= 2 && c_is(v[1], 0) && fval(v[2])) { fl(fval(v[2]) < 0 ? "y' = 0 and y'' is less than 0: a maximum there" : "y' = 0 and y'' is more than 0: a minimum there"); answer_text(plab(fval(v[2]) < 0 ? "A maximum at the start" : "A minimum at the start")); }
     double fc = 1;
     for(int i = 0; i <= n; i++) { if(i) fc *= i; c[i] = sm(c_div(v[i], c_int((int64_t)fc))); }
     next_part();
@@ -958,11 +971,35 @@ static bool t_ftan(A)
     cx fh = cas_factor(h);
     if(fh && !cas_error && c_cmp(fh, h)) fw("= " INTG R0 "dt", fh);
     cas_error = 0;
+    {                                       /* a number over a quadratic: the square completed */
+        cx bt = cas_expand(sm(c_div(c_int(1), h))), c[3];
+        int d = cas_error ? 0 : cas_poly(bt, ST_, c, 2);
+        if(!cas_error && d == 2 && !c_is(c[1], 0)) {
+            cx k = sm(c_div(c_int(1), c[2])), p = sm(c_div(c[1], c_mul(c_int(2), c[2]))), q = sm(c_sub(c_div(c[0], c[2]), c_mul(p, p)));
+            bool ng = fval(q) < 0;
+            if(!cas_error) fw(c_is(q, 0) ? "= " INTG FRA(R0, "(" R1 ")" SQ) "dt" : ng ? "= " INTG FRA(R0, "(" R1 ")" SQ "-" R2) "dt" : "= " INTG FRA(R0, "(" R1 ")" SQ "+" R2) "dt", k, sm(c_add(T, p)), ng ? sm(c_neg(q)) : q);
+        }
+        cas_error = 0;
+    }
     cas_work_reset();
     cx F = cas_integrate(h, ST_);
     cas_work_reset();
     if(!F || cas_error) return fail("Math ERROR", "No exact integral found", 0);
     fw("= " R0 "+c", F);
+    {                                       /* k ln u - k ln v: one logarithm */
+        cx k = 0, u = c_int(1);
+        bool all = c_type(F) == C_ADD;
+        for(int i = 0; all && i < c_n(F); i++) {
+            cx q = c_arg(F, i), w = 0, m = c_int(1);
+            for(int j = 0; j < (c_type(q) == C_MUL ? c_n(q) : 1); j++) { cx s = c_type(q) == C_MUL ? c_arg(q, j) : q; if(!w && c_type(s) == C_FN && c_kind(s) == F_LN) w = c_arg(s, 0); else m = c_mul(m, s); }
+            if(!w || !c_free_of(m, ST_)) { all = false; break; }
+            m = sm(m);
+            if(!k) k = m;
+            if(same(k, m)) u = c_mul(u, w); else if(same(k, c_neg(m))) u = c_div(u, w); else all = false;
+        }
+        if(all && k && !cas_error) { if(fval(k) < 0) { k = sm(c_neg(k)); u = c_div(c_int(1), u); } F = c_mul(k, c_fn(F_LN, u)); fw("= " R0 "+c", F); }
+        cas_error = 0;
+    }
     cx B = cas_subst(F, ST_, c_fn(F_TAN, c_div(c_sym(S_X), c_int(2))));
     if(!L != !H) return fail("Missing Value", "Both limits, or neither", L ? 2 : 1);
     if(!L) { fw("Put t = tan(x/2) back: " R0 "+c", B); fa(plab("Integral="), R0 "+c", B); return !cas_error; }
@@ -1009,7 +1046,15 @@ static bool t_fdsb(A)
     if(!ok) return false;
     if(!x0 != !y0) return fail("Missing Value", "Both start values, or neither", x0 ? 7 : 6);
     bool second = lin && !c_is(c[0], 0), hadT = !c_free_of(sb, ST_);
-    if(second && x0 && !d0) return fail("Missing Value", "dy/dx at the start", 8);
+    /* y at two places: the general solution, then its constants from both */
+    cx xa = 0, ya = 0, xb = 0, yb = 0;
+    if(a[9][0] || a[10][0]) {
+        if(!second || !x0 || d0 || !a[9][0] || !a[10][0]) return fail("Missing Value", second ? "x0, y0, x1 and y1 (no dy/dx)" : "Two places: only with d" SQ "y/dx" SQ, !a[9][0] ? 9 : !a[10][0] ? 10 : 6);
+        xb = fparse(a[9], 9, &ok, false); yb = fparse(a[10], 10, &ok, false);
+        if(!ok) return false;
+        xa = x0; ya = y0; x0 = y0 = 0;
+    }
+    if(second && x0 && !d0) return fail("Missing Value", "dy/dx at the start, or y at\nanother x", 8);
     if(!hadT && c_free_of(sb, SZ)) return fail("Syntax ERROR", "In Z (the new y), or T (the\nnew x): Y=xZ, x=e^T", 5);
     cx eq = c_sub(c_arg(sb, 0), c_arg(sb, 1)), res = 0;
     bool two = false;                       /* y = +-..: both of them solutions */
@@ -1179,7 +1224,7 @@ static bool t_fdsb(A)
                     cas_error = 0;
                 }
                 pm = pm && !x0 && c_is(sm(cas_subst(g, SZ, z0)), 0);
-                if(good) { fw(pm ? "y = \xb1" R0 : "y = " R0, v); fa(plab(pm ? "y=\xb1" : "y="), R0, v); }
+                if(good) { fw(pm ? "y = \xb1" R0 : "y = " R0, v); fa(plab(pm ? "y=\xe5\xbe" : "y="), R0, v); }
                 else { fa(plab(""), R0 " = " R1, c_arg(sol, 0), rhs); }
                 return !cas_error || fail("Math ERROR", NULL, 5);
             }
@@ -1199,9 +1244,21 @@ static bool t_fdsb(A)
     int m = 0;
     for(int i = 0; i < 8; i++) { double w = lev(chk, S_X, 0.37 + 0.43 * i); if(isfinite(w)) { m++; if(fabs(w) > 1e-6) return fail("Math ERROR", "No solution found", 5); } }
     if(!m) return fail("Math ERROR", "No solution found", 5);
+    if(xa) {
+        int p = fletter(r, -1), q = p < 0 ? -1 : fletter(r, p);
+        cx va, vb, e1 = sm(cas_subst(r, S_X, xa)), e2 = sm(cas_subst(r, S_X, xb));
+        fw("y = " R0, r);
+        next_part();
+        head("The two values given");
+        fw("x = " R0 ": " R1 " = " R2, xa, e1, ya);
+        fw("x = " R0 ": " R1 " = " R2, xb, e2, yb);
+        if(q < 0 || cas_error || !lin_solve(cas_expand(c_sub(e1, ya)), cas_expand(c_sub(e2, yb)), p, q, &va, &vb)) return fail("Math ERROR", "No constants fit both", 9);
+        fw(R0 " = " R1 ", " R2 " = " R3, c_sym(p), va, c_sym(q), vb);
+        r = sm(cas_subst(cas_subst(r, p, va), q, vb));
+    }
     two = two && !x0;
     fw(two ? "y = \xb1" R0 : "y = " R0, r);
-    fa(plab(two ? "y=\xb1" : "y="), R0, r);
+    fa(plab(two ? "y=\xe5\xbe" : "y="), R0, r);
     return !cas_error || fail("Math ERROR", NULL, 5);
 }
 

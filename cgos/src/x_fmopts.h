@@ -36,6 +36,148 @@ static void rec_row(cx const *c, int ord, cx q)
     snprintf(t, sizeof t, "%s = \x06" "3", lin_txt(c + 2 - ord, nm + 2 - ord, ord + 1, r));
     fwm(t, r[0], r[1], ord == 2 ? r[2] : r[0], q);
 }
+/* the next term by a rule that is no straight line: V = g(U). The terms, where it stays, what it does (n0 the first n) */
+static bool rec_nl(A, cx e, int lo)
+{
+    bool ok = true;
+    cas_error = 0;
+    cx X = c_sym(S_X), g = lin1(e, 19 + lo), r[8];
+    if(!g || cas_error) return fail("Math ERROR", "The next term by itself:\nV=3U-U" SQ, 0);
+    g = cas_subst(g, 18 + lo, X);
+    if(lo != 2) g = cas_subst(g, SN_, c_add(N_, c_int(2 - lo)));
+    bool hn = !c_free_of(g, SN_);
+    double n0 = 0, w[24];
+    if(a[1][0] && (!value_of(a[1], &n0, 1, "A whole number") || n0 != floor(n0) || fabs(n0) > 99)) return fail("Range ERROR", "A whole number", 1);
+    cx u0 = a[2][0] ? fparse(a[2], 2, &ok, false) : 0;
+    if(!ok) return false;
+    int lt = fletter(hn ? cas_subst(g, SN_, c_int(2)) : g, -1), nr = 0;
+    char t[200];
+    if(u0) {
+        head("The terms, one from the last");
+        cx u = u0, nx[3];
+        fw(U_N1 " = " R0, cas_subst(g, S_X, c_sym(20)));
+        for(int i = 0; i < (lt >= 0 ? 3 : 6); i++) {
+            cx v = sm(cas_expand(cas_subst(cas_subst(g, S_X, u), SN_, c_int((int64_t)n0 + i))));
+            int64_t p, q;
+            if(cas_error || !v) return fail("Math ERROR", "A term has no value", 2);
+            if(c_rational(v, &p, &q) ? q > 9999 || llabs(p) > 999999 : lt < 0 && fletter(v, -1) < 0) v = c_flt(at_n(v, 0));
+            snprintf(t, sizeof t, "n=%d: " R0, (int)n0 + i + 1);
+            fw(t, v);
+            if(i < 3) nx[i] = v;
+            u = v;
+        }
+        if(lt < 0) { snprintf(t, sizeof t, "n=%d, %d, %d: ", (int)n0 + 1, (int)n0 + 2, (int)n0 + 3); fa(plab(t), R0 ", " R1 ", " R2, nx[0], nx[1], nx[2]); }
+        next_part();
+    }
+    if(!hn) {
+        head("Where it stays the same");
+        fl("A constant sequence, or a limit x, has " U_N1 " = " U_N " = x:");
+        fw("x = " R0, g);
+        cx q = sm(cas_together(c_sub(X, g))), tp = q ? cas_top(q) : 0;
+        if(cas_error || !tp) { cas_error = 0; tp = c_sub(X, g); }
+        cx z = c_is(q, 0) ? 0 : cas_solve(c_rel(R_EQ, cas_expand(tp), c_int(0)), S_X);
+        if(z && !cas_error) for(int i = 0; i < (c_type(z) == C_LIST ? c_n(z) : 1) && nr < 8; i++) {
+            cx p = c_type(z) == C_LIST ? c_arg(z, i) : z;
+            if(c_type(p) == C_REL) p = c_arg(p, 1);
+            if(!isfinite(lev(p, -1, 0)) || !c_free_of(p, S_X)) continue;
+            r[nr++] = sm(p);
+            fw("x = " R0, r[nr - 1]);
+            fa(nr > 1 ? "" : plab("Stays at "), "x = " R0, r[nr - 1]);
+        }
+        cas_error = 0;
+        if(!nr) fl("No exact value found");
+        if(nr) {
+            next_part();
+            head("Do the terms go there?");
+            cx d = sm(cas_diff(g, S_X));
+            fw("The slope of the rule: " R0, d);
+            for(int i = 0; i < nr && !cas_error; i++) {
+                cx m = sm(cas_expand(cas_subst(d, S_X, r[i])));
+                double mv = fabs(fval(m));
+                fw(!isfinite(mv) ? "x = " R0 ": slope " R1 ", terms near it go to it if that is between -1 and 1" : mv < 1 - 1e-9 ? "x = " R0 ": slope " R1 ", between -1 and 1: terms near it go to it" : mv > 1 + 1e-9 ? "x = " R0 ": slope " R1 ", not between -1 and 1: terms near it move away" : "x = " R0 ": slope " R1 ": this doesn't say", r[i], m);
+            }
+            cas_error = 0;
+        }
+        if(lt >= 0 && u0 && fletter(u0, -1) < 0) {  /* the letter that keeps the first term */
+            cx c = cas_expand(c_sub(cas_subst(g, S_X, u0), u0)), z = cas_solve(c_rel(R_EQ, c, c_int(0)), lt);
+            if(z && !cas_error) {
+                next_part();
+                head("For every term to be the first one");
+                fw(R0 " = " R1, cas_subst(g, S_X, u0), u0);
+                bool first = true;
+                for(int i = 0; i < (c_type(z) == C_LIST ? c_n(z) : 1); i++) {
+                    cx p = c_type(z) == C_LIST ? c_arg(z, i) : z;
+                    if(c_type(p) == C_REL) p = c_arg(p, 1);
+                    if(!isfinite(fval(p))) continue;
+                    fw(R0 " = " R1, c_sym(lt), p); fa(first ? plab("Constant if ") : "", R0 " = " R1, c_sym(lt), p);
+                    first = false;
+                }
+            }
+            cas_error = 0;
+        }
+    }
+    if(u0 && lt < 0 && fletter(u0, -1) < 0) {
+        double v[S_COUNT], x = at_n(u0, 0), half = 0;
+        int k = 0, up = 0, dn = 0, per = 0, turn = 0, big = 0;
+        for(int i = 0; i < S_COUNT; i++) v[i] = NAN;
+        v[S_PI] = M_PI; v[S_E] = M_E;
+        #define STEP(x, n) (v[S_X] = (x), v[SN_] = (n), cas_eval(g, v))
+        double last = 0;
+        for(k = 0; k < 3000; k++) {
+            double y = STEP(x, n0 + k), d = y - x;
+            if(!isfinite(y) || fabs(y) > 1e15) { big = isfinite(y) || fabs(x) > 1e9 ? 1 : 2; break; }
+            if(k < 40 && fabs(d) > 1e-9) { if(d > 0) up++; else dn++; if(last * d < 0) turn++; last = d; }
+            if(k == 1500) half = y;
+            x = y;
+        }
+        next_part();
+        head("As n gets large");
+        if(big == 1) { fl(dn && up ? "The terms swing further and further apart: it diverges" : up ? "The terms get larger without limit: it diverges" : "The terms go down without limit: it diverges"); answer_text(plab("It diverges")); }
+        else if(big) { fl("A term has no value: the rule stops there"); answer_text(plab("It stops: no value")); }
+        else if(!hn) {
+            w[0] = x;
+            for(int i = 1; i <= 12; i++) { w[i] = STEP(w[i - 1], 0); if(!per && fabs(w[i] - w[0]) < 1e-8 * (1 + fabs(x))) per = i; }
+            int at = -1;
+            for(int i = 0; i < nr; i++) if(fabs(lev(r[i], -1, 0) - x) < (per == 1 ? 1e-6 : 1e-2) && (per == 1 || fabs(lev(r[i], -1, 0) - x) < 0.8 * fabs(lev(r[i], -1, 0) - half))) at = i;
+            if(per == 1 || at >= 0) {
+                cx l = at >= 0 ? r[at] : c_flt(x);
+                fl(!up && !dn ? "Every term is the same" : turn > 2 ? "The terms are in turn above and below, closer each time" : turn ? "The terms settle" : up ? "The terms go up all the time, by less and less" : "The terms go down all the time, by less and less");
+                fw("so " U_N " " TO " " R0, l); fa(plab(""), U_N " " TO " " R0, l);
+            }
+            else if(per > 1) {
+                int m = snprintf(t, sizeof t, "It goes round %d values: ", per);
+                for(int i = 0; i < per && m < 150; i++) m += snprintf(t + m, sizeof t - m, "%s%s", i ? ", " : "", dtx(round(w[i] * 1e8) / 1e8));
+                fl(t); fl("so it doesn't settle to one value"); answer_text(plab(t));
+            }
+            else { fl("No limit and no short cycle after 3000 terms"); answer_text(plab("No limit found")); }
+        }
+        else { double y = STEP(x, n0 + k); if(fabs(y - x) < 1e-7 * (1 + fabs(x))) { fw("so " U_N " " TO " " R0, c_flt(x)); fa(plab(""), U_N " " TO " " R0, c_flt(x)); } else fl("No limit after 3000 terms"); }
+        double nd, gv;
+        if(a[4][0]) {
+            if(!value_of(a[4], &nd, 4, "A whole number")) return false;
+            if(nd != floor(nd) || nd < n0 || nd > n0 + 100000) return fail("Range ERROR", "n: a whole number", 4);
+            x = at_n(u0, 0);
+            for(k = 0; k < (int)(nd - n0); k++) x = STEP(x, n0 + k);
+            if(!isfinite(x)) return fail("Math ERROR", "That term has no value", 4);
+            snprintf(t, sizeof t, "n=%s: ", dtx(nd));
+            S->value(plab(t), c_flt(x));
+        }
+        if(a[5][0]) {
+            if(!value_of(a[5], &gv, 5, "A number")) return false;
+            x = at_n(u0, 0);
+            bool above = x <= gv;
+            double b4 = x;
+            for(k = 0; k < 20000 && isfinite(x) && !(above ? x > gv : x < gv); k++) { b4 = x; x = STEP(x, n0 + k); }
+            if(k >= 20000 || !isfinite(x)) return fail("No Solution", "It never goes past that", 5);
+            next_part();
+            head("When it passes the value");
+            snprintf(t, sizeof t, "n=%s: %s; n=%s: %s", dtx(n0 + k - 1), dtx(b4), dtx(n0 + k), dtx(x)); fl(t);
+            snprintf(t, sizeof t, "First %s %s: n=%s", above ? "above" : "below", dtx(gv), dtx(n0 + k)); fl(t); answer_text(plab(t));
+        }
+        #undef STEP
+    }
+    return !cas_error || fail("Math ERROR", NULL, 0);
+}
 /* 0 the equation (U: u(n), V and W the next two, T and S the two before), 1 the first n, 2 u there, 3 the next u,
    4 find u(n) for this n, 5 the least n with u(n) past this */
 static bool t_frec(A)
@@ -52,7 +194,7 @@ static bool t_frec(A)
         c[2 - i] = lo + i < 5 ? sm(cas_diff(e, 18 + lo + i)) : c0;
         if(lo + i < 5) F = cas_subst(F, 18 + lo + i, c0);
     }
-    for(int i = 0; i < 3; i++) for(int s = 18; s < 23; s++) if(!c_free_of(c[i], s) || !c_free_of(c[i], SN_)) return fail("Math ERROR", "Only numbers in front of\nU, V and W", 0);
+    for(int i = 0; i < 3; i++) for(int s = 18; s < 23; s++) if(!c_free_of(c[i], s) || !c_free_of(c[i], SN_)) return ord == 1 ? rec_nl(a, e, lo) : fail("Math ERROR", "Only numbers in front of\nU, V and W", 0);
     if(lo != 2) F = cas_subst(F, SN_, c_add(N_, c_int(2 - lo)));       /* written with u(n) as the lowest */
     F = cas_expand(c_neg(sm(F)));
     if(c_type(c[2 - ord]) == C_NUM && c_float(c[2 - ord]) < 0) { for(int i = 0; i < 3; i++) c[i] = sm(c_neg(c[i])); F = cas_expand(c_neg(F)); }
@@ -270,7 +412,37 @@ static bool t_frec(A)
 typedef struct { cx v[4]; } pt4_t;          /* x, y, z and the multiplier (letter L) */
 typedef struct { pt4_t s[12]; int n; bool whole, stuck; } sys_t;
 static int const sys_sym[4] = { S_X, SY, SZ, 11 };
-static double num_at(cx e, double const *x) { double v[S_COUNT]; for(int i = 0; i < S_COUNT; i++) v[i] = NAN; v[S_PI] = M_PI; v[S_E] = M_E; for(int i = 0; i < 4; i++) v[sys_sym[i]] = x[i]; return cas_eval(e, v); }
+/* the value every other letter has while a sign is looked at (a surface z = x^3-3axy); none: no value */
+static double sys_let = NAN;
+static void sys_vals(double *v) { for(int i = 0; i < S_COUNT; i++) v[i] = i < 26 ? sys_let * (1 + 0.07 * i) : NAN; v[S_PI] = M_PI; v[S_E] = M_E; }
+static double num_at(cx e, double const *x) { double v[S_COUNT]; sys_vals(v); for(int i = 0; i < 4; i++) v[sys_sym[i]] = x[i]; return cas_eval(e, v); }
+static double xval(cx e) { double v[S_COUNT]; sys_vals(v); for(int i = 0; i < 4; i++) v[sys_sym[i]] = NAN; return cas_eval(e, v); }
+/* x^n = c with letters in c, c an nth power: a^3 gives a; 0 when it is not that */
+static cx sys_root(cx e, int s)
+{
+    cx c[7];
+    int d = cas_poly(e, s, c, 6);
+    if(cas_error || d < 2) { cas_error = 0; return 0; }
+    for(int i = 1; i < d; i++) if(!c_is(c[i], 0)) return 0;
+    cx v = sm(cas_factor(sm(c_div(c_neg(c[0]), c[d])))), r = c_int(1);
+    if(cas_error || !v) { cas_error = 0; return 0; }
+    for(int i = 0; i < (c_type(v) == C_MUL ? c_n(v) : 1); i++) {
+        cx u = c_type(v) == C_MUL ? c_arg(v, i) : v;
+        int64_t k;
+        if(c_type(u) == C_NUM) {
+            if(c_float(u) < 0 && !(d & 1)) return 0;
+            u = c_float(u) < 0 ? c_neg(sm(c_pow(c_neg(u), c_rat(1, d)))) : sm(c_pow(u, c_rat(1, d)));
+        }
+        else if(c_type(u) == C_POW && c_integer(c_arg(u, 1), &k) && k % d == 0) u = c_powi(c_arg(u, 0), (int)(k / d));
+        else return 0;
+        r = c_mul(r, u);
+    }
+    r = sm(r);
+    if(cas_error) { cas_error = 0; return 0; }
+    if(d & 1) return r;
+    cx two[2] = { r, sm(c_neg(r)) };
+    return c_raw(C_LIST, two, 2);
+}
 /* every real solution of the equations e[i] = 0 in the first nv letters: a factor at a time, a letter that is alone in one
    (its number in front not 0, or 0 with the rest) put into the others, then a root of an equation in one letter */
 static void sys_go(cx const *e0, int n, int nv, pt4_t at, int depth, sys_t *o)
@@ -293,8 +465,8 @@ static void sys_go(cx const *e0, int n, int nv, pt4_t at, int depth, sys_t *o)
     }
     if(!m) {
         for(int k = 0; k < nv; k++) if(!at.v[k]) { o->whole = true; return; }
-        for(int k = 0; k < nv; k++) if(!isfinite(fval(at.v[k]))) return;
-        for(int i = 0; i < o->n; i++) { bool eq = true; for(int k = 0; k < nv; k++) eq &= fabs(fval(o->s[i].v[k]) - fval(at.v[k])) < 1e-9; if(eq) return; }
+        for(int k = 0; k < nv; k++) if(!isfinite(xval(at.v[k]))) return;
+        for(int i = 0; i < o->n; i++) { bool eq = true; for(int k = 0; k < nv; k++) eq &= fabs(xval(o->s[i].v[k]) - xval(at.v[k])) < 1e-9; if(eq) return; }
         o->s[o->n++] = at;
         return;
     }
@@ -332,7 +504,7 @@ static void sys_go(cx const *e0, int n, int nv, pt4_t at, int depth, sys_t *o)
         cx q = cas_expand(cas_diff(e[i], sys_sym[k]));
         if(cas_error || !q) { cas_error = 0; continue; }
         if(!c_free_of(q, sys_sym[k])) continue;
-        int w = c_type(q) == C_NUM ? 0 : isfinite(fval(q)) ? 1 : 3;
+        int w = c_type(q) == C_NUM ? 0 : isfinite(xval(q)) ? 1 : 3;
         if(w < bw) { bw = w; bi = i; bk = k; bq = q; }
     }
     if(bi >= 0 && (bw < 3 || m > 1)) {
@@ -351,7 +523,7 @@ static void sys_go(cx const *e0, int n, int nv, pt4_t at, int depth, sys_t *o)
             pt4_t p = t->s[i];
             cx z = v, q0 = bq;
             for(int j = 0; j < nv; j++) if(j != bk) { z = cas_subst(z, sys_sym[j], p.v[j]); q0 = cas_subst(q0, sys_sym[j], p.v[j]); }
-            if(cas_error || fabs(fval(q0)) < 1e-12) { cas_error = 0; continue; }
+            if(cas_error || fabs(xval(q0)) < 1e-12) { cas_error = 0; continue; }
             p.v[bk] = sm(z);
             sys_go(NULL, 0, nv, p, depth + 1, o);
         }
@@ -367,12 +539,13 @@ static void sys_go(cx const *e0, int n, int nv, pt4_t at, int depth, sys_t *o)
         int s = -1, c = 0;
         for(int k = 0; k < nv; k++) if(!c_free_of(e[i], sys_sym[k])) { s = k; c++; }
         if(c != 1) continue;
-        cx r = cas_solve(c_rel(R_EQ, e[i], c_int(0)), sys_sym[s]);
+        cx r = isfinite(sys_let) ? sys_root(e[i], sys_sym[s]) : 0;
+        if(!r) r = cas_solve(c_rel(R_EQ, e[i], c_int(0)), sys_sym[s]);
         if(cas_error || !r) { cas_error = 0; continue; }
         for(int j = 0; j < (c_type(r) == C_LIST ? c_n(r) : 1); j++) {
             cx v = c_type(r) == C_LIST ? c_arg(r, j) : r, g[8];
             if(c_type(v) == C_REL) v = c_arg(v, 1);
-            if(!isfinite(fval(v))) continue;
+            if(!isfinite(xval(v))) continue;
             int k = 0;
             pt4_t w = at;
             w.v[s] = v;
@@ -406,14 +579,14 @@ static bool sys_solve(cx const *e, int n, int nv, sys_t *o)
     for(int i = 0; i < o->n; i++) {
         double x[4] = { 0 };
         bool good = true;
-        for(int j = 0; j < nv; j++) x[j] = fval(o->s[i].v[j]);
+        for(int j = 0; j < nv; j++) x[j] = xval(o->s[i].v[j]);
         for(int j = 0; j < n; j++) { double v = num_at(e[j], x); if(!(fabs(v) < 1e-6)) good = false; }
         if(good) o->s[k++] = o->s[i];
     }
     o->n = k;
     for(int i = 0; i < k; i++) for(int j = i + 1; j < k; j++) {       /* in order of x, then y */
-        double d = fval(o->s[i].v[0]) - fval(o->s[j].v[0]);
-        if(fabs(d) < 1e-9) d = fval(o->s[i].v[1]) - fval(o->s[j].v[1]);
+        double d = xval(o->s[i].v[0]) - xval(o->s[j].v[0]);
+        if(fabs(d) < 1e-9) d = xval(o->s[i].v[1]) - xval(o->s[j].v[1]);
         if(d > 1e-9) { pt4_t t = o->s[i]; o->s[i] = o->s[j]; o->s[j] = t; }
     }
     return !o->stuck;
@@ -441,7 +614,7 @@ static char const *const xyz_nm[3] = { "x", "y", "z" };
 static void pd_row(char const *top, int k, cx d) { char t[40]; snprintf(t, sizeof t, "\x01" CURLY "%s\x02" CURLY "%s\x03 = \x06" "0", top, xyz_nm[k]); fw(t, d); }
 
 /* 0 Find, 1 the surface, 2 the point, 3 the normal's direction, 4 the section x=, y= or z=, 5 small change in x, y */
-static bool t_fsurf(A, uint8_t const *ch)
+static bool fsurf_do(A, uint8_t const *ch)
 {
     bool ok = true;
     cx g = eq_of(a[1], 1, &ok), Z = c_sym(SZ), f = 0;
@@ -451,7 +624,9 @@ static bool t_fsurf(A, uint8_t const *ch)
     if(!cas_error && !c_is(fz, 0) && c_type(fz) == C_NUM) f = cas_expand(sm(c_sub(Z, c_div(g, fz))));        /* z = f(x, y) */
     cas_error = 0;
     if(c_free_of(g, S_X) && c_free_of(g, SY)) return fail("Syntax ERROR", "In x, Y and Z: Z=x" SQ "Y-3xY,\nor x" SQ "+Y" SQ "-Z" SQ "=4", 1);
-    if(fletter(g, w == 3 ? 11 : -1) >= 0) return fail("Math ERROR", "Only x, Y and Z in it", 1);
+    int lt = fletter(g, -1);
+    if(!c_free_of(g, 11)) return fail("Math ERROR", "Not the letter L: use A or K", 1);
+    if(lt >= 0) sys_let = 1.3;
     cx G = f ? c_sub(f, Z) : g, d[3];
     for(int k = 0; k < 3; k++) d[k] = sm(cas_expand(cas_diff(f && k < 2 ? f : G, sys_sym[k])));
     if(cas_error) return fail("Math ERROR", NULL, 1);
@@ -472,10 +647,17 @@ static bool t_fsurf(A, uint8_t const *ch)
         if(f && k < 2) {
             cx fc = cas_factor(r);
             if(cas_error || !fc) { cas_error = 0; fc = 0; }
+            int o = k ? S_X : SY;
+            cx pc[8];
+            if(fletter(r, -1) >= 0) {       /* letters: a power of x at a time */
+                int d = cas_poly(r, o, pc, 6);
+                if(!cas_error && d > 0) { r = c_int(0); for(int i = d; i >= 0; i--) { cx u = cas_factor(pc[i]); if(cas_error || !u) { cas_error = 0; u = pc[i]; } r = c_add(r, c_mul(u, c_powi(c_sym(o), i))); } }
+                cas_error = 0;
+            }
             fw("z = " R0, r);
             fa(plab(""), "z = " R0, r);
             if(fc && c_type(fc) != C_ADD && c_cmp(fc, r)) fw("= " R0, fc);
-            int o = k ? S_X : SY;           /* its turning points */
+            /* its turning points */
             cx dr = sm(cas_diff(r, o)), z = c_free_of(dr, o) ? 0 : cas_solve(c_rel(R_EQ, dr, c_int(0)), o);
             if(z && !cas_error) {
                 next_part();
@@ -486,7 +668,7 @@ static bool t_fsurf(A, uint8_t const *ch)
                 for(int i = 0; i < (c_type(z) == C_LIST ? c_n(z) : 1); i++) {
                     cx p = c_type(z) == C_LIST ? c_arg(z, i) : z;
                     if(c_type(p) == C_REL) p = c_arg(p, 1);
-                    if(!isfinite(fval(p))) continue;
+                    if(!isfinite(xval(p))) continue;
                     snprintf(t, sizeof t, "%s = \x06" "0, z = \x06" "1", k ? "x" : "y");
                     cx q = sm(cas_subst(r, o, p));
                     fw(t, p, q); fa(any ? "" : plab(""), t, p, q);
@@ -549,16 +731,41 @@ static bool t_fsurf(A, uint8_t const *ch)
             D = sm(cas_expand(c_sub(c_mul(v[0], v[1]), c_mul(v[2], v[2]))));
             if(cas_error) { free(o); return fail("Math ERROR", NULL, 1); }
             fw(f ? "At (" R0 ", " R1 "): pq-s" SQ " = (" R2 ")(" R3 ")-(" R4 ")" SQ " = " R5 : "At (" R0 ", " R1 ", " R6 "): pq-s" SQ " = (" R2 ")(" R3 ")-(" R4 ")" SQ " = " R5, p[0], p[1], v[0], v[1], v[2], D, p[2]);
-            double dv = fval(D);
+            double dv = xval(D);
             char const *kind;
-            if(fabs(dv) > 1e-9) {
-                kind = dv < 0 ? "saddle point" : fval(v[0]) > 0 ? "minimum" : "maximum";
-                fl(dv < 0 ? "less than 0: a saddle point" : fval(v[0]) > 0 ? "more than 0, and p more than 0: a minimum" : "more than 0, and p less than 0: a maximum");
+            char both[80];
+            if(lt >= 0 && fabs(dv) > 1e-9) {        /* a letter: what it is for a > 0 and for a < 0 */
+                static char const *const kn[4] = { "minimum", "maximum", "saddle point", "not a point" };
+                static double const T[8] = { 0.2, 1.3, 7, 40, -0.2, -1.3, -7, -40 };
+                int r[2] = { -1, -1 };
+                for(int j = 0; j < 8; j++) {
+                    sys_let = T[j];
+                    double y = xval(D), h = xval(v[0]), x0 = xval(p[0]) + xval(p[1]) + xval(p[2]);
+                    int q = !isfinite(x0) || !isfinite(y) || fabs(y) < 1e-12 ? 3 : y < 0 ? 2 : h > 0 ? 0 : 1;
+                    if(r[j / 4] == -1) r[j / 4] = q; else if(r[j / 4] != q) r[j / 4] = 9;
+                }
+                sys_let = 1.3;
+                char l = (char)(lt + 'a');
+                if(r[0] == 9 || r[1] == 9 || fletter(g, lt) >= 0) { fl("less than 0: a saddle point; more than 0: a minimum if p > 0, a maximum if p < 0"); snprintf(both, sizeof both, "depends on %c", l); if(r[0] == r[1] && r[0] < 3) snprintf(both, sizeof both, "%s", kn[r[0]]); }
+                else if(r[0] == r[1]) { fl(r[0] == 2 ? "less than 0: a saddle point" : r[0] ? "more than 0, and p less than 0: a maximum" : "more than 0, and p more than 0: a minimum"); snprintf(both, sizeof both, "%s", kn[r[0]]); }
+                else {
+                    for(int j = 0; j < 2; j++) {
+                        char tt[110];
+                        snprintf(tt, sizeof tt, "%c %c 0: %s", l, j ? '<' : '>', r[j] == 3 ? "not a point" : r[j] == 2 ? "pq-s" SQ " less than 0, a saddle point" : r[j] ? "pq-s" SQ " more than 0, p less than 0: a maximum" : "pq-s" SQ " more than 0, p more than 0: a minimum");
+                        fl(tt);
+                    }
+                    snprintf(both, sizeof both, "%s if %c>0, %s if %c<0", kn[r[0]], l, kn[r[1]], l);
+                }
+                kind = both;
+            }
+            else if(fabs(dv) > 1e-9) {
+                kind = dv < 0 ? "saddle point" : xval(v[0]) > 0 ? "minimum" : "maximum";
+                fl(dv < 0 ? "less than 0: a saddle point" : xval(v[0]) > 0 ? "more than 0, and p more than 0: a minimum" : "more than 0, and p less than 0: a maximum");
             }
             else {                          /* the test says nothing: z all round the point */
                 bool up = false, down = false;
                 char where[2][60] = { "", "" };
-                double x[4] = { fval(p[0]), fval(p[1]), fval(p[2]), 0 }, z0 = x[2];
+                double x[4] = { xval(p[0]), xval(p[1]), xval(p[2]), 0 }, z0 = x[2];
                 for(int k = 0; f && k < 72; k++) {
                     double h = 0.01, y[4] = { x[0] + h * cos(k * M_PI / 36), x[1] + h * sin(k * M_PI / 36), 0, 0 }, z = num_at(f, y) - z0;
                     int u = z > 1e-13 ? 0 : z < -1e-13 ? 1 : 2;
@@ -573,7 +780,7 @@ static bool t_fsurf(A, uint8_t const *ch)
                 if(up != down) fl(up ? "and nowhere lower: a minimum" : "and nowhere higher: a maximum");
                 else if(up) fl("higher and lower: a saddle point");
             }
-            char t[40];
+            char t[120];
             snprintf(t, sizeof t, f ? "(" R0 ", " R1 "): %s" : "(" R0 ", " R1 ", " R2 "): %s", kind);
             fa(i ? "" : plab(""), t, p[0], p[1], p[2]);
         }
@@ -628,7 +835,7 @@ static bool t_fsurf(A, uint8_t const *ch)
     }
     cx at = G;
     for(int k = 0; k < 3; k++) at = cas_subst(at, sys_sym[k], p[k]);
-    if(cas_error || !(fabs(fval(at)) < 1e-9)) return fail("Math ERROR", "That point is not on the surface", 2);
+    if(cas_error || !(fabs(xval(at)) < 1e-9)) return fail("Math ERROR", "That point is not on the surface", 2);
     head("Partial derivatives");
     if(f) fw("g = " R0 " (0 on the surface)", G);
     for(int k = 0; k < 3; k++) pd_row("g", k, d[k]);
@@ -651,6 +858,7 @@ static bool t_fsurf(A, uint8_t const *ch)
     k = sm(cas_expand(k));
     fw("r.n = a.n: " R0 " = " R1, l, k);
     fa(plab(""), R0 " = " R1, l, k);
+    fa("", "r.(" R0 ", " R1 ", " R2 ") = " R3, nn.v[0], nn.v[1], nn.v[2], k);
     if(a[5][0]) {
         cx h[3];
         if(!f || nums_read(a[5], 5, h, 2) != 2) return fail("Syntax ERROR", "The changes in x and y:\n(0.01,-0.02), with z=f(x,y)", 5);
@@ -664,6 +872,7 @@ static bool t_fsurf(A, uint8_t const *ch)
     }
     return !cas_error || fail("Math ERROR", NULL, 1);
 }
+static bool t_fsurf(A, uint8_t const *ch) { sys_let = NAN; bool ok = fsurf_do(a, ch); sys_let = NAN; return ok; }
 
 //--- Groups --------------------------------------------------------------------------------
 
@@ -729,9 +938,24 @@ static int igcd(int a, int b) { while(b) { int t = a % b; a = b; b = t; } return
 /* 0 the kind, 1 n, 2 the elements, 3 the rule a*b, 4.. the table's rows */
 static bool grp_read(A, uint8_t const *ch, grp_t *g, int *mod)
 {
-    int k = ch[0] < 5 ? ch[0] : 0;
+    int k = ch[0] < 6 ? ch[0] : 0;
     double nv = 0;
     *mod = 0;
+    if(k == 5) {                            /* (x, y): x mod the first, y mod the second (and a third) */
+        cx c[3];
+        int d[3] = { 1, 1, 1 }, q = nums_read(a[1], 1, c, 3);
+        for(int i = 0; i < q; i++) { int64_t z; if(!c_integer(c[i], &z) || z < 2 || z > 12) q = 0; else d[i] = (int)z; }
+        if(q < 2) return fail("Syntax ERROR", "n: the number for each place,\ne.g. 3,4", 1);
+        if(d[0] * d[1] * d[2] > GRN) return fail("Range ERROR", "At most 24 elements", 1);
+        g->n = d[0] * d[1] * d[2];
+        #define PT(i, j) ((j) == 0 ? (i) / d[1] / d[2] : (j) == 1 ? (i) / d[2] % d[1] : (i) % d[2])
+        for(int i = 0; i < g->n; i++) {
+            if(q == 3) snprintf(g->nm[i], sizeof g->nm[i], "(%d,%d,%d)", PT(i, 0), PT(i, 1), PT(i, 2)); else snprintf(g->nm[i], sizeof g->nm[i], "(%d,%d)", PT(i, 0), PT(i, 1));
+            for(int j = 0; j < g->n; j++) { int r = 0; for(int p = 0; p < 3; p++) r = r * d[p] + (PT(i, p) + PT(j, p)) % d[p]; g->t[i][j] = (uint8_t)r; }
+        }
+        #undef PT
+        return true;
+    }
     if(a[1][0] && k != 3) { if(!value_of(a[1], &nv, 1, "A whole number")) return false; if(nv != floor(nv) || nv < 2 || nv > 999) return fail("Range ERROR", "A whole number, 2 to 999", 1); }
     if((k < 2 || k == 4) && !a[1][0]) return fail("Missing Value", k == 4 ? "How many sides" : "mod n: the number after mod", 1);
     int m = (int)nv;
@@ -843,9 +1067,11 @@ static char const *grp_known(grp_t const *g, bool abel, int gen)
     if(gen >= 0) { snprintf(b, sizeof b, "C%s, cyclic of order %d", sub_n(n), n); return b; }
     if(abel) {
         if(n == 4) return "Klein four-group (C\xe5\xd2" "\xa9" "C\xe5\xd2)";
+        if(n == 16 && big == 4) return two == 3 ? "C\xe5\xd4" "\xa9" "C\xe5\xd4" : "C\xe5\xd4" "\xa9" "C\xe5\xd2" "\xa9" "C\xe5\xd2";
+        if(n == 18 && big == 6) return "C\xe5\xd6" "\xa9" "C\xe5\xd3";
         if(n == 8) return big == 4 ? "C\xe5\xd4" "\xa9" "C\xe5\xd2" : "C\xe5\xd2" "\xa9" "C\xe5\xd2" "\xa9" "C\xe5\xd2";
         if(n == 9) return "C\xe5\xd3" "\xa9" "C\xe5\xd3";
-        if(big * 2 == n && big % 2 == 0 && n < 16) { snprintf(b, sizeof b, "C%s" "\xa9" "C\xe5\xd2", sub_n(big)); return b; }
+        if(big * 2 == n && big % 2 == 0) { snprintf(b, sizeof b, "C%s" "\xa9" "C\xe5\xd2", sub_n(big)); return b; }
         return NULL;
     }
     if(n == 8 && two == 1) return "Quaternion group Q\xe5\xd8";
@@ -855,7 +1081,7 @@ static char const *grp_known(grp_t const *g, bool abel, int gen)
 }
 static bool fgrp_do(A, uint8_t const *ch, grp_t *g)
 {
-    int k = ch[0] < 5 ? ch[0] : 0, m, n;
+    int k = ch[0] < 6 ? ch[0] : 0, m, n;
     char t[240];
     g->e = -1;
     if(!grp_read(a, ch, g, &m)) return false;
@@ -863,6 +1089,7 @@ static bool fgrp_do(A, uint8_t const *ch, grp_t *g)
     n = g->n;
     head("The group table");
     if(k == 4) fl("r: a turn of 360" DEG "\xb9n, s: a reflection. rs: s first, then r");
+    if(k == 5) fl("(x,y)*(u,v) = (x+u, y+v), each place with its own mod");
     if(n <= 12) grp_table(g); else fl("(more than 12 elements: not drawn)");
     next_part();
     head("Closure");
@@ -879,7 +1106,8 @@ static bool fgrp_do(A, uint8_t const *ch, grp_t *g)
         answer_text(plab("Not associative:")); answer_text("not a group");
         return true;
     }
-    if(k < 2) { snprintf(t, sizeof t, "%s of whole numbers mod %d is associative", k ? "Addition" : "Multiplication", m); fl(t); }
+    if(k == 5) fl("Adding is associative, in each place");
+    else if(k < 2) { snprintf(t, sizeof t, "%s of whole numbers mod %d is associative", k ? "Addition" : "Multiplication", m); fl(t); }
     else fl(k == 4 ? "Doing one after another is associative" : "(x*y)*z = x*(y*z) for every three: associative");
     next_part();
     head("Identity");
@@ -909,7 +1137,7 @@ static bool fgrp_do(A, uint8_t const *ch, grp_t *g)
         L = snprintf(t, sizeof t, "%s: ", g->nm[i]);
         while(p != g->e) { p = g->t[p][i]; o++; if(L < 190) {
             char pw[40];
-            if(k == 1) snprintf(pw, sizeof pw, "%d" "\xa9" "%s", o, g->nm[i]); else snprintf(pw, sizeof pw, strlen(g->nm[i]) > 1 && (g->nm[i][0] < '0' || g->nm[i][0] > '9') ? "(%s)%s" : "%s%s", g->nm[i], sup_n(o));
+            if(k == 1 || k == 5) snprintf(pw, sizeof pw, "%d" "\xa9" "%s", o, g->nm[i]); else snprintf(pw, sizeof pw, strlen(g->nm[i]) > 1 && (g->nm[i][0] < '0' || g->nm[i][0] > '9') ? "(%s)%s" : "%s%s", g->nm[i], sup_n(o));
             L += snprintf(t + L, sizeof t - L, "%s%s=%s", o > 2 ? ", " : "", pw, g->nm[p]);
         } }
         g->ord[i] = (uint8_t)o;
@@ -930,7 +1158,8 @@ static bool fgrp_do(A, uint8_t const *ch, grp_t *g)
         abel = false;
         break;
     }
-    if(abel) fl("The table is symmetrical about its diagonal: x*y = y*x, so it is abelian");
+    if(abel && k == 5) fl("Adding gives the same in either order, in each place: abelian");
+    else if(abel) fl("The table is symmetrical about its diagonal: x*y = y*x, so it is abelian");
     answer_text(plab(abel ? "Abelian" : "Not abelian"));
     if(gen >= 0) {
         snprintf(t, sizeof t, "%s has order %d, the order of the group, so its powers are every element: cyclic", g->nm[gen], n); fl(t);
@@ -943,7 +1172,7 @@ static bool fgrp_do(A, uint8_t const *ch, grp_t *g)
     if(nm) {
         snprintf(t, sizeof t, "Isomorphic to %s", nm); fl(t); answer_text(t);
         if(gen >= 0) {
-            snprintf(t, sizeof t, k == 1 ? "Pair k (adding mod %d) with k\xa9%s:" : "Pair k (adding mod %d) with the power k of %s:", n, g->nm[gen]);
+            snprintf(t, sizeof t, k == 1 || k == 5 ? "Pair k (adding mod %d) with k\xa9%s:" : "Pair k (adding mod %d) with the power k of %s:", n, g->nm[gen]);
             int p = g->e;
             fl(t);
             for(int i = 0, l2 = 0; i < n; i++) { if(!i) l2 = 0; l2 += snprintf(t + l2, sizeof t - l2, "%s%d" "\xe6\x94" "%s", i ? ", " : "", i, g->nm[p]); p = g->t[p][gen]; if(l2 > 200) break; }
@@ -974,6 +1203,24 @@ static bool fgrp_do(A, uint8_t const *ch, grp_t *g)
         fl(q);
         answer_text(first ? plab(q) : q);
         first = false;
+    }
+    bool pr = n > 3, comp = false;          /* the orders of the smaller ones: prime ones are cyclic */
+    for(int i = 0; i < g->ns; i++) { int o = bits(g->sub[i]); if(o == 1 || o == n) continue; for(int d = 2; d < o; d++) if(o % d == 0) pr = false; comp = true; }
+    if(comp) fl("A subgroup of prime order is cyclic (any element but the identity has that order), so it is abelian");
+    if(comp && pr) fl("Here every smaller one has order 1 or a prime, so each is cyclic and abelian");
+    if(k == 4) {                            /* what r^k s is on the polygon */
+        m = n / 2;
+        next_part();
+        head("Which symmetry each one is");
+        fl("Corners A, B, C, ... anticlockwise; s: the reflection in the line through A");
+        snprintf(q, sizeof q, "r: a turn of %s" DEG " anticlockwise", dtx(360.0 / m)); fl(q); answer_text(plab(q));
+        for(int i = 0; i < m; i++) {
+            char const *nm = g->nm[m + i];
+            if(m & 1) snprintf(q, sizeof q, "%s: reflection, line through %c", nm, 'A' + i * (m + 1) / 2 % m);
+            else if(i & 1) snprintf(q, sizeof q, "%s: reflection, middles of %c%c and %c%c", nm, 'A' + i / 2, 'A' + (i / 2 + 1) % m, 'A' + (i / 2 + m / 2) % m, 'A' + (i / 2 + 1 + m / 2) % m);
+            else snprintf(q, sizeof q, "%s: reflection, line through %c and %c", nm, 'A' + i / 2, 'A' + i / 2 + m / 2);
+            fl(q); answer_text(q);
+        }
     }
     return !cas_error || fail("Math ERROR", NULL, 0);
 }

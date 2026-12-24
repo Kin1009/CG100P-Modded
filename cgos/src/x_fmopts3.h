@@ -115,6 +115,282 @@ static bool cross_triple(A, v3_t u, v3_t v, v3_t uv)
     return !cas_error || fail("Math ERROR", NULL, 3);
 }
 
+/* the plane that two lines are in: a point of it, two directions (the second by its name) */
+static void lines_plane(v3_t p, v3_t d1, char const *how, v3_t e)
+{
+    v3_t n = v3_cross(d1, e);
+    int64_t g = 0, x;
+    char b[40];
+    if(cas_error || v3_zero(n)) { cas_error = 0; return; }
+    head("The plane they are both in");
+    snprintf(b, sizeof b, "Normal d" S1 "\xa9%s = ", how);
+    v3w(b, n);
+    bool whole = true;
+    for(int i = 0; i < 3; i++) { if(c_integer(n.v[i], &x)) g = gcd64(g, x); else whole = false; }
+    if(whole && fval(n.v[0]) <= 0 && (fval(n.v[0]) < 0 || fval(n.v[1]) < 0 || (c_is(n.v[1], 0) && fval(n.v[2]) < 0))) g = -g;
+    if(whole && g && g != 1) { for(int i = 0; i < 3; i++) n.v[i] = sm(c_div(n.v[i], c_int(g))); v3w("The same direction: n = ", n); }
+    cx k = v3_dot(p, n), l = c_int(0);
+    for(int i = 0; i < 3; i++) l = c_add(l, c_mul(n.v[i], c_sym(i == 0 ? S_X : i == 1 ? SY : SZ)));
+    fw("r.n = A" S1 ".n: " R0 " = " R1, sm(l), k);
+    fa(plab("Plane of both "), R0 " = " R1, sm(l), k);
+    cas_error = 0;
+    next_part();
+}
+
+//--- Direction cosines ---------------------------------------------------------------------
+
+/* 0 a vector, 1..3 the angles with the axes (degrees, or with pi) */
+static bool t_fdir(A)
+{
+    static char const *const ax[3] = { "x", "y", "z" }, *const lm[3] = { "l", "m", "n" };
+    bool ok = true;
+    char t[120];
+    if(a[0][0]) {
+        v3_t v;
+        if(a[1][0] || a[2][0] || a[3][0]) return fail("Syntax ERROR", "The vector or the angles,\nnot both", 1);
+        if(!v3_read(a[0], (int)strlen(a[0]), &v)) return fail("Syntax ERROR", "(2,-1,3) or 2i-j+3k", 0);
+        cx L = v3_len(v);
+        if(cas_error || c_is(L, 0)) return fail("Math ERROR", "The vector is 0", 0);
+        head("Direction cosines");
+        v3w("v = ", v);
+        fw("|v| = " R0, L);
+        cx c[3];
+        for(int i = 0; i < 3; i++) { c[i] = sm(c_div(v.v[i], L)); snprintf(t, sizeof t, "%s = cos(angle with the %s-axis) = " FRA(R0, R1) " = " R2, lm[i], ax[i]); fw(t, v.v[i], L, c[i]); }
+        fa(plab("Cosines "), "(" R0 ", " R1 ", " R2 ")", c[0], c[1], c[2]);
+        fl("(l" SQ "+m" SQ "+n" SQ " = 1)");
+        next_part();
+        head("The angles");
+        for(int i = 0; i < 3; i++) {
+            double q = fval(c[i]);
+            if(!isfinite(q)) continue;
+            q = round(acos(fmax(-1, fmin(1, q))) * 180 / M_PI * 1e8) / 1e8;
+            snprintf(t, sizeof t, "With the %s-axis: %s" DEG, ax[i], dtx(q)); fl(t);
+            snprintf(t, sizeof t, "%s-axis: %s" DEG, ax[i], dtx(round(q * 100) / 100)); answer_text(i ? t : plab(t));
+        }
+        return !cas_error || fail("Math ERROR", NULL, 0);
+    }
+    cx c[3], sum = c_int(0);
+    int no = -1, n = 0;
+    head("The cosines of the angles");
+    for(int i = 0; i < 3; i++) {
+        c[i] = 0;
+        if(!a[i + 1][0]) { no = i; continue; }
+        cx e = fparse(a[i + 1], i + 1, &ok, false);
+        if(!ok) return false;
+        double d = fval(e);
+        bool rad = !c_free_of(e, S_PI);
+        if(!isfinite(d) || d < 0 || d > (rad ? M_PI : 180) + 1e-9) return fail("Range ERROR", "An angle from 0 to 180 degrees\n(or with \xe6\x4f)", i + 1);
+        c[i] = sm(c_fn(F_COS, rad ? e : c_div(c_mul(e, Pi()), c_int(180))));
+        if(cas_error || (c_type(c[i]) == C_FN)) { cas_error = 0; c[i] = c_flt(cos(rad ? d : d * M_PI / 180)); }
+        snprintf(t, sizeof t, "%s = cos(" R0 "%s) = " R1, lm[i], rad ? "" : DEG);
+        fw(t, e, c[i]);
+        sum = sm(cas_expand(c_add(sum, c_powi(c[i], 2))));
+        n++;
+    }
+    if(n < 2) return fail("Missing Value", "A vector, or two of the angles", 0);
+    double s = fval(sum);
+    next_part();
+    if(n == 3) {
+        head("Check: l" SQ "+m" SQ "+n" SQ " = 1");
+        fw("l" SQ "+m" SQ "+n" SQ " = " R0, sum);
+        if(fabs(s - 1) > 1e-3) { fl("Not 1: no line makes these three angles"); answer_text(plab("No such line")); return true; }
+        fa(plab("Direction "), "(" R0 ", " R1 ", " R2 ")", c[0], c[1], c[2]);
+        return !cas_error;
+    }
+    head("The third from l" SQ "+m" SQ "+n" SQ " = 1");
+    cx q = sm(cas_expand(c_sub(c_int(1), sum)));
+    snprintf(t, sizeof t, "%s" SQ " = 1-(" R0 ") = " R1, lm[no]);
+    fw(t, sum, q);
+    double qv = fval(q);
+    if(qv < -1e-9) { fl("Less than 0: no line makes these two angles"); answer_text(plab("No such line")); return true; }
+    cx r = fabs(qv) < 1e-9 ? c_int(0) : sm(c_sqrt(q));
+    bool z = c_is(r, 0);
+    snprintf(t, sizeof t, z ? "%s = " R0 : "%s = \xb1" R0, lm[no]);
+    fw(t, r);
+    double an_ = round(acos(fval(r)) * 180 / M_PI * 1e8) / 1e8;
+    snprintf(t, sizeof t, z ? "Angle with the %s-axis: %s" DEG : "Angle with the %s-axis: %s" DEG " or %s" DEG, ax[no], dtx(an_), dtx(180 - an_)); fl(t);
+    snprintf(t, sizeof t, z ? "%s-axis: %s" DEG : "%s-axis: %s" DEG " or %s" DEG, ax[no], dtx(round(an_ * 100) / 100), dtx(round((180 - an_) * 100) / 100)); answer_text(plab(t));
+    next_part();
+    head("The unit vectors that way");
+    for(int k = 0; k < (z ? 1 : 2); k++) {
+        c[no] = k ? sm(c_neg(r)) : r;
+        fw("(" R0 ", " R1 ", " R2 ")", c[0], c[1], c[2]);
+        fa(k ? "" : plab("Direction "), "(" R0 ", " R1 ", " R2 ")", c[0], c[1], c[2]);
+    }
+    fl("A vector of length k that way: k times it");
+    return !cas_error || fail("Math ERROR", NULL, 1);
+}
+
+/* u x v = 0 with letters in several places: u = 0, v = 0, or one a multiple of the other */
+static bool cross_zero(v3_t u, v3_t v)
+{
+    cx K = c_sym(10), K0 = c_int(0), kv = 0;
+    int l[3];
+    v3_t at;
+    for(int i = 0; i < 3; i++) {            /* one letter to a place */
+        int p = fletter(u.v[i], -1), q = fletter(v.v[i], -1);
+        l[i] = p >= 0 ? p : q;
+        if((p >= 0 && q >= 0 && p != q) || (p >= 0 && fletter(u.v[i], p) >= 0) || (q >= 0 && fletter(v.v[i], q) >= 0) || l[i] == 10) return fail("Math ERROR", "One other letter in a place,\nand not K", 0);
+        for(int j = 0; j < i; j++) if(l[i] >= 0 && l[i] == l[j]) return fail("Math ERROR", "One letter in two places:\nnot found", 0);
+    }
+    head("When a vector product is 0");
+    fl("u\xa9v = 0 when u = 0, when v = 0, or when one is a multiple of the other (parallel)");
+    char t[80];
+    for(int w = 0; w < 2; w++) {
+        v3_t const *z = w ? &v : &u;
+        bool can = true;
+        for(int i = 0; i < 3; i++) {
+            at.v[i] = 0;
+            if(c_is(z->v[i], 0)) continue;
+            if(fletter(z->v[i], -1) < 0 || !(at.v[i] = lin1(z->v[i], l[i]))) can = false;
+        }
+        next_part();
+        head(w ? "v = 0" : "u = 0");
+        if(!can) { fl(w ? "v has a number that is not 0: it can't be 0" : "u has a number that is not 0: it can't be 0"); continue; }
+        bool first = true;
+        for(int i = 0; i < 3; i++) if(at.v[i]) { fw(R0 " = 0: " R1 " = " R2, z->v[i], c_sym(l[i]), at.v[i]); fa(first ? plab(w ? "v=0: " : "u=0: ") : "", R0 " = " R1, c_sym(l[i]), at.v[i]); first = false; }
+        for(int i = 0; i < 3; i++) if(!at.v[i] && l[i] >= 0) { snprintf(t, sizeof t, "(%c: any number)", 'a' + l[i]); fl(t); }
+    }
+    next_part();
+    head("One a multiple of the other");
+    fl("v = ku, a place at a time:");
+    for(int i = 0; i < 3; i++) if(l[i] < 0 && !c_is(u.v[i], 0)) { cx k = sm(c_div(v.v[i], u.v[i])); if(kv && !same(k, kv)) { fl("Two places need different multiples: never"); return !cas_error; } kv = k; fw(R0 " = k(" R1 "), so k = " R2, v.v[i], u.v[i], k); }
+        else if(l[i] < 0 && !c_is(v.v[i], 0)) { fw(R0 " = k\xa9" "0: never", v.v[i]); return !cas_error; }
+    bool first = true;
+    for(int i = 0; i < 3; i++) if(l[i] >= 0) {
+        cx e = lin1(cas_expand(c_sub(v.v[i], c_mul(kv ? kv : K, u.v[i]))), l[i]);
+        at.v[i] = 0;
+        if(!e || cas_error) { cas_error = 0; continue; }
+        cx tg = cas_together(e);
+        if(tg && !cas_error) e = tg;
+        cas_error = 0;
+        at.v[i] = e;
+        snprintf(t, sizeof t, "\x06" "0 = %s(\x06" "1): \x06" "2 = \x06" "3", kv ? "\x06" "4" : "k");
+        fw(t, v.v[i], u.v[i], c_sym(l[i]), e, kv ? kv : K0);
+        fa(first ? plab(kv ? "Parallel: " : "Or, any k: ") : "", R0 " = " R1, c_sym(l[i]), e);
+        first = false;
+    }
+    if(!kv) {                               /* the multiples that make every letter a whole number */
+        next_part();
+        head("Whole numbers only");
+        int n = 0;
+        for(int k = -60; k <= 60 && n < 12; k++) {
+            int64_t z[3];
+            bool ok = k != 0;
+            for(int i = 0; i < 3 && ok; i++) if(at.v[i]) { double x = lev(at.v[i], 10, k); ok = isfinite(x) && fabs(x - round(x)) < 1e-9 && fabs(x) < 1e6; z[i] = ok ? llround(x) : 0; }
+            if(!ok) continue;
+            int m = snprintf(t, sizeof t, "k=%d: ", k);
+            for(int i = 0, c = 0; i < 3; i++) if(at.v[i]) m += snprintf(t + m, sizeof t - m, "%s%c=%d", c++ ? ", " : "", 'a' + l[i], (int)z[i]);
+            fl(t); answer_text(n++ ? t : plab(t));
+        }
+        fl(n ? "(k a whole number from -60 to 60)" : "None with k a whole number");
+    }
+    return !cas_error || fail("Math ERROR", NULL, 0);
+}
+
+//--- A conic from two of its numbers --------------------------------------------------------
+
+/* 0 the curve, 1 a, 2 b, 3 e, 4 a focus's x, 5 a directrix's x, 6 an asymptote's slope */
+static bool t_fcnb(A, uint8_t const *ch)
+{
+    enum { cA = 1, cB, cE, cF, cD, cM };
+    int w = ch[0] < 3 ? ch[0] : 0, n = 0;
+    cx v[7] = { 0 }, one = c_int(1), a2[2] = { 0 }, e2[2] = { 0 }, X = c_sym(S_X), Y = c_sym(SY);
+    bool ok = true;
+    for(int i = 1; i < 7; i++) {
+        if(!a[i][0]) continue;
+        v[i] = fparse(a[i], i, &ok, false);
+        if(!ok) return false;
+        double d = fval(v[i]);
+        if(!isfinite(d) || d == 0) return fail("Range ERROR", "A number, not 0", i);
+        if(d < 0 && (w < 2 || i < cF)) v[i] = sm(c_neg(v[i]));
+        n++;
+    }
+    if(w == 2) {                            /* y^2 = 4ax */
+        if(v[cB] || v[cE] || v[cM] || n != 1) return fail("Missing Value", "Parabola: only a, or the focus,\nor the directrix", 1);
+        cx p = v[cA] ? v[cA] : v[cF] ? v[cF] : sm(c_neg(v[cD]));
+        head("The parabola y" SQ " = 4ax");
+        fl("Focus (a, 0), directrix x = -a, e = 1");
+        fw("a = " R0 ", so y" SQ " = " R1, p, sm(c_mul(c_mul(c_int(4), p), X)));
+        fa(plab(""), "y" SQ " = " R0, sm(c_mul(c_mul(c_int(4), p), X)));
+        fa("", "Focus (" R0 ", 0)", p); fa("", "Directrix x = " R0, sm(c_neg(p)));
+        fl("Any point: (at" SQ ", 2at)");
+        return !cas_error;
+    }
+    if(n != 2) return fail("Missing Value", n < 2 ? "Two of a, b, e, the focus,\nthe directrix, the asymptote" : "Two of them only", 1);
+    if(!w && v[cM]) return fail("Math ERROR", "An ellipse has no asymptotes", cM);
+    if(v[cE] && (w ? fval(v[cE]) <= 1 : fval(v[cE]) >= 1)) return fail("Range ERROR", w ? "A hyperbola has e more than 1" : "An ellipse has e less than 1", cE);
+    #define SQR(z) sm(cas_expand(c_powi(z, 2)))
+    #define EB(E) sm(w ? c_sub(E, one) : c_sub(one, E))         /* b^2/a^2 */
+    char const *rel = w ? "b" SQ " = a" SQ "(e" SQ "-1)" : "b" SQ " = a" SQ "(1-e" SQ ")";
+    head(w ? "Hyperbola: what is known" : "Ellipse: what is known");
+    fl(rel);
+    fl(w ? "Foci (\xb1" "ae, 0), directrices x = \xb1" "a\xb9" "e, asymptotes y = \xb1(b\xb9" "a)x" : "Foci (\xb1" "ae, 0), directrices x = \xb1" "a\xb9" "e");
+    if(v[cF]) fw("ae = " R0, v[cF]);
+    if(v[cD]) fw(FRA("a", "e") " = " R0, v[cD]);
+    if(v[cM]) fw(FRA("b", "a") " = " R0, v[cM]);
+    next_part();
+    head("Find a and b");
+    if(v[cF] && v[cD]) { a2[0] = sm(c_mul(v[cF], v[cD])); e2[0] = sm(c_div(v[cF], v[cD])); fw("ae\xa9" FRA("a", "e") " = a" SQ " = " R0, a2[0]); fw("e" SQ " = " R0, e2[0]); }
+    else if(v[cA]) {
+        a2[0] = SQR(v[cA]);
+        if(v[cB]) { cx q = sm(c_div(SQR(v[cB]), a2[0])); e2[0] = sm(w ? c_add(one, q) : c_sub(one, q)); fw(w ? "e" SQ " = 1+" FRA("b" SQ, "a" SQ) " = " R0 : "e" SQ " = 1-" FRA("b" SQ, "a" SQ) " = " R0, e2[0]); }
+        else if(v[cE]) e2[0] = SQR(v[cE]);
+        else if(v[cF]) { cx e = sm(c_div(v[cF], v[cA])); fw("e = " R0, e); e2[0] = SQR(e); }
+        else if(v[cD]) { cx e = sm(c_div(v[cA], v[cD])); fw("e = " R0, e); e2[0] = SQR(e); }
+        else { e2[0] = sm(c_add(one, SQR(v[cM]))); fw("b = " R0, sm(c_mul(v[cA], v[cM]))); }
+    }
+    else if(v[cM]) {                        /* b = am: e^2 = 1+m^2 */
+        if(v[cE]) return fail("Math ERROR", "e and the asymptotes say the\nsame: one more length needed", cE);
+        e2[0] = sm(c_add(one, SQR(v[cM])));
+        fw("b = ma, so e" SQ " = 1+m" SQ " = " R0, e2[0]);
+        a2[0] = v[cB] ? sm(c_div(SQR(v[cB]), SQR(v[cM]))) : v[cF] ? sm(c_div(SQR(v[cF]), e2[0])) : sm(c_mul(SQR(v[cD]), e2[0]));
+        fw("a" SQ " = " R0, a2[0]);
+    }
+    else if(v[cE]) {
+        e2[0] = SQR(v[cE]);
+        a2[0] = v[cB] ? sm(c_div(SQR(v[cB]), EB(e2[0]))) : v[cF] ? sm(c_div(SQR(v[cF]), e2[0])) : sm(c_mul(SQR(v[cD]), e2[0]));
+        fw(v[cB] ? (w ? "a" SQ " = " FRA("b" SQ, "e" SQ "-1") " = " R0 : "a" SQ " = " FRA("b" SQ, "1-e" SQ) " = " R0) : "a" SQ " = " R0, a2[0]);
+    }
+    else if(v[cF]) {                        /* b and ae */
+        a2[0] = sm(w ? c_sub(SQR(v[cF]), SQR(v[cB])) : c_add(SQR(v[cF]), SQR(v[cB])));
+        fw(w ? "b" SQ " = (ae)" SQ "-a" SQ ", so a" SQ " = " R0 "-" R1 " = " R2 : "b" SQ " = a" SQ "-(ae)" SQ ", so a" SQ " = " R0 "+" R1 " = " R2, SQR(v[cF]), SQR(v[cB]), a2[0]);
+        if(!(fval(a2[0]) > 0)) return fail("Math ERROR", "The focus is too near for this b", cF);
+        e2[0] = sm(c_div(SQR(v[cF]), a2[0]));
+    }
+    else {                                  /* b and a/e = d: b^2 = d^2 E |1-E|, E = e^2 */
+        cx d2 = SQR(v[cD]), b2 = SQR(v[cB]), q = sm(c_div(b2, d2)), D = sm(w ? c_add(one, c_mul(c_int(4), q)) : c_sub(one, c_mul(c_int(4), q))), h = c_rat(1, 2);
+        fw(w ? "a = e\xa9" R0 ": " R1 " = " R2 "e" SQ "(e" SQ "-1)" : "a = e\xa9" R0 ": " R1 " = " R2 "e" SQ "(1-e" SQ ")", v[cD], b2, d2);
+        if(fval(D) < -1e-12) return fail("Math ERROR", "No ellipse has these two", cD);
+        cx rt = sm(c_sqrt(D));
+        e2[0] = sm(c_mul(h, c_add(one, rt)));
+        if(!w && !c_is(D, 0)) e2[1] = sm(c_mul(h, c_sub(one, rt)));
+        fw(e2[1] ? "e" SQ " = " R0 " or " R1 : "e" SQ " = " R0, e2[0], e2[1]);
+        for(int i = 0; i < 2; i++) if(e2[i]) a2[i] = sm(cas_expand(c_mul(d2, e2[i])));
+    }
+    for(int i = 0; i < 2 && e2[i] && !cas_error; i++) {
+        cx b2 = sm(cas_expand(c_mul(a2[i], EB(e2[i])))), e = sm(c_sqrt(e2[i])), A_ = sm(c_sqrt(a2[i])), B_ = sm(c_sqrt(b2));
+        if(!(fval(b2) > 0)) return fail("Math ERROR", w ? "e must be more than 1" : "e must be less than 1", v[cE] ? cE : cF);
+        char const *eq = w ? FRA("x" SQ, R0) "-" FRA("y" SQ, R1) " = 1" : FRA("x" SQ, R0) "+" FRA("y" SQ, R1) " = 1";
+        fw("a = " R0 ", e = " R1 ", so b" SQ " = " R2, A_, e, b2);
+        next_part();
+        head("The curve");
+        fw(eq, a2[i], b2);
+        fa(plab(""), eq, a2[i], b2);
+        fa("", "a = " R0 ", b = " R1, A_, B_);
+        fa("", "e = " R0, e);
+        cx f = sm(c_mul(A_, e)), d = sm(c_div(A_, e));
+        fw("Foci (\xb1" R0 ", 0)", f); fa("", "Foci (\xe5\xbe" R0 ", 0)", f);
+        fw("Directrices x = \xb1" R0, d); fa("", "x = \xe5\xbe" R0, d);
+        if(w) { cx m = sm(c_div(B_, A_)); fw("Asymptotes y = \xb1" R0, sm(c_mul(m, X))); fa("", "Asymptotes y = \xe5\xbe" R0, sm(c_mul(m, X))); }
+        fl(w ? "Any point: (a sec " THETA ", b tan " THETA ") or (a cosh t, b sinh t)" : "Any point: (a cos " THETA ", b sin " THETA ")");
+    }
+    (void)Y;
+    #undef SQR
+    #undef EB
+    return !cas_error || fail("Math ERROR", NULL, 1);
+}
+
 //--- Conics --------------------------------------------------------------------------------
 
 /* foci, directrices and eccentricity */

@@ -716,7 +716,20 @@ static bool red_find(cx f, red_t *o, cx *base, cx *rest)
         }
         else if(c_type(r) == C_POW && c_type(c_arg(r, 1)) == C_NUM) {                /* x^n (a+bx)^p */
             cx q = c_arg(r, 0), p = c_arg(r, 1), bb = cas_diff(q, S_X), aa = cas_subst(q, S_X, c_int(0));
-            if(!c_free_of(bb, S_X)) return false;
+            if(!c_free_of(bb, S_X)) {       /* x^n (a+bx^m)^p: m powers down at a time */
+                cx c[9];
+                int m = cas_poly(q, S_X, c, 8);
+                if(cas_error || m < 2 || m > 8 || c_is(c[0], 0)) { cas_error = 0; return false; }
+                for(int i = 1; i < m; i++) if(!c_is(c[i], 0)) return false;
+                cx p1 = sm(c_add(p, one)), nm = c_sub(n, c_int(m - 1)), den = c_add(n, sm(c_add(c_mul(p, c_int(m)), one))), db = c_mul(den, c[m]);
+                int64_t pn, pd;             /* n+5/2 in the bottom: 2n+5 */
+                if(c_rational(sm(c_mul(p, c_int(m))), &pn, &pd) && pd > 1 && pd < 20) db = c_mul(c_int(pd), db), db = c_mul(c[m], cas_expand(c_mul(c_int(pd), den))); else pd = 1;
+                if(c_type(c[m]) == C_NUM && c_float(c[m]) < 0) { db = cas_expand(c_neg(db)); pd = -pd; }
+                o->B = c_div(c_mul(c_int(pd), c_mul(c_pow(X, nm), c_pow(q, p1))), db);
+                o->co = c_neg(c_div(c_mul(c_mul(c_int(pd), c[0]), nm), db)); o->step = m;
+                if(!c_is(k, 1)) o->B = c_mul(k, o->B);
+                return !cas_error;
+            }
             cx den = c_mul(bb, c_add(n, sm(c_add(p, one))));
             o->B = c_div(c_mul(c_pow(X, n), c_pow(q, sm(c_add(p, one)))), den); o->co = c_neg(c_div(c_mul(aa, n), den)); o->step = 1;
         }
@@ -750,6 +763,19 @@ static cx red_end(cx B, cx at, bool inf, int start)
     (void)nn;
     return e;
 }
+/* an antiderivative of (a+bx^2)^p, p a half such as 3/2: down to p = 1/2 by the same reduction */
+static cx half_pow(cx f)
+{
+    cx c[3], X = c_sym(S_X), p, q;
+    int64_t u, d;
+    if(c_type(f) != C_POW) return 0;
+    q = c_arg(f, 0); p = c_arg(f, 1);
+    if(cas_poly(q, S_X, c, 2) != 2 || cas_error || !c_is(c[1], 0) || !c_rational(p, &u, &d) || d != 2 || u > 15) { cas_error = 0; return 0; }
+    if(u < 3) { cx r = cas_integrate(f, S_X); cas_work_reset(); return cas_error ? 0 : r; }
+    cx in = half_pow(sm(c_pow(q, c_rat(u - 2, 2))));
+    if(!in || cas_error) return 0;
+    return c_div(c_add(c_mul(X, f), c_mul(c_mul(c_int(u), c[0]), in)), c_int(u + 1));
+}
 static bool t_fred(A)
 {
     bool ok = true, inf = !a[2][0];
@@ -763,7 +789,8 @@ static bool t_fred(A)
     if(!c_is(rest, 1) && inf && !(lev(rest, S_X, 700) < 1e-6)) return fail("Math ERROR", "To=: it has no value for\nan infinite end", 2);
     double L = lev(lo, -1, 0), H = inf ? 0 : lev(hi, -1, 0);
     if(!isfinite(L) || !isfinite(H)) return fail("Syntax ERROR", "From and To: numbers", 1);
-    char const *Im = R.step == 2 ? "I" SN SMN S2 : "I" SN SMN S1;
+    char Im[24];
+    snprintf(Im, sizeof Im, "I" SN SMN "\xe5%c", 0xd0 + R.step);
     char b[120];
     int bk = c_type(base) == C_FN ? c_kind(base) : -1;
     cx nm1 = c_sub(n, c_int(1)), X = c_sym(S_X);
@@ -793,10 +820,25 @@ static bool t_fred(A)
     }
     else if(bk == F_LN) fw("u = " R0 ", dv/dx = " R1, c_pow(base, n), rest);
     else if(!c_cmp(base, X)) {
+        if(c_type(rest) == C_POW && c_type(c_arg(rest, 1)) == C_NUM && !c_free_of(cas_diff(c_arg(rest, 0), S_X), S_X)) {
+            int m = R.step;                 /* x^(m-1) goes with the bracket: that can be integrated */
+            cx br = c_arg(rest, 0), p = c_arg(rest, 1), p1 = sm(c_add(p, c_int(1))), nm = c_sub(n, c_int(m - 1)), c[9];
+            cas_poly(br, S_X, c, 8);
+            cx vb = sm(c_mul(c_mul(c_int(m), c[m]), p1)), dv = c_mul(c_powi(X, m - 1), rest);
+            fw("Split " R0 " as " R1 "\xa9" R2 ":", c_pow(X, n), c_pow(X, nm), c_powi(X, m - 1));
+            fw("u = " R0 ", dv/dx = " R1, c_pow(X, nm), dv);
+            fw("du/dx = " R0 ", v = " R1, c_mul(nm, c_pow(X, c_sub(n, c_int(m)))), c_div(c_pow(br, p1), vb));
+            fw("I" SN " = [" R0 "]-" R1 INTG R2 " dx", c_div(c_mul(c_pow(X, nm), c_pow(br, p1)), vb), cas_factor(sm(c_div(nm, vb))), c_mul(c_pow(X, c_sub(n, c_int(m))), c_pow(br, p1)));
+            snprintf(b, sizeof b, "Write " R0 " as (" R1 ")" R2 ": what is left is %s%s%s%s" "I" SN, c_is(c[0], 1) ? "" : R3, Im, lev(c[m], -1, 0) < 0 ? "-" : "+", c_is(c[m], 1) || c_is(c[m], -1) ? "" : R4);
+            fw(b, c_pow(br, p1), br, rest, c[0], lev(c[m], -1, 0) < 0 ? sm(c_neg(c[m])) : c[m]);
+            fl("Put the two I" SN " together and divide:");
+        }
+        else {
         fw("u = " R0 ", dv/dx = " R1, c_pow(X, n), rest);
         fw("du/dx = " R0, c_mul(n, c_pow(X, nm1)));
-        if(R.step == 2) fl("Then by parts once more on what is left");
-        if(c_type(rest) == C_POW && c_type(c_arg(rest, 1)) == C_NUM) fw("Write the bracket left over as (" R0 ") times the rest: part of it is I" SN " again", c_arg(rest, 0));
+        }
+        if(R.step == 2 && c_type(rest) == C_FN) fl("Then by parts once more on what is left");
+        if(R.step == 1 && c_type(rest) == C_POW && c_type(c_arg(rest, 1)) == C_NUM) fw("Write the bracket left over as (" R0 ") times the rest: part of it is I" SN " again", c_arg(rest, 0));
     }
     else {
         cx c[3];
@@ -806,8 +848,8 @@ static bool t_fred(A)
         fw("Write " R0 " as (" R1 ")-(" R2 "):", c_mul(c[2], c_mul(X, X)), base, c[0]);
         fw("I" SN " = [" R0 "]-2nI" SN "+" R1 "I" SN SMN S1, c_mul(X, c_pow(base, n)), c_mul(c_mul(c_int(2), n), c[0]));
     }
-    int n0 = R.step == 2 ? 0 : 0;
-    cx B1 = inf ? c_int(0) : red_end(R.B, hi, false, 2), B0 = red_end(R.B, lo, false, 2), Bn = cas_error ? 0 : sm(c_sub(B1, B0));
+    int n0 = 0, st0 = R.step > 2 ? R.step : 2;
+    cx B1 = inf ? c_int(0) : red_end(R.B, hi, false, st0), B0 = red_end(R.B, lo, false, st0), Bn = cas_error ? 0 : sm(c_sub(B1, B0));
     if(!Bn || cas_error) return fail("Math ERROR", NULL, 0);
     /* its last term as it is written: +(n-1)I, -nI, +I */
     bool cn = c_type(R.co) == C_NUM ? lev(R.co, -1, 0) < 0 : lev(cas_subst(R.co, SN_, c_int(3)), -1, 0) < 0;
@@ -830,7 +872,7 @@ static bool t_fred(A)
     }
     if(cas_error) { cas_error = 0; nice = Bn; }
     /* the formula against the integral itself, twice */
-    for(int k = 5; k <= 6; k++) {
+    for(int k = 5 + (R.step > 2) * R.step; k <= 6 + (R.step > 2) * R.step; k++) {
         double top = inf ? L + 120 : H;
         cx fk = cas_subst(f, SN_, c_int(k)), fm = cas_subst(f, SN_, c_int(k - R.step));
         double i1 = simpson(fk, S_X, L, top), i2 = simpson(fm, S_X, L, top), g = lev(cas_subst(Bn, SN_, c_int(k)), -1, 0) + lev(cas_subst(R.co, SN_, c_int(k)), -1, 0) * i2;
@@ -846,11 +888,12 @@ static bool t_fred(A)
         int N = (int)nv;
         if(nv != N || N < 0 || N > 12) return fail("Argument ERROR", "Then n=: 0 to 12", 3);
         head("Use it down to where it can be done");
-        n0 = R.step == 2 ? N & 1 : 0;
+        n0 = N % R.step;
         cx f0 = sm(cas_subst(f, SN_, c_int(n0))), F0 = 0, I0 = 0;
         int st = 1;
         if(bk == F_TAN || bk == F_TANH || bk >= 0 || !c_cmp(base, X) || c_free_of(f0, S_X)) F0 = c_free_of(f0, S_X) ? c_mul(f0, X) : cas_integrate(f0, S_X);
         cas_work_reset();
+        if(!F0 && !inf) { cas_error = 0; F0 = half_pow(n0 ? f0 : rest); }
         if(F0 && !cas_error && !inf) I0 = cas_simplify_more(c_sub(cas_subst(F0, S_X, hi), cas_subst(F0, S_X, lo)));
         else if(!cas_error && inf) { I0 = cas_defint(f0, S_X, lo, c_sym(S_INF), &st); cas_work_reset(); }
         if(!I0 || cas_error) { cas_error = 0; return fail("Math ERROR", "The first one can't be done\nexactly", 3); }

@@ -3075,6 +3075,8 @@ static bool t_further(int t, A, uint8_t const *ch)
     case XS_FDSB: ok = t_fdsb(a); break;
     case XS_FCH: ok = t_fch(a); break;
     case XS_FWPL: ok = t_fwpl(a); break;
+    case XS_FDIR: ok = t_fdir(a); break;
+    case XS_FCNB: ok = t_fcnb(a, ch); break;
     case XS_NITR: ok = t_nitr(a, ch); break;
     case XS_NSEQ: ok = t_nseq(a); break;
     case XS_NQUA: ok = t_nqua(a); break;

@@ -2437,8 +2437,9 @@ char const *xs_field_tag(int t, int i, uint8_t const *ch)
     /* V200FMOPTS: the rows each choice uses, a bit for a row */
     static struct { uint8_t t, c; uint16_t rows; } const use[] = {
         { XS_FSURF, 0, 0x03 }, { XS_FSURF, 1, 0x27 }, { XS_FSURF, 2, 0x13 }, { XS_FSURF, 3, 0x0b },
-        { XS_FGRP, 0, 0x07 }, { XS_FGRP, 1, 0x07 }, { XS_FGRP, 2, 0x0f }, { XS_FGRP, 3, 0xff5 }, { XS_FGRP, 4, 0x03 },
+        { XS_FGRP, 0, 0x07 }, { XS_FGRP, 1, 0x07 }, { XS_FGRP, 2, 0x0f }, { XS_FGRP, 3, 0xff5 }, { XS_FGRP, 4, 0x03 }, { XS_FGRP, 5, 0x03 },
         { XS_FCNT, 0, 0x03 }, { XS_FCNT, 1, 0x0b }, { XS_FCNT, 2, 0x0b }, { XS_FCNT, 3, 0x03 }, { XS_FCNT, 4, 0x37 }, { XS_FCNT, 5, 0x07 }, { XS_FCNT, 6, 0x13 },
+        { XS_FCNB, 0, 0x3f }, { XS_FCNB, 2, 0x33 }, { XS_NPOL, 1, 0x0f },
         { XS_NITR, 0, 0x5f }, { XS_NITR, 1, 0x5f }, { XS_NITR, 2, 0x5f }, { XS_NITR, 3, 0x57 }, { XS_NITR, 4, 0x57 }, { XS_NITR, 5, 0x77 },
         { XS_NERR, 0, 0x07 }, { XS_NERR, 1, 0x19 }, { XS_NERR, 2, 0xe1 },
         { XS_SPGF, 0, 0xf3 }, { XS_SPGF, 1, 0xfd }, { XS_SPGF, 2, 0xf9 }, { XS_SPGF, 3, 0xf9 }, { XS_SPGF, 4, 0xfd }, { XS_SPGF, 5, 0xf5 },

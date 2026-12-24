@@ -70,6 +70,8 @@ static bool t_nitr(A, uint8_t const *ch)
     if(w < 3 && !num_need(a, 3, &x1, "The second value")) return false;
     if(!num_opt(a, 4, &st, 0) || !num_opt(a, 5, &lam, NAN) || !num_opt(a, 6, &dp, 5)) return false;
     if(st != floor(st) || st < 0 || st > 30) return fail("Range ERROR", "Steps: 1 to 30", 4);
+    double wide = 0;                        /* the greatest error allowed, instead of decimal places */
+    if(dp > 0 && dp < 1) { wide = dp; dp = 0; while(0.5 * pow(10, -dp) > wide * 1.0000001) dp++; }
     if(dp != floor(dp) || dp < 0 || dp > 9) return fail("Range ERROR", "0 to 9 decimal places", 6);
     if(w >= 3) { d1 = cas_diff(f, S_X); if(cas_error) return fail("Math ERROR", NULL, 1); }
     int max = st > 0 ? (int)st : w ? 30 : 40;
@@ -110,11 +112,12 @@ static bool t_nitr(A, uint8_t const *ch)
             head("How far out it can be");
             flf("Each step halves the interval: after %d the greatest error is %s\xb9" "2%s = %s", n, nv(w0), sup_n(n), nr(w0 / pow(2, n)));
             anf(plab(""), "Greatest error %s", nr(w0 / pow(2, n)));
-            double need = 0.5 * pow(10, -dp);
+            double need = wide ? wide : 0.5 * pow(10, -dp);
             int k = 0;
             while(w0 / pow(2, k) >= need && k < 60) k++;
-            flf("For %s decimal places it has to be under %s: %d steps", nv(dp), nr(need), k);
-            anf("", "%s d.p.: %d steps", nv(dp), k);
+            if(wide) { flf("%s\xb9" "2" "\xe5\xde < %s: 2" "\xe5\xde > %s, n > %s, so %d steps", nv(w0), nv(wide), nr(w0 / wide), nr(log2(w0 / wide)), k); fl("(taking the middle of the last interval: one fewer)"); anf("", "Error under %s: %d steps", nv(wide), k); }
+            else flf("For %s decimal places it has to be under %s: %d steps", nv(dp), nr(need), k);
+            if(!wide) anf("", "%s d.p.: %d steps", nv(dp), k);
         }
     }
     else {
@@ -184,6 +187,20 @@ static bool t_nitr(A, uint8_t const *ch)
         else { if(isfinite(r0)) flf("The ratios %s, %s go to 0: faster than first order (order about 1.62)", nr(r0), nr(r1)); answer_text(plab("Faster than first order")); }
     }
     next_part();
+    head("In a spreadsheet");
+    if(w < 2) {
+        fl("A2: a, B2: b");
+        fl(w ? "C2: =(A2*f(B2)-B2*f(A2))/(f(B2)-f(A2))" : "C2: =(A2+B2)/2");
+        fl("A3: =IF(f(A2)*f(C2)>0,C2,A2)");
+        fl("B3: =IF(f(A2)*f(C2)>0,B2,C2)");
+    }
+    else {
+        fl(w == 2 ? "A2 and A3: the two values to start with" : "A2: the value to start with");
+        fl(w == 2 ? "A4: =(A2*f(A3)-A3*f(A2))/(f(A3)-f(A2))" : w == 3 ? "A3: =g(A2)" : w == 4 ? "A3: =A2-f(A2)/f'(A2)" : "A3: =(1-L)*A2+L*g(A2), L the relaxation number");
+        fl("Difference B3: =A3-A2. Ratio C4: =B4/B3");
+    }
+    fl("(f(A2): the function typed with A2 for x.) Copy the formulas down");
+    next_part();
     head("The root to be sure of");
     int D = (int)dp;
     char t[40];
@@ -218,7 +235,7 @@ static char const *nrb(double v)             /* in brackets when it is negative 
     return p;
 }
 /* cap: the decimal places the values were given to (no more of the limit can be sure) */
-static void extrap(double const *v, int n, double r, int cap)
+static void extrap(double const *v, int n, double r, int cap, double r0)    /* r0: the ratio one step sooner */
 {
     double d = v[n - 1] - v[n - 2], lim = v[n - 1] + d * r / (1 - r);
     next_part();
@@ -227,13 +244,14 @@ static void extrap(double const *v, int n, double r, int cap)
     flf("%s + %s\xa9%s\xb9(1-%s) = %s", nv(v[n - 1]), nrb(d), nrb(r), nrb(r), nv(lim));
     anf(plab(""), "Limit %s", nv(lim));
     int k = agree_dp(v[n - 1], lim);
-    if(n > 2) { double l0 = v[n - 2] + (v[n - 2] - v[n - 3]) * r / (1 - r); int k0 = agree_dp(l0, lim); flf("One step sooner the same gives %s", nv(l0)); if(k0 > k) k = k0; }
+    if(n > 2) { double l0 = v[n - 2] + (v[n - 2] - v[n - 3]) * r0 / (1 - r0); int k0 = isfinite(l0) ? agree_dp(l0, lim) : -1; if(r0 != r && isfinite(r0)) flf("One step sooner (ratio %s) it gives %s", nr(r0), nv(l0)); else if(isfinite(l0)) flf("One step sooner the same gives %s", nv(l0)); if(k0 > k) k = k0; }
     if(k > cap) k = cap;
     if(k >= 0) { char t[40]; dp_txt(lim, k, t, sizeof t); flf("They agree to %d decimal place%s: %s is secure", k, k == 1 ? "" : "s", t); anf("", "%s (%d d.p.) is secure", t, k); }
 }
 static bool t_nseq(A)
 {
     double v[24], r = NAN, u;
+    bool own = false;                       /* the ratio is the values' own */
     int n = num_list(a, 0, v, 24);
     if(!n) return false;
     if(n < 2) return fail("Missing Value", "Two values or more", 0);
@@ -253,10 +271,14 @@ static bool t_nseq(A)
         if(fabs(r) >= 1) { fl("Not between -1 and 1: the sequence does not converge"); answer_text(plab("Does not converge")); if(!isfinite(u)) return true; }
         else if(isfinite(r0) && fabs(r) < fabs(r0) / 3) { flf("%s then %s: going to 0, faster than first order", nr(r0), nr(r)); answer_text(plab("Faster than first order")); }
         else if(k >= 0) { flf("About %s, if h was halved each time", kn[k].t); answer_text(plab(k == 0 ? "Fourth order" : k == 1 ? "Second order" : "First order")); if(!isfinite(u)) u = kn[k].r; }
+        else if(r > 0.26 && r < 0.48) { flf("Between 1\xb9" "4 and 1\xb9" "2 if h was halved: order log" S2 "(1\xb9%s) = %s, between first and second", nr(r), nr(-log2(r))); fl("(of an iteration: about constant is first order)"); anf(plab(""), "Order about %s", nr(-log2(r))); }
         else { fl("About constant: first order convergence of an iteration"); answer_text(plab("First order")); }
-        if(!isfinite(u)) u = r;
+        if(!isfinite(u)) { u = r; own = true; }
     }
-    extrap(v, n, u, dec_of(a[0]));
+    double r0 = u;
+    if(own) r0 = n > 3 ? (v[n - 2] - v[n - 3]) / (v[n - 3] - v[n - 4]) : NAN;
+    if(!(fabs(r0) < 1)) r0 = NAN;
+    extrap(v, n, u, dec_of(a[0]), r0);
     return true;
 }
 
@@ -372,6 +394,7 @@ static bool t_ndif(A, uint8_t const *ch)
         if(w) fw("f'(x) \xe6\xb1 " FRA("f(x+h)-f(x-h)", "2h")); else fw("f'(x) \xe6\xb1 " FRA("f(x+h)-f(x)", "h"));
         flf("= (%s-%s)\xb9%s = %s", nv(hi), nv(lo), nv(w ? 2 * h : h), nv(d));
         anf(plab(""), "f'(%s)\xe6\xb1%s", nv(x), nv(d));
+        flf("So f(%s+k) is about f(%s)+k\xa9" "f'(%s): a small change k in x changes f by about %s\xa9k", nv(x), nv(x), nv(x), nrb(d));
         return true;
     }
     cx f = fun_of(a, 1, "f(x), or the values given");
@@ -394,7 +417,7 @@ static bool t_ndif(A, uint8_t const *ch)
         diff_rows("Values", v, k, &r);
         fl(w ? "The ratio goes to 1\xb9" "4: second order, halving h divides the error by 4" : "The ratio goes to 1\xb9" "2: first order, halving h halves the error");
         answer_text(plab(w ? "Second order" : "First order"));
-        extrap(v, k, w ? 0.25 : 0.5, 10);
+        extrap(v, k, w ? 0.25 : 0.5, 10, w ? 0.25 : 0.5);
     }
     cx d = cas_diff(f, S_X);
     if(!cas_error) tv = f_at(d, x);
@@ -409,10 +432,13 @@ static bool t_ndif(A, uint8_t const *ch)
 static bool t_npol(A, uint8_t const *ch)
 {
     cx X[8], Y[8], x = c_sym(S_X), P = c_int(0);
+    bool approx = false;                    /* stopped at a lower degree: not through every point */
     int n = nums_read(a[1], 1, X, 8), m = nums_read(a[2], 2, Y, 8);
-    bool ok = true;
-    cx at = a[3][0] ? fparse(a[3], 3, &ok, false) : 0;
-    if(!ok) return false;
+    cx at[8];
+    int na = a[3][0] ? nums_read(a[3], 3, at, 8) : 0, up = 0;
+    double ud = 0;
+    if(a[3][0] && !na) return fail("Syntax ERROR", "x: one value, or some with\ncommas", 3);
+    if(a[4][0]) { if(!value_of(a[4], &ud, 4, "A whole number")) return false; if(ud != floor(ud) || ud < 1 || ud > 7) return fail("Range ERROR", "1 to 7", 4); up = (int)ud; if(ch[0]) return fail("Syntax ERROR", "Lagrange's uses every point:\nleave it empty", 4); }
     if(n < 2) return fail("Syntax ERROR", "Values of x: 0,1,2,3 (up to 8)", 1);
     if(m != n) return fail("Dimension ERROR", "As many y values as x values", 2);
     for(int i = 0; i < n; i++) for(int j = 0; j < i; j++) if(same(X[i], X[j])) return fail("Range ERROR", "Each x once", 1);
@@ -428,6 +454,8 @@ static bool t_npol(A, uint8_t const *ch)
         fw("h = " R0, h);
         cx lead[8]; lead[0] = Y[0];
         int deg = 0;
+        double unit = 0.5 * pow(10, -dec_of(a[2]));     /* the most each f can be rounded by */
+        bool near = false;
         for(int k = 1; k < n; k++) {
             char s[200], u[24]; int q;
             for(int i = 0; i < n - k; i++) D[i] = sm(c_sub(D[i + 1], D[i]));
@@ -439,7 +467,13 @@ static bool t_npol(A, uint8_t const *ch)
             bool con = n - k > 1;
             for(int i = 1; i < n - k; i++) con &= same(D[i], D[0]);
             if(con && !c_is(D[0], 0)) { flf("The %s differences are constant: a polynomial of degree %d fits", k == 1 ? "first" : k == 2 ? "second" : k == 3 ? "third" : "last", k); anf(plab(""), "Degree %d", k); for(int j = k + 1; j < n; j++) lead[j] = c_int(0); deg = k; break; }
+            if(n - k > 1 && !near && dec_of(a[2])) {        /* the same but for the rounding */
+                double l = 1e300, g = -1e300;
+                for(int i = 0; i < n - k; i++) { l = fmin(l, fval(D[i])); g = fmax(g, fval(D[i])); }
+                if(l * g > 0 && (g - l <= 2 * pow(2, k) * unit * 1.0001 || (n - k > 2 && g - l < 0.1 * fabs(g + l)))) { near = true; flf("The %s differences are nearly constant: degree %d is about right", k == 1 ? "first" : k == 2 ? "second" : k == 3 ? "third" : "last", k); anf(plab(""), "About degree %d", k); }
+            }
         }
+        if(up && deg > up) { deg = up; approx = true; flf("Only up to degree %d, as asked", up); }
         next_part();
         head("Newton's forward difference");
         fw("f(x) = f" "\xe5\xd0" "+" FRA("x-x\xe5\xd0", "h") DGM "f" "\xe5\xd0" "+" FRA("(x-x\xe5\xd0)(x-x\xe5\xd1)", "2!h" SQ) DGM SQ "f" "\xe5\xd0" "+...");
@@ -462,20 +496,20 @@ static bool t_npol(A, uint8_t const *ch)
         }
     }
     P = sm(cas_expand(P));
-    for(int i = 0; i < n && !cas_error; i++) if(!same(cas_subst(P, S_X, X[i]), Y[i]) && fabs(fval(cas_subst(P, S_X, X[i])) - fval(Y[i])) > 1e-7) return fail("Math ERROR", NULL, 1);
+    for(int i = 0; i < n && !cas_error && !approx; i++) if(!same(cas_subst(P, S_X, X[i]), Y[i]) && fabs(fval(cas_subst(P, S_X, X[i])) - fval(Y[i])) > 1e-7) return fail("Math ERROR", NULL, 1);
     fw("f(x) = " R0, P);
     fa(plab("f(x)="), R0, P);
-    if(at) {
-        cx v = sm(cas_expand(cas_subst(P, S_X, at)));
-        next_part();
-        head("Its value");
-        fw("f(" R0 ") = " R1, at, v);
-        S->value(plab("Estimate="), v);
-        double q = fval(at), lo = 1e300, hi = -1e300;
+    for(int j = 0; j < na && !cas_error; j++) {
+        cx v = sm(cas_expand(cas_subst(P, S_X, at[j])));
+        if(!j) { next_part(); head("Its value"); }
+        fw("f(" R0 ") = " R1, at[j], v);
+        if(na > 1) { char t[40]; snprintf(t, sizeof t, "f(%s)=", nv(fval(at[j]))); S->value(j ? t : plab(t), v); } else S->value(plab("Estimate="), v);
+        double q = fval(at[j]), lo = 1e300, hi = -1e300;
         for(int i = 0; i < n; i++) { double z = fval(X[i]); lo = fmin(lo, z); hi = fmax(hi, z); }
         fl(q < lo || q > hi ? "Outside the values given: extrapolation, so it may be far out" : "Between the values given: interpolation, likely to be reliable");
         answer_text(q < lo || q > hi ? "(extrapolation)" : "(interpolation)");
     }
+    if(approx && !cas_error) fl("(higher differences left out, so it is near the points, not through all of them)");
     return !cas_error || fail("Math ERROR", NULL, 0);
 }
 

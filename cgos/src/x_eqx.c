@@ -1086,8 +1086,8 @@ static form_t const sforms[XS_N] = {
         { "Section:", F_EQ, D_NONE, 1, "Section x=2 or Y=1;\ncontour Z=3", "?" },
         { "Change in x, y:", F_EXPR, D_NONE, 1, "Small changes: 0.1,-0.2 for\nthe change in z", "(empty: none)" } } },
     [XS_FGRP] = { "Further: Groups, Cayley Table", "Groups", 12, (field_t const[]){
-        { "Group:", F_CHOICE, D_NONE, 0, "Group: how the question gives\nit", "Multiply mod n|Add mod n|Own rule a*b|Table typed in|Symmetries of a polygon" },
-        { "n=", F_WHOLE, D_NONE, 1, "n: of mod n, or how many sides\nthe polygon has", "(own rule: mod n, if any)" },
+        { "Group:", F_CHOICE, D_NONE, 0, "Group: how the question gives\nit", "Multiply mod n|Add mod n|Own rule a*b|Table typed in|Symmetries of a polygon|Pairs (x,y), add mod each" },
+        { "n=", F_EXPR, D_NONE, 1, "n: of mod n, or the polygon's\nsides; for pairs one for each\nplace: 2,4", "(own rule: mod n, if any)" },
         { "Elements:", F_EXPR, D_NONE, 1, "Elements: commas between,\n1,2,4,7,8 (empty: all of\nthem)", "(empty: all)" },
         { "a*b=", F_EXPR, D_NONE, 1, "a*b: the rule, in A and B\n(ALPHA), A+B+2AB", "?" },
         { "Row 1:", F_EXPR, D_NONE, 1, "The table's rows, commas\nbetween, without the headers", "?" },
@@ -1153,7 +1153,7 @@ static form_t const sforms[XS_N] = {
         { "Solve or \xe6\xbb:", F_EXPR, D_NONE, 0, "An equation 3sin x+4cos x=2,\nan identity to prove, or a\nfunction to integrate", NULL },
         { "From=", F_EXPR, D_NONE, 1, "From, To: the interval, or the\nlimits of the integral", "(empty: none)" },
         { "To=", F_EXPR, D_NONE, 1, NULL, "(empty: none)" } } },
-    [XS_FDSB] = { "Further: DE by a Substitution", "DE by a Substitution", 9, (field_t const[]){
+    [XS_FDSB] = { "Further: DE by a Substitution", "DE by a Substitution", 11, (field_t const[]){
         { "d" SQ "y/dx" SQ " times", F_EXPR, D_NONE, 1, "What stands in front of\nd" SQ "y/dx" SQ ", dy/dx and y, and the\nother side: all in x", "(empty: 0)" },
         { "dy/dx times", F_EXPR, D_NONE, 1, NULL, "(empty: 0)" },
         { "y times", F_EXPR, D_NONE, 1, NULL, "(empty: 0)" },
@@ -1162,7 +1162,9 @@ static form_t const sforms[XS_N] = {
         { "Substitution:", F_EQ, D_NONE, 0, "Substitution: x=e^T, Y=xZ,\nZ=1/Y, Z=x+Y ...\n(T, Y, Z: ALPHA)", NULL },
         { "x" S0 "=", F_EXPR, D_NONE, 1, "The values given (empty: the\ngeneral solution)", FNONE },
         { "y" S0 "=", F_EXPR, D_NONE, 1, NULL, FNONE },
-        { "dy/dx there=", F_EXPR, D_NONE, 1, NULL, FNONE } } },
+        { "dy/dx there=", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "x" S1 "=", F_EXPR, D_NONE, 1, "Or y at a second x, when dy/dx\nis not given", FNONE },
+        { "y" S1 "=", F_EXPR, D_NONE, 1, NULL, FNONE } } },
     [XS_FCH] = { "Further: Cayley-Hamilton Theorem", "Cayley-Hamilton", 4, (field_t const[]){
         { "Row 1:", F_EXPR, D_NONE, 0, "Matrix M: " MROWS, NULL },
         { "Row 2:", F_EXPR, D_NONE, 0, NULL, NULL },
@@ -1172,6 +1174,19 @@ static form_t const sforms[XS_N] = {
         { "w=", F_EXPR, D_NONE, 0, "w: in Z (ALPHA) and \x7f\x50:\n(Z+\x7f\x50)/(Z-1)", NULL },
         { "z is on:", F_EQ, D_NONE, 0, "z is on: Abs(Z)=2, Abs(Z-1)=1,\nx=2 or Y=x", NULL },
         { "Region has z=", F_EXPR, D_NONE, 1, "A point of the region, for the\nregion it goes to: 0 for the\ninside of |z|=2", "(empty: the curve only)" } } },
+    [XS_FDIR] = { "Further: Direction Cosines", "Direction Cosines", 4, (field_t const[]){
+        { "Vector:", F_EXPR, D_NONE, 1, "Vector: (2,-1,3), for a line its\ndirection", "(or the angles)" },
+        { "Angle with x-axis=", F_EXPR, D_NONE, 1, "Or the angles with the axes, in\ndegrees: two of them give the\nthird", FNONE },
+        { "Angle with y-axis=", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Angle with z-axis=", F_EXPR, D_NONE, 1, NULL, FNONE } } },
+    [XS_FCNB] = { "Further: Find a Conic's Equation", "Find a Conic", 7, (field_t const[]){
+        { "Curve:", F_CHOICE, D_NONE, 0, "Curve: its centre at O, its\nfocus on the x-axis", "Ellipse|Hyperbola|Parabola y" SQ "=4ax" },
+        { "a=", F_EXPR, D_NONE, 1, "Two of these rows (a parabola:\none). x" SQ "/a" SQ "+y" SQ "/b" SQ "=1:\na, b go with x, y", FNONE },
+        { "b=", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Eccentricity e=", F_EXPR, D_NONE, 1, "e: less than 1 for an ellipse,\nmore for a hyperbola", FNONE },
+        { "Focus: x=", F_EXPR, D_NONE, 1, "Focus: 4 for (4,0) or\nfoci (\xe5\xbe" "4,0)", FNONE },
+        { "Directrix: x=", F_EXPR, D_NONE, 1, "Directrix: 9 for the line x=9", FNONE },
+        { "Asymptote: y=x\xa9", F_EXPR, D_NONE, 1, "Asymptote (hyperbola): 3/4 for\ny=\xe5\xbe" "3/4 x", FNONE } } },
     /* Numerical Methods (x_fnum.h) */
     [XS_NITR] = { "Further: Root by Iteration", "Root by Iteration", 7, (field_t const[]){
         { "Method:", F_CHOICE, D_NONE, 0, "Method: the one the question\nnames", "Bisection|False position|Secant|Fixed point x=g(x)|Newton-Raphson|Relaxation of x=g(x)" },
@@ -1180,7 +1195,7 @@ static form_t const sforms[XS_N] = {
         { "x" S1 "=", F_NUM, D_NONE, 1, NULL, "?" },
         { "Steps=", F_WHOLE, D_NONE, 1, "Steps: how many times", "(empty: until it settles)" },
         { LAM "=", F_NUM, D_NONE, 1, LAM ": x" "\xe5\xde\xe5\xdb" S1 "=(1-" LAM ")x\xe5\xde+" LAM "g(x\xe5\xde)", "(empty: the best one)" },
-        { "Decimal places=", F_WHOLE, D_NONE, 1, NULL, "(empty: 5)" } } },
+        { "Decimal places=", F_NUM, D_NONE, 1, "Decimal places wanted: 3, or\nthe greatest error: 0.001", "(empty: 5)" } } },
     [XS_NSEQ] = { "Further: Ratio of Differences", "Ratio of Differences", 2, (field_t const[]){
         { "Values:", F_EXPR, D_NONE, 0, "Values: the approximations in\norder, commas between", NULL },
         { "Ratio=", F_NUM, D_NONE, 1, "Ratio: the one to extrapolate\nwith, 1/4 for the trapezium\nrule", "(empty: from the values)" } } },
@@ -1199,11 +1214,12 @@ static form_t const sforms[XS_N] = {
         { "h=", F_NUM, D_NONE, 0, "h: the step", NULL },
         { "Times halved=", F_WHOLE, D_NONE, 1, NULL, "(empty: 3)" },
         { "Values of f:", F_EXPR, D_NONE, 1, "Values: f(x),f(x+h), or\nf(x-h),f(x+h) for central", FNONE } } },
-    [XS_NPOL] = { "Further: Polynomial Through Points", "Polynomial by Points", 4, (field_t const[]){
+    [XS_NPOL] = { "Further: Polynomial Through Points", "Polynomial by Points", 5, (field_t const[]){
         { "Method:", F_CHOICE, D_NONE, 0, "Newton's: x in equal steps", "Newton (equal steps)|Lagrange (any steps)" },
         { "Values of x:", F_EXPR, D_NONE, 0, "Values: commas between,\n0,1,2,3", NULL },
         { "Values of f:", F_EXPR, D_NONE, 0, NULL, NULL },
-        { "Estimate at x=", F_NUM, D_NONE, 1, NULL, "(empty: none)" } } },
+        { "Estimate at x=", F_EXPR, D_NONE, 1, "x: one value, or some with\ncommas", "(empty: none)" },
+        { "Up to degree=", F_WHOLE, D_NONE, 1, "Up to degree: 2 for a quadratic\n(Newton's only)", "(empty: all)" } } },
     [XS_NERR] = { "Further: Absolute, Relative Error", "Errors", 8, (field_t const[]){
         { "Find:", F_CHOICE, D_NONE, 0, "Find: what the question is\nabout", "Error of a value|Rounding or chopping|Error in f(x)" },
         { "Exact=", F_EXPR, D_NONE, 1, NULL, "?" },
