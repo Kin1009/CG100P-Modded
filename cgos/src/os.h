@@ -386,6 +386,7 @@ void popup_progress(char const *name, int permille);
 void popup_progress_bar(int permille, int was);     /* only its bar, longer than it was */
 void popup_csv_error(int row, int col, void (*behind)(void));
 bool popup_filename(char const *label, char *name, int max, void (*behind)(void));
+extern bool popup_filename_space;   /* V200NOTEFIND: [.] types a space */
 extern bool popup_filename_empty;   /* V101GEOM3: EXE with nothing typed is taken */
 extern char const *popup_filename_title;
 void popup_filename_again(void);    /* V101SHEET2: the last dialog taken, dimmed (under a question after it) */   /* V101SHEET2: set, popup_filename has this title over the label (taller) */

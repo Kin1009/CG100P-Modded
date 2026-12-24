@@ -75,6 +75,8 @@ int hs_key(void);           /* an app's next key, the card first: -1 a key close
 int hs_open_elem(int n);
 int hs_open_const(int i);
 int hs_open_file(int i);
+bool hs_texts(void);                    /* V200NOTEFIND: My files has a file with words in it */
+int hs_find_files(char const *words);   /* ... My files searched for them, the words inside too */
 
 /* home.c: app a opened from the search, as main.c's loop opens one (os_from_search set while it runs) */
 int home_open_app(int a) __attribute__((weak));     /* (weak: tests link src/ without home.c) */
@@ -90,5 +92,7 @@ void db_preset(int what, int arg);      /* what as HS_DB's a (3: Formulae, V110M
 bool db_elem_open(int n);               /* dbtable.c: the element's page; true: HOME */
 bool db_const_open(int i);              /* dbconst.c: the constant lit in its list; true: HOME */
 int cudb_search_titles(char ***titles); /* cudb.c: every My files title (Casio text), one malloc'd block; the count */
+extern int cudb_texts;                  /* ... of those, the ones with a text to look in */
+bool cudb_search(char const *words);    /* My files' list searched for them; true: HOME */
 bool cudb_open_title(char const *title);/* cudb.c: that file opened in its viewer; true: HOME */
 #endif

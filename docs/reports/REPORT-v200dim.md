@@ -67,13 +67,15 @@ Milliseconds from the key to the first picture with the menu, in the emulator:
 | Light, CATALOG | 51 | 51 | 52 | 52 |
 | Light, one row down | 1 | 1 | 1 | 1 |
 
-`costtest.py` lists 18 keys as slower than its record. They are the same 18 as on the branch this job started from.
+Measured before the last merges. With everything merged the default was measured again: the same in OLED and Femboy Dark as the Darken column, and in Light as before the job.
+
+`costtest.py` listed 18 keys as slower than its record. They were the same 18 as on the branch this job started from.
 
 ## 3. The settings file
 
-The first 80 values had no room left. v200stop had already added a second block to the file, with a checksum of its own, and *Behind Menus* is its third value.
-The first 96 bytes are unchanged. **An older build does not read a file with more settings than it knows:** it starts with Casio's factory settings. So going back
-to an older build after this one loses the settings, not files or variables.
+The first 80 values had no room left. v200stop and v200caret had already added a second block to the file, with a checksum and a count of its own, and *Behind Menus* is
+its last value, after the cursor's and *Graph Lines*. The first 96 bytes and their count of 80 stay as they were, so a build from before the second block still reads those 80 settings,
+and only the newer ones are at their defaults there. A file without *Behind Menus* in it reads as Automatic (tested).
 
 ## 4. Also found and put right
 
@@ -88,7 +90,7 @@ to an older build after this one loses the settings, not files or variables.
   `run.sh --touched` runs last, after this report is committed, so its result is not in here.
 - **v110fxtest does not exist** in this tree. **conform.py was not run:** it types into a real calculator. Casio's screens were compared by the frame suites.
 - **Rules that changed.** v103themetest wanted the active tab behind a popup to be nearly black. Tabs now keep their colour, so it must be at most 0.55 of its own lightness
-  (or 0.2). One row, 168, is left out of its check for bad colours in themes. boot2test allows 120 pixels for the scroll bar, as Display Settings is a row longer.
+  (or 0.2). One row, 168, is left out of its check for bad colours in themes. boot2test allows 110 pixels for the scroll bar, as Display Settings has eleven rows now.
 - **Frames recorded again:** v110polishtest's exit popups, two lists of gcseboardtest, ten lines of opt1test, and single popups in tpl1test, homes3test, v1dbtest and onbtest.
   In each only corner pixels or the scroll bar differ. v110polishtest's "Coming in a future update." in three dark themes has the new outline and shadow.
 - **A Memory ERROR found on the way:** with many parts opened one after another, a question in Solve a Question stopped with it (partscachetest). It was in v200smooth
@@ -99,9 +101,9 @@ to an older build after this one loses the settings, not files or variables.
 
 ## 6. For whoever merges
 
-- The branch contains v200smooth up to "the CAS's own test programs link again", and main with v200join. v200stop and v200g3d reached main with other commit ids, so
-  Git shows 19 files in conflict. Merging each with v200g3d's version as the base leaves ten real conflicts, all settled in here.
-  **v200smooth will meet the same ones.** If this branch lands first, v200smooth is in it already.
+- The branch contains all of v200smooth and main with v200join, v200caret and v200notefind. If this branch lands first, v200smooth is in it already.
+- **The settings keep this order in the file:** Old Calculations, the cursor's three, Graph Lines, Behind Menus. v200smooth alone still has Graph Lines right after Old
+  Calculations, where main now has the cursor: when it is merged, Graph Lines must go after the cursor's three.
 - No other repository was changed. The inbox note on the one shared main was followed: a plain `git merge main`, the OS image named by `CG100_OS`, and nothing pushed.
 
 ## 7. Only a real calculator can confirm

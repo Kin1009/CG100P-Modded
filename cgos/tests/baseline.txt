@@ -233,3 +233,4 @@ v200smoothtest 348 348
 latecalltest 12 12
 partscachetest 53 53
 v200dimtest 1117 1117
+v200notefindtest 48 48
