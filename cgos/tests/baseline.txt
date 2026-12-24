@@ -208,7 +208,7 @@ solveidtest 132 132
 seriestest 372 372
 edxfix5test 175 175
 purehunttest 514 514
-packstest 42 42
+packstest 49 49
 v200edgestest 701 701
 roundhalftest 28939 28939
 partstest 146 146

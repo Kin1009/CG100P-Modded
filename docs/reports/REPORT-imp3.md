@@ -1,7 +1,7 @@
 # REPORT imp3: one join of Criftal's pull requests #150 to #167 with CG100+ 2.0.0
 
-**Left out: #168 (GCSE Maths) and what stands on it, #169 to #172.** GCSE Maths alone adds 268,332 bytes to CGOS.g3a, and this build has 9,564 left:
-about 258,800 bytes are missing. Job v200core makes the room and joins them. **Until then Criftal's newest mends of wrong answers wait with them** (REPORT-edx-fix7 and
+**Left out: #168 (GCSE Maths) and what stands on it, #169 to #172.** GCSE Maths alone adds 268,332 bytes to CGOS.g3a, and this build has 9,364 left:
+about 259,000 bytes are missing. Job v200core makes the room and joins them. **Until then Criftal's newest mends of wrong answers wait with them** (REPORT-edx-fix7 and
 -fix9 on public main: mechanics for both boards, halves that round down, inverses without a domain, and more).
 
 Branch imp3. Everything up to #167 (public main f3a9c1a2) is in, with Criftal's own commits, which stay theirs. The two joins of the same work, Criftal's in
@@ -13,8 +13,8 @@ flashed, copied to a calculator, pushed or published: **none of this was run on 
 | | |
 |---|---|
 | Suites | all 206 suites at baseline or above in one full run on this commit; no baseline went down |
-| CGOS.g3a | 3,623,588 bytes; 3,633,152 is the most the loader copies to RAM: 9,564 are left |
-| Static RAM | `_euram` 0x08172510: 55 KB free of the 512 KiB (limit 0x08180000) |
+| CGOS.g3a | 3,623,788 bytes; 3,633,152 is the most the loader copies to RAM: 9,364 are left |
+| Static RAM | `_euram` 0x0816f530: 66 KB free of the 512 KiB (limit 0x08180000). The giac build, where nothing is packed: 0x0817f0e0, 3.9 KB free |
 | Heap | the packs take 603 KB of it (before the last two jobs of main came in: 473): Python and the rest have about 130 KB less |
 | Calculator builds | normal, giac, test and hwbig: 0 errors. The warnings are the two mains' own: helpers of statmath.h that a file does not use, and a printf in x_paper2.h with an argument too many (harmless) |
 | Rows, types, search words, tests | none of either side is lost: the list has all types of both (Logs in a and b, the same form under two names in the code, once), each suite has the higher of its two baselines |
@@ -27,7 +27,7 @@ This was the thing to get right. The add-in's tables and text are packed in the 
 |---|---|---|---|
 | What is packed | tables, text and the sciences' machine code; Solve a Question and the sciences take turns in one area | text only, all of it unpacked after the start | as in the pull requests |
 | Where it is unpacked | static RAM | the heap | the shared area and five large packs on the heap, the small ones in static RAM |
-| Static RAM with everything of both sides in | 890 to 990 KB: does not run, the loader maps 512 | under 512 | 457 KB |
+| Static RAM with everything of both sides in | 890 to 990 KB: does not run, the loader maps 512 | under 512 | 445 KB |
 | CGOS.g3a before main's newest jobs | | 3,616,036 bytes without #150 to #167 | 3,607,560 with them |
 
 So Criftal's packing is kept, and only the place changed: `lib/codemap.c` takes one block of the heap before `main()` and shows it at fixed addresses
@@ -36,14 +36,15 @@ So Criftal's packing is kept, and only the place changed: `lib/codemap.c` takes 
 What that led to:
 
 - **Power-off animation.** It draws frames ahead, and with the tables on the heap there was room for fewer: three frames came 16 ms late. It
-  draws two of them where the shared tables and Python's lie, which nobody reads while the screen goes off (the second not while a program runs).
-  An open question's or subject's tables are unpacked again once the screen is dark, so ON is as quick as before. SHIFT AC with CRT: off after 975 ms (main: 957), and one of its 40 frames stays for two; the other three styles measured are within 7 ms of main's.
+  draws three of them where the packs lie, which nobody reads while the screen goes off (the third not while a program runs).
+  What an open app may read is unpacked again while the last frames go out and once the screen is dark, so ON is as quick as before. SHIFT AC with CRT: off after
+  959 ms (main: 957), no frame late; of the other three styles measured, one is 39 ms later than main's (500 ms) and two are the same.
 - **Keys right after a start.** Unpacking takes up to 0.1 s, and nothing looks at the keys then: PULLEY typed at once came out as PULEY. Up to 12 keys tapped meanwhile are
   kept and handed on in order, also one that goes down just as CG100+ turns to wait for the next. [All letters at 150 ms a key](../shots/imp3/typed-at-once.png), 0.45 s and 4 s after the start.
 - **First search.** Solve a Question's tables and the sciences' names are unpacked in the first quiet moments after the start, no longer at the first letter.
 - **Python 1.29** prints decimals with a function of 1.9.4, whose tables could still be packed. It asks for them first now.
 
-*Checked:* new suite `packstest` (42): both builds, normal and giac, in the emulator with Casio's OS: HOME, 1+2, a question, Chemistry, off and on, and both again; every
+*Checked:* new suite `packstest` (49): both builds, normal and giac, in the emulator with Casio's OS: HOME, 1+2, a question, Chemistry, off and on, and both again; every
 frame of the normal build is the simulator's, and giac's are the same. Also with keys pressed at once after a start. `latetest` (903), `latecodetest` (21:
 code in the packs, with a strict model of the processor's caches) and `latecalltest` (6) pass; the last two look at the new addresses. `v200snaptest` and
 `v200animtest` time every frame of the power-off.
@@ -66,7 +67,7 @@ The dearest letter of "area of the shaded region", million instructions:
 
 | | first joined | now | main today |
 |---|---|---|---|
-| HOME's search | 7.9 | 4.5 | 7.3 |
+| HOME's search | 7.9 | 4.4 | 7.3 |
 | Calculate's search | 5.5 | 2.5 | 5.4 |
 
 ## 4. Faults fixed on the way
@@ -77,6 +78,7 @@ The dearest letter of "area of the shaded region", million instructions:
 | Edexcel's Root wanted f(x) for an iteration | optional, and the row says so | imp2test |
 | A long line of the Working with no place to break was cut inside a number: (-0.115384615, then 4) | It goes to the next line before the number | imp2test: no number is cut in any of its questions |
 | Letters lost when typing at once after a start (104 start times and speeds tried in the emulator: none lost) | section 2 | packstest |
+| The giac build's static RAM, with everything of both sides in, was 8 KB past the 512 KiB | the text of Input Descriptions and what a search keeps of the science forms are on the heap | v1hwtest |
 | Python 1.29's decimals right after a start | section 2 | latetest |
 | Implicit: the row "At x" did not say that x or y is enough | It says so | imp2test |
 | A variable used before it had a value in a Further Maths form | It has one | the compiler's warning is gone |
@@ -97,7 +99,7 @@ Proof) show the pictures that job had already drawn for them. v200qpicstest know
   each use; here they are a pack like the others.
 - **Room for these two.** With the first the build was 11,744 bytes over the limit. The code of the algebra and mechanics forms went into Solve a
   Question's pack, and Computer Science's text and number tools into one of their own. Nothing was removed. It cost the 130 KB of heap in section 1.
-- v200crash is not in main yet, so not in here.
+- v200crash and v200aqafm (Further Maths) are not in main as this is written, so not in here.
 
 ## 6. For Criftal
 
@@ -108,6 +110,7 @@ What of yours changed, and why:
 - **Arc and Sector, Locate a Root** (Edexcel): section 3.
 - **Tests.** latecodetest and latecalltest look at the new addresses, and latecalltest no longer takes a constant behind a call that never returns for a call. lettertest's recorded answers
   were made again: none of yours is gone; the differences are ours beside yours, or a line that breaks elsewhere. Two lines of edxsearch_aqa.txt show our search's order.
+- **Rows a choice makes idle** are skipped by DOWN now (v200aqamaths). Your suites count every row, so they run with `SIM_ALLROWS=1`, which shows them all; no expected answer changed.
 - **Taken from your final files, not commit by commit:** eval.c, eval.h, fn_solve.c and ux7test.py were changed and changed back in public, so a check of single commits can't see them.
 
 Seen, not changed: the printf warning in x_paper2.h; a stray file with a strange name in `cgos/src`, in both mains.

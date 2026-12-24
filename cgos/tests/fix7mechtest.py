@@ -5,8 +5,6 @@ import os, re, sys
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 exec(open('oct21stattest.py', encoding='utf-8').read().split('NORM, BIN, DATA')[0])      # its keys, rows and ask
 SIM = os.environ.get('SIMBIN', SIM)
-run0 = run
-def run(ks, b=1, **env): return run0(ks, b, SIM_ALLROWS='1', **env)      # (its keys count the rows a choice makes idle too)
 typed0 = typed
 def typed(s): return [k for q in re.split('(X)', s) for k in (['ALPHA', 'PLUS'] if q == 'X' else typed0(q))]
 flat = lambda s: s.replace('| ', '').replace('  ', ' ')
