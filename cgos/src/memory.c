@@ -32,6 +32,7 @@
    one, measured), from the 13800 KBytes the reset calculator showed.
    V200KINFIX: with the + on, Storage Memory is explorer.c's (files opened, edited, copied, moved);
    what is here is Casio's, for the + off. */
+#include "parts.h"
 #include "os.h"
 #include "osfont.h"
 #include "apps.h"
@@ -225,7 +226,7 @@ static void build_main(void)
             if(vars_vct(m)) { snprintf(s, sizeof s, "VCT %c", 'A' + m); madd(s, MK_VCT, m, 0, mat_bytes(vars_vct(m))); }
         return;
     }
-    int ng = geom_files(), gs = 0;           /* V101GEOM3: Geometry's files, and the drawing */
+    int ng = PART_QUIET(apps) ? geom_files() : 0, gs = 0;           /* V101GEOM3: Geometry's files, and the drawing (if the app is installed) */
     for(int i = 0; i < ng; i++) {
         gs += geom_file_size(i);
         if(in_group == MK_GEOM) madd(geom_file_name(i), MK_GFILE, i, 0, geom_file_size(i));
@@ -611,6 +612,7 @@ void mem_load_g4m(char const *p, int n, void (*behind)(void))
     if(f && file_read(p, f, n) == n) {
         char q[48], nm[9] = "";
         memcpy(nm, f + 0x3c, 8);
+        if(!PART_READY(apps, draw_smem)) { free(f); return; }
         r = geom_file_load(f, 0);
         if(r == 2) {
             snprintf(q, sizeof q, "%s\nAlready Exists\nOverwrite OK?", nm);

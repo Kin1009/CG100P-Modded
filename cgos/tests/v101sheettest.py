@@ -15,6 +15,7 @@ Then the sheet's sums (SIM_TEXTLOG): formulas, references, ranges, Cell function
 copy and paste with relative and $ references, insert/delete rows, sort, saving."""
 import json, sys, numpy as np, subprocess, io, os
 from PIL import Image
+from ref_index import scrape
 from conform import cursor_mask, list_strip_mask
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = 'sim/sim'
@@ -23,9 +24,9 @@ words = sys.argv[1:]
 sheet = '-v' in words
 words = [w for w in words if w != '-v']
 
-entries = [x for x in json.load(open('ref/scrape/index.json')) if x['path'].startswith('Spreadsheet/')]
+entries = [x for x in scrape('Spreadsheet/') if x['path'].startswith('Spreadsheet/')]
 X3 = '1 3 SHIFT XTT XTT EXE HOME'.split()           # x = 3 (Calculate), as on the scraped calculator
-WF1 = [x for x in entries if x['path'] == 'Spreadsheet/wf1/b1-exe'][0]['keys']
+WF1 = [x for x in entries if x['path'] == 'Spreadsheet/wf1/b1-exe'][0]['keys'] if entries else []
 
 def sim_keys(x):
     wf = x['path'].split('/')[1]

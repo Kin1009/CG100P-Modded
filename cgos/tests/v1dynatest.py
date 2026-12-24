@@ -17,6 +17,7 @@
 import json, re, sys, numpy as np, subprocess, io, os, tempfile, shutil
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
+from ref_index import scrape
 from conform import cursor_mask, list_strip_mask
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = '../sim/build/sim'
@@ -41,7 +42,7 @@ def q(im):
     return np.stack([a[..., 0] >> 3, a[..., 1] >> 2, a[..., 2] >> 3], axis=2)
 
 cases = []
-for x in json.load(open('ref/scrape/index.json')):
+for x in scrape('Dyna Graph/'):
     if x['path'].startswith('Dyna Graph/'):
         cases.append((x['path'][len('Dyna Graph/'):], PRE + x['keys'], 'ref/scrape/frames/%s.png' % x['frame']))
 for n, v in sorted(json.load(open('v1dyna_ref/keys.json')).items()):
