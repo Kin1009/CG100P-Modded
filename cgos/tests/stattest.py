@@ -7,9 +7,10 @@ The scrape kept the app's state from one visit to the next, so each visit's
 keys are replayed after all the visits before it (RESTART = left to HOME)."""
 import json, sys, numpy as np, subprocess, io, os
 from PIL import Image
+from ref_index import scrape
 from conform import cursor_mask, list_strip_mask
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
-entries = [x for x in json.load(open('ref/scrape/index.json')) if x['path'].startswith('Statistics/')]
+entries = [x for x in scrape('Statistics/') if x['path'].startswith('Statistics/')]
 # the workflows ran first, in index order (type4 onwards came after wf6)
 entries.sort(key=lambda x: x['path'].split('/')[1].startswith('survey'))
 # wf1 began with 1..4 left in List 1 and the cursor on List 2's name

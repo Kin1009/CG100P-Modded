@@ -3371,16 +3371,18 @@ static char const *lang_row(int item, char const *t)
     return o;
 }
 static int row_width(int item, char const *t) { return os_text_width(OSF_MENU, lang_row(item, t)); }
-/* V200CORE: the rows that open Question's solver and the formula forms go when those are not installed (parts.h) */
+/* V200CORE: the rows that open Question's solver, the formula forms and Financial's calculations go when those are not installed (parts.h) */
 static int installed(uint16_t *found, int n)
 {
-    if(!os_extras || PART_THERE(solve)) return n;
+    bool const q = PART_THERE(solve), fin = PART_THERE(apps);
+    if(!os_extras || (q && fin)) return n;
     int k = 0;
     for(int i = 0; i < n; i++) {
         int it = found[i], s = it - SCREEN0, r = it - HROW0;
         bool gone = it >= SOLVE0 && it < SOLVE0 + XS_N;
         if(s >= 0 && s < NSCREENS) { int d = screens[s].kind; gone = d == SC_FORM || d == SC_CALC || d == SC_EQN || d == SC_LINES || d == SC_TRIG || d == SC_AREA || d == SC_SOLVE; }
         else if(r >= 0 && r < hs_nrows) { int d = hs_rows[r].kind; gone = d == HS_XDIST || d == HS_XEQ || d == HS_FORM || d == HS_FMENU || d == HS_FREEBODY || d == HS_CALCF; }
+        gone = (gone && !q) || (r >= 0 && r < hs_nrows && hs_rows[r].kind == HS_FIN && !fin);
         if(!gone) found[k++] = (uint16_t)it;
     }
     return k;

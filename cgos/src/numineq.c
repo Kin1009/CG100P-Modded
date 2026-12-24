@@ -316,10 +316,11 @@ static void draw_list(char const *title, char const *question, char const *curre
         int y = 96 + 24 * i;
         bool s = (i == sel);
         if(s) eq_bar(0, y, list_end(false), y + 23, OS_BLACK);       /* V101FIX */
+        menu_number(1, y + 5, i, s ? OS_WHITE : OS_BLACK);
         char label[64];
         char *p = form_label(label, n == 4 ? degree : i + 2);
         if(n == 4) { p = put(put(p, rel_text[i]), "0"); *p = 0; }
-        eq_put(18, y, OSF_MATH, s ? OS_WHITE : OS_BLACK, label);
+        eq_put(MENU_X, y, OSF_MATH, s ? OS_WHITE : OS_BLACK, label);
     }
 }
 
@@ -657,7 +658,9 @@ static void key_degree(int k)
 {
     if(k == K_UP) dsel = list_step(k, dsel, 3);
     if(k == K_DOWN) dsel = list_step(k, dsel, 3);
-    if(forward(k)) {
+    int at = menu_num_key(k, 3);
+    if(at >= 0) dsel = at;
+    if(at >= 0 || forward(k)) {
         /* a new degree starts again: no type, all zeros */
         if(degree != dsel + 2) {
             degree = dsel + 2;
@@ -674,13 +677,15 @@ static void key_type(int k)
 {
     if(k == K_UP) tsel = list_step(k, tsel, 4);
     if(k == K_DOWN) tsel = list_step(k, tsel, 4);
+    int at = menu_num_key(k, 4);
+    if(at >= 0) tsel = at;
     /* leaving the tab either way takes the row lit (measured) */
     if(k == K_BACK || k == K_PREVTAB) {
         rel = tsel;
         dsel = degree - 2;
         screen = SCR_DEGREE;
     }
-    if(forward(k)) {
+    if(at >= 0 || forward(k)) {
         rel = tsel;
         col = 0;
         screen = SCR_EDITOR;

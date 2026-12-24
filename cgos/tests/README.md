@@ -283,3 +283,12 @@ separate characters, as builds before TOK1 typed it) gives the same text to the 
                                              each type; A-level first where both match; messages for values that can't be;
                                              nothing of it with SIM_VANILLA=1
     <venv with sympy>/python cgos/tests/v110fmmech_check.py   the same answers worked out again with SymPy
+
+### v200kin173 (from pull request #173, by Kin1009)
+
+- `v200geomboxtest.py`: Geometry with the + on: the first cards, the toolbox, the measurements against sums made here. `v101geomtest.py` has the OS's screens, + off.
+- `menunumtest.py`: a number on a full-screen menu opens its row; past the last row, with Show Option Numbers off, with the + off.
+- `v200kin173test.py`: HOME behind its search; constants from the search; Question's letters; a number has EXE's animation; every calculation of
+  Financial with its cards against the + off (144 random ones); what can be typed there and in Geometry's strip, wrong input, BACK and AC half way.
+- `ref_index.py`: the scraped frames for a suite. Where they can't be, the suite says "skipped N: ..." and score.py counts those neither way; where
+  they belong (`ref/`, `CG_REF` or the maintainer's folder is there) a missing frame is a failure.

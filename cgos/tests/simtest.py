@@ -15,13 +15,14 @@ REF = os.path.join(HERE, 'ref', 'scrape')
 OUT = os.path.join(HERE, 'conform', 'sim')
 sys.path.insert(0, HERE)
 from conform import cursor_mask  # noqa: E402
+from ref_index import scrape  # noqa: E402
 
 def ink_img(im):
     return np.asarray(im.convert('RGB'), dtype=np.int32).sum(axis=2) < 200
 
 def cases(words):
     seen = set()
-    for x in json.load(open(os.path.join(REF, 'index.json'))):
+    for x in scrape('Calculate/'):
         p = x['path']
         tail = p.rsplit('/', 1)[1]
         if not ((p.startswith('Calculate/type/') and tail in ('typed', 'result'))

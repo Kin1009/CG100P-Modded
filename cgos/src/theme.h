@@ -147,7 +147,7 @@ uint16_t theme_grid_colour(void);
 /* A tagged pixel's Casio colour (tests: frames in a theme compare with Light's) */
 uint16_t theme_untag(uint16_t c);
 
-/* FEMBOY: the extras of a palette with .extras set (only Femboy). They are drawn
+/* FEMBOY: the extras of a palette with .extras set (Femboy, Gay and their dark ones). They are drawn
    on the way to the display too, so VRAM, every screen and every key are as in
    any other theme; each one goes only where the frame is empty (the bar's, the
    lit row's or the page's own colour all round it), so nothing is covered and
