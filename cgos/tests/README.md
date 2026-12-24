@@ -47,6 +47,8 @@
 - v200aqafmtest.py (V200AQAFM): Further Maths for AQA 7367. 30 typical questions from HOME with their key counts (a change that needs
   more keys fails), a question of each method that is new or was wrong, no raw template codes on any screen, A-level first in the
   search, + off. `v200aqafm_check.py` (a venv with SymPy and mpmath) works the same answers out apart from the program.
+- v200fmoptstest.py (V200FMOPTS): the Further options of OCR, OCR MEI and Edexcel: 97 questions, one or more of each new kind, with
+  answers; every board's word for a topic finds it, A-level first, + off. `v200fmopts_check.py` (SymPy) works the answers out apart.
 - v200paperstest.py (V200PAPERS): a sentence typed as a question prints it finds its tool in the first three rows, from HOME and in
   Solve a Question; sentences in the suite's own words.
 - v110keystest.py (V110KEYS): keys and screens against the OS, as one table. Each line of `v110keys_ref/keys.txt` is a frame's
