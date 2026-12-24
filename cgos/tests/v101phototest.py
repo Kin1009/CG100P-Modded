@@ -16,6 +16,7 @@
   5. v1db_ref has no masked frame left.
     python3 tests/v101phototest.py [-v]"""
 import json
+import scratch
 import os
 import random
 import struct

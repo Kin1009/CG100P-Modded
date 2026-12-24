@@ -20,6 +20,7 @@ last key), when CG100+ is left (main.c) and before a power-off (keywait.c power_
    (all five rows on the screen, number keys pick) against tests/v101set_ref/, and its row's value after a pick
    python3 tests/v101settest.py [-v] [--record]"""
 import os, subprocess, sys, tempfile
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)

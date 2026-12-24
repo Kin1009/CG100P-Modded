@@ -14,6 +14,7 @@
 The sim prints "SHOWN x y text" (as drawn) beside "MATH x y text" (the items) when they differ.
 """
 import os, re, struct, subprocess, sys, tempfile
+import scratch
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = os.environ.get('EZ3_SIM', '../sim/build/sim')     # (another build's sim: what the checks say before the fixes)
 words = [a for a in sys.argv[1:] if not a.startswith('-')]

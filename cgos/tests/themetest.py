@@ -19,6 +19,7 @@
 --sheets DIR: also writes a screenshot sheet per theme (DIR/<theme>.png) and one of all (DIR/all.png).
 Prints 'passed N of M'."""
 from tabline import norm
+import scratch
 import io, itertools, math, os, re, struct, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageDraw

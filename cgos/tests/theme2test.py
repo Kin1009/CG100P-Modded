@@ -22,6 +22,7 @@ and a proper selector rather than the drop down"; 23:14 Femboy's "screen tearing
    less than theme1's every-row mapping (instructions per frame, SIM_PANELCOST).
 Prints 'passed N of M'."""
 import io, itertools, math, os, re, subprocess, sys, tempfile
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))

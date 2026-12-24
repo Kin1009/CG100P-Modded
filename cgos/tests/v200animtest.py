@@ -17,6 +17,7 @@ styles and effects, Start-up Animation, animations from a file.
 
 Prints 'passed N of M'."""
 import io, random, re, struct, sys, partfiles
+import scratch
 from v200animlib import *
 os.chdir(HERE)
 VERB = '-v' in sys.argv

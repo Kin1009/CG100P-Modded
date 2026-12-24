@@ -12,6 +12,7 @@
     tests/v200holdtest.py [word ...]       the checks whose name has a word
 """
 import os, random, subprocess, sys, tempfile
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = os.environ.get('COST_SIM', '../sim/build/sim')

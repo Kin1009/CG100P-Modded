@@ -26,6 +26,7 @@ only when <gint/config.h> defines GINT_CU, so CG100+ builds on both.
      has neither. lib keeps today's code for the shared toolchain.
     python3 tests/gint1test.py [-v]"""
 import os, re, struct, subprocess, sys
+import scratch
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 VERB = '-v' in sys.argv
 GCU = os.path.expanduser(os.environ.get('GINT_CU_SRC', '~/dev/gint-cu'))
@@ -46,7 +47,7 @@ def read(p):
     except OSError: return ''
 
 # ---------------------------------------------------------------- 1. the key wait
-exe = '/tmp/gint1keys_%d' % os.getpid()
+exe = scratch.DIR + '/gint1keys_%d' % os.getpid()
 r = subprocess.run(['gcc', '-O1', '-w', '-DKEYS_HOST', '-DKEYS_TICKLESS', '-I', '../../lib', '-I', '../sim',
                     '-o', exe, '../../lib/keys.c', 'gint1keys.c'], capture_output=True, text=True)
 check(r.returncode == 0, 'gint1keys.c builds: ' + r.stderr[:300])

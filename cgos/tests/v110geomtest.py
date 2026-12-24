@@ -14,6 +14,7 @@
            Geometry's two zlib pictures are unpacked when it opens, not at start (v103powertest's ON times).
 Prints 'passed N of M'."""
 import io, json, os, re, subprocess, sys
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image
@@ -35,7 +36,7 @@ def run(keys, **kw):
         if k.startswith('SIM_'): env.pop(k)
     env.update(SIM_APP='os', SIM_TEXTLOG='1')
     env.update(kw)
-    p = subprocess.run([SIM] + keys.split(), capture_output=True, timeout=120, env=env, cwd='/tmp')
+    p = subprocess.run([SIM] + keys.split(), capture_output=True, timeout=120, env=env, cwd=scratch.DIR)
     return p.returncode, p.stdout, p.stderr.decode('latin-1')
 
 def last_texts(err):
@@ -88,7 +89,7 @@ SCR = ['mb_ang2', 'pk_ang2', 'sc_tri_box', 'mb_kinds', 'mb_type', 'mb_lock', 'mb
        'anim_st_list', 'anim_tr']
 def one(a):
     t, n = a
-    lg = '/tmp/v110geom_%d_%s.log' % (t, n)
+    lg = scratch.DIR + '/v110geom_%d_%s.log' % (t, n)
     if os.path.exists(lg): os.remove(lg)
     rc, _, _ = run(kj[n]['sim'], SIM_THEME=str(t), SIM_THEMECHECK='1', SIM_THEMELOG=lg)
     bad = open(lg).read().strip() if os.path.exists(lg) else ''

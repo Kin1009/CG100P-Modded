@@ -12,6 +12,7 @@ and the Graph&Table inputs of package GT4.
 2. Values through sim --eval: `y is the italic y (m2_to_ascii's form), "@y1=expr"
    stores a function memory (r, X, t: an r=, X= or Param row)."""
 import json, os, sys, subprocess, io, shutil, tempfile, math
+import scratch
 import numpy as np
 from PIL import Image
 from conform import cursor_mask

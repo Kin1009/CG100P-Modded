@@ -10,6 +10,7 @@ src: every world switch in lib and cgos/src is inside cg_remote_hold / cg_remote
 tool: cgos/tools/cg100-remote's ls, get, rm and log against the same build; its screenshot is the panel's rows.
     python3 tests/v110linktest.py [-v]"""
 import importlib.machinery, importlib.util, os, re, shutil, struct, subprocess, sys, tempfile
+import scratch
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
 V = '-v' in sys.argv

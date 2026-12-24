@@ -2,6 +2,7 @@
 """V200ANIM: the contact sheets and GIFs in docs/shots/v200anim/ (REPORT-v200anim.md).  python3 tests/v200animsheets.py [name ...]
 The simulator's frames at the calculator's own times (a step 20 ms, a GIF's finest; the calculator: 8 to 16)."""
 import io, sys
+import scratch
 from PIL import Image, ImageDraw, ImageFont
 from v200animlib import *
 OUT = HERE + '/../../docs/shots/v200anim'

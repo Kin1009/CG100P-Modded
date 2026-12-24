@@ -13,6 +13,7 @@ LATE(name) has unpacked them, and the simulator, where they are always there, wo
              simulator's; and at each closing all of the memory is searched for pointers into the part that goes: only its own files may keep one.
 Prints 'passed N of M'."""
 import bisect, glob, os, re, shutil, subprocess, sys, tempfile
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 from sciplay import LET
 os.chdir(os.path.dirname(os.path.abspath(__file__)))

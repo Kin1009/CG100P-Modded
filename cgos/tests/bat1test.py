@@ -20,6 +20,7 @@
      Off 60 Min. turns off at 60 min, Backlight 1 Min. dims at 1 min), from HOME as a student would.
     python3 tests/bat1test.py [-v]"""
 import os, re, subprocess, sys, tempfile
+import scratch
 from conform import strip_keep          # V101FIX: the lists' right-hand strips are not compared
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = os.environ.get('BAT1_SIM', '../sim/build/sim')
@@ -55,7 +56,7 @@ def events(err, what):
 
 # 1. the key layer ---------------------------------------------------------------------------
 def keys_layer():
-    exe = '/tmp/bat1keys_%d' % os.getpid()
+    exe = scratch.DIR + '/bat1keys_%d' % os.getpid()
     r = subprocess.run(['gcc', '-O1', '-w', '-DKEYS_HOST', '-I', '../../lib', '-I', '../sim', '-o', exe,
                         '../../lib/keys.c', 'bat1keys.c'], capture_output=True, text=True)
     check(r.returncode == 0, 'bat1keys.c builds: ' + r.stderr[:300])

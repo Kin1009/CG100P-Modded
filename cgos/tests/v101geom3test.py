@@ -10,6 +10,7 @@
 4. exact   + shows a length, a radius, a circumference, a circle's area exactly as well; plain Casio shows none of them.
 Prints 'passed N of M'."""
 import glob, os, re, shutil, struct, subprocess, sys, tempfile
+import scratch
 HERE = os.path.dirname(os.path.abspath(__file__))
 SIM = os.path.join(HERE, '..', 'sim', 'build', 'sim')
 VERB = '-v' in sys.argv
@@ -27,7 +28,7 @@ def run(keys, store=None, plus=False):
     env.update(SIM_APP='os', SIM_TEXTLOG='1')
     if not plus: env.update(SIM_VANILLA='1', SIM_RAD='1')
     if store: env['SIM_STORE'] = store
-    p = subprocess.run([SIM] + keys.split(), capture_output=True, timeout=60, env=env, cwd='/tmp')
+    p = subprocess.run([SIM] + keys.split(), capture_output=True, timeout=60, env=env, cwd=scratch.DIR)
     return p.returncode, p.stdout, p.stderr.decode('latin-1')
 def texts(err):
     i = err.rfind('\nKEY ')

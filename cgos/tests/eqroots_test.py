@@ -2,6 +2,7 @@
 """Check cgos/src/eqroots.c against NumPy (and exact answers against their
 own decimal values).   python3 cgos/tests/eqroots_test.py"""
 import os, subprocess, random, math, sys, tempfile
+import scratch
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, '..', 'src')

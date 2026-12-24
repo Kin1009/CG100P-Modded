@@ -16,6 +16,7 @@
            their own text; and a build with the COLD files and popup.c reporting, started fresh and with what other apps stored
 6. themes  every theme: no colour a theme does not map (SIM_THEMECHECK); Full Screen"""
 import json, re, sys, numpy as np, subprocess, io, os, tempfile, shutil
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal as Dec, getcontext
 from PIL import Image
@@ -235,7 +236,7 @@ SCR = {'list': 'EXP', 'name': 'EXP OK', 'solve for': 'EXP OK DOWN', 'answer': GC
        'bond': BOND, 'bond graph': BOND + ' NEXTTAB TOOLS OK RIGHT', 'memorandum': BOND + ' TOOLS 3', 'coupon': BOND + ' TOOLS 3 TOOLS OK'}
 def theme(a):
     t, n = a
-    lg = '/tmp/v1fin_%d_%d_%s.log' % (os.getpid(), t, n.replace(' ', '_'))
+    lg = scratch.DIR + '/v1fin_%d_%d_%s.log' % (os.getpid(), t, n.replace(' ', '_'))
     rc = run(SCR[n], SIM_THEME=str(t), SIM_THEMECHECK='1', SIM_THEMELOG=lg)[0]
     bad = open(lg).read().strip() if os.path.exists(lg) else ''
     if os.path.exists(lg): os.remove(lg)

@@ -32,6 +32,7 @@ Animation until V1IMP, whose label ran into its toggle).
   src     lib/power.c and keywait.c
 """
 import os
+import scratch
 import re
 import struct
 import subprocess

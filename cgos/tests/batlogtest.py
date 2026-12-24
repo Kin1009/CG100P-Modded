@@ -26,6 +26,7 @@ after a day; "one tick on one day is still too fast". This job measures only.
   size   the calculator build in what the loader copies to RAM (a file of 3,633,152 bytes)
     python3 tests/batlogtest.py [-v] [--record]"""
 import ctypes
+import scratch
 from conform import strip_keep          # V101FIX: the lists' right-hand strips are not compared
 import importlib.machinery
 import importlib.util

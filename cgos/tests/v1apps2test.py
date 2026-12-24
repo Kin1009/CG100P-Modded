@@ -9,6 +9,7 @@ ask panel's corner, each against the real OS 02.20 (REPORT-v1apps2.md).
   come out byte for byte as the real OS (or CG100+ in cgemu) wrote it.
     python3 tests/v1apps2test.py [-v] [name-prefix]"""
 import base64
+import scratch
 from conform import strip_keep          # V101FIX: the lists' right-hand strips are not compared
 import json
 import os

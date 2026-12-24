@@ -26,6 +26,7 @@ Question, the tour, the crash screen, Version and Licence, Calculate's Tools, Se
     SIM_THEMECHECK), and with Question off HOME (the other HOME layout).
 Prints 'passed N of M'."""
 import io, os, re, subprocess, sys, tempfile, shutil, colorsys
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image

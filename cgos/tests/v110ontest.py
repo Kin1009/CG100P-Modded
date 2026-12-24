@@ -12,6 +12,7 @@
            right, the name over the organization); with none the picture is as before; the hook's file follows it
     python3 tests/v110ontest.py [-v]"""
 import ctypes, os, re, shutil, struct, subprocess, sys, tempfile
+import scratch
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
 V = '-v' in sys.argv

@@ -8,7 +8,7 @@ import os, re, struct, subprocess, threading
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOMED = os.path.expanduser('~')
-WORK = os.environ.get('CG_V200ANIM_WORK', os.path.join(HOMED, 'dev/cg100/v200anim/t'))
+WORK = os.environ.get('CG_V200ANIM_WORK', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', 'v200anim'))
 os.environ['CG_V101_WORK'] = WORK + '/base'
 import emustore                                         # noqa: E402
 import v101emu as E                                     # noqa: E402

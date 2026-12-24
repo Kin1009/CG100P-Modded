@@ -25,6 +25,7 @@ System > Battery Settings > Power Mode: Battery Saver, Normal (the default), Fas
          screen (extras off) unchanged and the clock never touched there.
 """
 import ctypes
+import scratch
 import os
 import random
 import re
