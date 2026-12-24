@@ -119,7 +119,8 @@ def emu():
         ptr = re.search(r'^peek \S+ ((?:[0-9a-f]{2} ?)+)', A.drv('load=' + S['light'], 'peek=%08x:32' % at), re.M).group(1).replace(' ', '')
         heaps = ['peek=%08x:20' % (int(x, 16) + 36) for x in re.findall('.{8}', ptr) if int(x, 16)]
         # (straight to the graph: OK on a row of the Function tab leaves an Undo step, which is kept)
-        visit = ['press=9', 'wait=900', 'press=NEXTTAB', 'wait=700', 'press=NEXTTAB', 'wait=2500', *P('LEFT LEFT UP', 150), 'press=TOOLS', 'wait=400', 'press=3', 'wait=1200', 'press=RIGHT', 'wait=400', 'press=HOME', 'wait=900']
+        # (the waits: a tap in the emulator lasts a few looks at the keys, and is over before a picture being drawn is left)
+        visit = ['press=9', 'wait=2500', 'press=NEXTTAB', 'wait=700', 'press=NEXTTAB', 'wait=2500', *P('LEFT LEFT UP', 150), 'press=TOOLS', 'wait=400', 'press=3', 'wait=1200', 'press=RIGHT', 'wait=400', 'press=HOME', 'wait=900']
         M = run('light', *GO, 'press=OK', 'wait=3500', 'press=HOME', 'wait=900', *visit, *heaps, *visit * 6, *heaps)
 
         for n, f in F.items():

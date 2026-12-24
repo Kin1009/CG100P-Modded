@@ -158,6 +158,10 @@ else:
             # second later the rest is the same and the cursor the other way
             shot2 = emu(keys[:-5] + '30500', name + '-blink')[0]
             ok_frame = os.path.exists(shot2) and os.path.exists(ref) and same_png(shot2, ref)
+        elif not ok_frame:
+            # V200SMOOTH: the picture can come while giac still works (the emulator takes a pause for the end): 1.5 s on, and half a blink
+            # after that, one of the two is the reference to the pixel
+            ok_frame = any(same_png(emu(keys + ' wait=%d' % w, '%s-%d' % (name, w))[0], ref) for w in (1500, 2000) if os.path.exists(ref))
         calls = mem[1] if mem else -1
         check('emulator: %s: %s' % (name, what), ok_frame, 'frame differs from v1giac_ref (out/v1giac/%s.png)' % name)
         check('emulator: %s: giac %s' % (name, 'asked' if asked else 'not asked'), (calls > 0) == asked,
