@@ -376,7 +376,7 @@ static bool t_nqua(A)
         flf("Simpson's differences go down by 1\xb9" "16 each time: %s + %s\xb9" "15 = %s", nv(S_[k - 1]), nrb(d), nv(b));
         anf(plab(""), "Extrapolated %s", nv(b));
         int q = agree_dp(S_[k - 1], b);
-        if(given && dec_of(a[5]) < q) q = dec_of(a[5]);
+        if(given) for(int f = 5; f < 7; f++) if(a[f][0] && dec_of(a[f]) && dec_of(a[f]) < q) q = dec_of(a[f]);     /* (a value typed 1 is 1.000000) */
         if(isfinite(tv)) { int z = agree_dp(b, tv); if(z < q) q = z; }
         if(q >= 0) { char t[40]; dp_txt(b, q, t, sizeof t); flf("It agrees with S%s to %d decimal place%s", sub_n(N << k), q, q == 1 ? "" : "s"); anf("", "%s (%d d.p.) is secure", t, q); }
     }

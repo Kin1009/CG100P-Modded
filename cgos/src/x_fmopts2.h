@@ -1063,6 +1063,10 @@ static bool t_fdsb(A)
         xa = x0; ya = y0; x0 = y0 = 0;
     }
     if(second && x0 && !d0) return fail("Missing Value", "dy/dx at the start, or y at\nanother x", 8);
+    for(int s = 20; s < 23 && !hadT; s++) if(c_free_of(sb, SZ) && !c_free_of(sb, s)) {      /* the question's own letter: Y=xU */
+        sb = cas_subst(sb, s, Z);
+        flf("(Z is the question's %c)", 'u' + s - 20);
+    }
     if(!hadT && c_free_of(sb, SZ)) return fail("Syntax ERROR", "In Z (the new y), or T (the\nnew x): Y=xZ, x=e^T", 5);
     cx eq = c_sub(c_arg(sb, 0), c_arg(sb, 1)), res = 0;
     bool two = false;                       /* y = +-..: both of them solutions */

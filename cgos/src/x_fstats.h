@@ -896,8 +896,8 @@ static bool t_fspear(A, uint8_t const *ch)
             double r = sxy / sqrt(sx * sy2);
             sy("(Equal values share the mean of their ranks. The formula is then only approximate.)");
             sy("Exactly: r (pmcc) of the ranks = Sxy" DIV ROOT "(Sxx" TM "Syy) = %s" DIV ROOT "(%s" TM "%s) = %s", gg(sxy), gg(sx), gg(sy2), gn(r, 4));
-            if(board()->edx) { rs = r; an("rs=%s (r of the ranks)", gn(r, 4)); }
-            else { an("rs=%s", gn(rs, 4)); an("r of the ranks=%s", gn(r, 4)); }
+            if(board()->edx) { rs = r; an("rs=%s", gn(r, 4)); }
+            else { an("rs=%s", gn(rs, 4)); an("r of ranks=%s", gn(r, 4)); }
         }
         else an("rs=%s", gn(rs, 4));
         next_part();

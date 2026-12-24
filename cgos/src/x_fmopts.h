@@ -61,6 +61,7 @@ static bool rec_nl(A, cx e, int lo)
             int64_t p, q;
             if(cas_error || !v) return fail("Math ERROR", "A term has no value", 2);
             if(c_rational(v, &p, &q) ? q > 9999 || llabs(p) > 999999 : lt < 0 && fletter(v, -1) < 0) v = c_flt(at_n(v, 0));
+            if(lt >= 0 && i && c_has_float(v)) break;       /* too long to read, and no question goes there */
             snprintf(t, sizeof t, "n=%d: " R0, (int)n0 + i + 1);
             fw(t, v);
             if(i < 3) nx[i] = v;

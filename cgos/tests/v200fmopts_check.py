@@ -195,7 +195,7 @@ q = nbs(40, 0); ck('nbclt', 'W~N(480,1440)', near(q[0], 480, 1e-6) and near(q[1]
 
 rk = lambda L: [sum(j < i for j in L) + Fr(L.count(i) + 1, 2) for i in L]
 X, Y = rk([1, 2, 2, 4, 5, 6]), rk([2, 1, 3, 3, 6, 5]); m = Fr(7, 2); s = lambda A, B: float(sum((i - m) * (j - m) for i, j in zip(A, B)))
-ck('ties', 'rs=0.8143', near(1 - 6 * float(sum((i - j)**2 for i, j in zip(X, Y))) / 210, .8143, 5e-5)); ck('ties', 'r of the ranks=0.8088', near(s(X, Y) / math.sqrt(s(X, X) * s(Y, Y)), .8088, 5e-5))
+ck('ties', 'rs=0.8143', near(1 - 6 * float(sum((i - j)**2 for i, j in zip(X, Y))) / 210, .8143, 5e-5)); ck('ties', 'r of ranks=0.8088', near(s(X, Y) / math.sqrt(s(X, X) * s(Y, Y)), .8088, 5e-5))
 ck('total', 'The groups have 12 together', 7 + 5 == 12 != 13)
 
 # ---- mechanics: the collisions run in time
@@ -215,6 +215,11 @@ u, v = Matrix([4, -3]), Matrix([1, 3]); d = v - u; ck('wall2', 'The wall is alon
 D = lambda f: integrate(integrate(f * (1 + x), (y, 0, x / 2)), (x, 0, 4)); ck('dens1', '(32)÷(11)', D(x) / D(1) == R(32, 11)); ck('dens1', '(8)÷(11)', D(y) / D(1) == R(8, 11))
 ck('zero', 'Math ERROR', D(1).subs(x, 0) != 0 and integrate(1 + x, (x, 0, 0)) == 0)        # (a rod of no length has no centre)
 L = symbols('L', positive=True); D = lambda f: integrate(f * (1 + x / L), (x, 0, L)); ck('dens2', '(5l)÷(9)', zero(D(x) / D(1) - 5 * L / 9))
+# ---- the last ones: a substitution in the question's own letter, T typed as 1, a letter in a recurrence
+Yq = a * x * exp(2 * x) + b * x + x * exp(3 * x) / 3; ck('dsu', 'y=axe^(2x)+bx+(xe^(3x))÷(3)', zero(x**2 * diff(Yq, x, 2) - 2 * x * (x + 1) * diff(Yq, x) + 2 * (x + 1) * Yq - x**3 * exp(3 * x))); ck('dsu', "(Z is the question's u)", True)
+T1 = Fr(1); M1, M2_ = Fr(7123, 10000), Fr(7645, 10000); T2 = (T1 + M1) / 2; S1, S2 = (2 * M1 + T1) / 3, (2 * M2_ + T2) / 3; q = float(S2 + (S2 - S1) / 15)
+ck('mtg', 'Extrapolated 0.7941733333', near(q, .7941733333, 5e-10)); ck('mtg', '0.8 (1 d.p.) is secure', round(q, 1) == round(float(S2), 1) == .8 and round(q, 2) != round(float(S2), 2))
+ck('reck', 'Constant if k = (7)÷(20000)', 2 * 1000 * (1 - Fr(7, 20000) * 1000) - 300 == 1000)
 
 for q, w in sorted(left): total += 1; print('FAIL', q, w, '(not checked here)')
 print('passed %d of %d' % (passed, total))
