@@ -424,10 +424,11 @@ static form_t const sforms[XS_N] = {
         { "Curve y=", F_EXPR, D_NONE, 0, "Curve: its equation as printed,\ne.g. x" "\xe5\xc3" "-3x" SQ "-9x+5", NULL },
         { "Goes through=", F_EXPR, D_NONE, 1, "To find letters in the curve (p,\nq): a point on it, e.g. (-5,37)", "(empty: none)" },
         { "Stationary at x=", F_NUM, D_NONE, 1, "Where dy/dx is 0, if given", "(empty)" } } },
-    [XS_TANGENT] = { "Tangent and Normal", "Tangent and Normal", 3, (field_t const[]){
+    [XS_TANGENT] = { "Tangent and Normal", "Tangent and Normal", 4, (field_t const[]){
         { "Curve y=", F_EXPR, D_NONE, 0, "Curve: its equation as printed,\ne.g. x" SQ "+3x", NULL },
         { "At x=", F_NUM, D_NONE, 1, "At x: the point's x, e.g. 2\n(its y is found)", "?" },
-        { "or gradient=", F_EXPR, D_NONE, 1, "Not told x: the tangent's\ngradient, or the line it is\nparallel to, e.g. y=3x+1", "(if no x)" } } },
+        { "or gradient=", F_EXPR, D_NONE, 1, "Not told x: the tangent's\ngradient, or the line it is\nparallel to, e.g. y=3x+1", "(if no x)" },
+        { "or where y=", F_NUM, D_NONE, 1, "Told y and not x: the point\nwhere the curve has this y", "(if no x)" } } },      /* V200AQAMATHS */
     [XS_AREA] = { "Area Between", "Area Between", 5, (field_t const[]){
         { "Curve y=", F_EXPR, D_NONE, 0, "Curve: its equation as printed", NULL },
         { "Line:", F_CHOICE, D_NONE, 0, "Line: the region's other edge", "x-axis|y=" },
@@ -447,7 +448,7 @@ static form_t const sforms[XS_N] = {
         { "Terms=", F_WHOLE, D_NONE, 1, "Terms: how many terms for\nBinomial expansion (empty: 3)", "(empty: 3)" } } },
     [XS_BINOM] = { "Binomial Expansion", "Binomial Expansion", 5, (field_t const[]){
         { "Bracket=", F_EXPR, D_NONE, 0, "Bracket: as printed, with its\npower, e.g. (1+3x)" "\xe5\xc3", NULL },
-        { "Terms=", F_WHOLE, D_TERMS, 0, "Terms: how many terms, 1 to 12", NULL },
+        { "Terms=", F_WHOLE, D_TERMS, 0, "Terms: how many; or x" SQ " typed, for\n\"up to the term in x" SQ "\"", NULL },
         { "Estimate at x=", F_NUM, D_NONE, 1, "Estimate at x: the small x that\nmakes the question's number\n(empty: none)", "(empty: none)" },
         { "Integral from=", F_NUM, D_NONE, 1, "Integral from, to: when the\nexpansion is integrated\n(empty: none)", "(empty: none)" },
         { "Integral to=", F_NUM, D_NONE, 1, NULL, "(empty: none)" } } },
@@ -616,9 +617,9 @@ static form_t const sforms[XS_N] = {
         { "At x=", F_NUM, D_NONE, 1, "At x: the moment asked\n(empty: in terms of x)", "(empty: in terms of x)" } } },
     [XS_MODEL] = { "Exponential Model", "Exponential Model", 13, (field_t const[]){
         { "Model:", F_CHOICE, D_NONE, 0, "Model: as the question writes\nit (P=Ae^(kt): y is P, x is t)", "y=Ae^(kx)|y=ab^x|y=ax^n|y=c+Ae^(-kx)" },
-        { "From:", F_CHOICE, D_NONE, 0, "From: what the question gives", "Two points|Line: gradient, intercept|Half-life|Time to double|Start and % change" },
+        { "From:", F_CHOICE, D_NONE, 0, "From: what the question gives", "Two points|Line: gradient, intercept|Half-life|Time to double|Start and % change|Points on the log graph" },
         { "Logs:", F_CHOICE, D_NONE, 0, "Logs: ln, or log (base 10)", "ln|log" },
-        { "x" S1 "=", F_NUM, D_NONE, 1, "Two points (x, y) on the model", "(Two points)" },
+        { "x" S1 "=", F_NUM, D_NONE, 1, "Two points (x, y) on the model\n(or read off the log graph: say\nso in From)", "(Two points)" },
         { "y" S1 "=", F_NUM, D_NONE, 1, NULL, "(Two points)" },
         { "x" S2 "=", F_NUM, D_NONE, 1, NULL, "(Two points)" },
         { "y" S2 "=", F_NUM, D_NONE, 1, NULL, "(Two points)" },
@@ -2279,7 +2280,21 @@ static void draw_setup_with(expr_t const *edit, cursor_t const *cur)
 static void draw_setup(void) { draw_setup_with(NULL, NULL); }
 
 /* HOMES2: a row the lit bar can stop on (headings and f(x) are not fields) */
-static bool selectable(int i) { return i >= form->nf || (form->f[i].kind != F_HEAD && form->f[i].kind != F_GIVEN); }
+/* V200AQAMATHS: a row the choice above it makes idle ("(not used)", g(x) with Newton-Raphson, Line y= with the x-axis):
+   EXE, UP and DOWN go past it while it is empty */
+static bool idle_row(int i)
+{
+    if(which != X_SOLVE || fv[i]) return false;
+#ifdef SIM_WRAP_TEXT
+    if(getenv("SIM_ALLROWS")) return false;     /* (imp2test, lettertest: they fill every row by its place) */
+#endif
+    char const *t = xs_field_tag(solve_t, i, ch[which]), *own = form->f[i].tag;
+    if(t && !strcmp(t, "(not used)")) return true;
+    if(!own) return false;                      /* by the row's own words: the two boards' forms have them at different places */
+    if(!strcmp(own, "(Iteration only)") || !strcmp(own, "(for Line: y=)")) return !ch[which][i - 1];
+    return (!strcmp(own, "(tow bar only)") && ch[which][0] != 2) || (!strcmp(own, "(slope only)") && ch[which][0] != 3);
+}
+static bool selectable(int i) { return i >= form->nf || (form->f[i].kind != F_HEAD && form->f[i].kind != F_GIVEN && !idle_row(i)); }
 static void move_line(int d)
 {
     int lines = form->nf + 1;
@@ -2373,6 +2388,11 @@ static void shared_put(int i)
     if(fam < 0 || i != 0 || form != &forms[which]) return;
     m2_free(shared_fx[fam]);
     shared_fx[fam] = fv[0] ? m2_copy(fv[0], NULL, 0) : NULL;
+    if(carry_live && xs_carry_find("curve")) {      /* V200AQAMATHS: f(x) cleared or typed again here: not the older curve in the next form */
+        xs_carry_clear();
+        if(fv[0]) xs_carry_given("curve", fv[0]);
+        else carry_live = false;
+    }
     shared_save();
 }
 
@@ -3306,6 +3326,35 @@ static void not_used(void)
         solve_shown <<= 1;                  /* (these rows are text: their bits are 0) */
     }
 }
+/* V200AQAMATHS: a point as decimals, (0.27, 0.39): each part on its own (cas_expr_decimal takes one number); 0: none */
+static expr_t *point_decimal(expr_t const *x)
+{
+    int n = x->n, from = 1, any = 0;
+    if(n < 5 || x->it[0].kind != IT_CHAR || x->it[0].code != '(' || x->it[n - 1].kind != IT_CHAR || x->it[n - 1].code != ')') return NULL;
+    expr_t *o = m2_new(NULL, 0, false);
+    if(!o) return NULL;
+    cursor_t c = { o, 0 };
+    m2_insert_char(&c, '(');
+    int dep = 0, parts = 0;
+    for(int i = 1; i < n; i++) {
+        item_t const *t = &x->it[i];
+        if(t->kind == IT_CHAR && t->code == '(') dep++;
+        if(t->kind == IT_CHAR && t->code == ')' && i < n - 1) dep--;
+        if(!(i == n - 1 || (!dep && t->kind == IT_CHAR && t->code == ','))) continue;
+        while(from < i && x->it[from].kind == IT_CHAR && x->it[from].code == ' ') from++;
+        expr_t *p = m2_copy_range(x, from, i), *d = m2_new(NULL, 0, false);
+        bool ok = p && d && cas_expr_decimal(p, d);
+        cas_error = 0;
+        if(parts++) m2_insert_string(&c, ", ");
+        if(p) m2_insert_expr(&c, ok ? d : p);
+        any += ok;
+        m2_free(p); m2_free(d);
+        from = i + 1;
+    }
+    m2_insert_char(&c, ')');
+    if(!any || parts < 2) { m2_free(o); return NULL; }
+    return o;
+}
 static bool solve_execute(void)
 {
     static xs_sink_t const sink = { sv_value, sv_shown, sv_line };
@@ -3336,9 +3385,11 @@ static bool solve_execute(void)
     }
     for(int i = 0; i < nrows && i < 64; i++) {     /* FORMAT: the shown answers' decimals */
         if(!(solve_shown >> i & 1) || !rows[i].x) continue;
-        expr_t *d = m2_new(NULL, 0, false);
+        expr_t *d = point_decimal(rows[i].x);
         char t1[200], t2[200];
-        if(d && cas_expr_decimal(rows[i].x, d)) {
+        bool pt = d != NULL;
+        if(!d) d = m2_new(NULL, 0, false);
+        if(d && (pt || cas_expr_decimal(rows[i].x, d))) {
             m2_to_linear(rows[i].x, t1, sizeof t1);
             m2_to_linear(d, t2, sizeof t2);
             if(strcmp(t1, t2)) { rows[i].d = d; any_dec = true; d = NULL; }
@@ -4739,6 +4790,43 @@ static void round_braces(expr_t *e)
     }
 }
 
+/* V200AQAMATHS: an exact answer's decimal beside it, small ("2+1570ln 7/ln 5  \xe6\xb1 1900.247"): the question says "to 2 decimal
+   places", and only FORMAT, which nothing on the screen speaks of, showed it. A number or a point; "=" when the decimal is
+   all of it. Returns its width, 0: none */
+static int approx_text(row_t const *r, char *t, int size)
+{
+    if(which != X_SOLVE || res_dec || !r->d || !r->x || r->blue || r->unit[0]) return 0;
+    char s[120];
+    m2_to_linear(r->d, s, sizeof s);
+    bool list = strchr(s, ',') != NULL, exact = true;
+    int k = 0;
+    if(strlen(s) > 100) return 0;
+    for(char const *p = s; *p; ) {
+        if((*p >= '0' && *p <= '9') || *p == '.') {
+            char *q, b[24];
+            double v = strtod(p, &q);
+            int dg = 0;
+            for(char const *c = p; c < q; c++) dg += *c >= '0' && *c <= '9';
+            if(q == p || *q == 'e' || *q == 'E' || v > 1e7) return 0;
+            if(dg > (list ? 5 : 7)) exact = false;
+            if(xs_acc > 0) xsi_fmt_acc(v, b, sizeof b);     /* (the form's own Accuracy:) */
+            else ev_num_text(v, list ? 5 : 7, '\x87', b, sizeof b);
+            if(strchr(b, '\xa9') || k + strlen(b) + 2 >= (size_t)size - 3) return 0;
+            strcpy(t + 2 + k, b);
+            k += (int)strlen(b);
+            p = q;
+        }
+        else if(strchr("(), -\x87", *p)) { if(k > size - 6) return 0; t[2 + k++] = *p++; }
+        else return 0;
+    }
+    if(!k) return 0;
+    t[2 + k] = 0;
+    if(exact) { memmove(t + 1, t + 2, k + 1); t[0] = '='; }
+    else { t[0] = '\xe6'; t[1] = '\xb1'; }
+    return os_text_width(OSF_MENU, t);
+}
+static bool approx_beside(int tw, int aw) { return RES_X + tw + 14 + aw <= at_right(372); }
+
 static void result_layout(void)
 {
     for(int i = 0; i < rl_npool; i++) m2_free(rl_pool[i]);
@@ -4761,7 +4849,12 @@ static void result_layout(void)
                 if(up < 0) up = 0;
                 int h = up + (down > 24 ? down : r->blue ? down + 4 : 24);
                 int uw = r->unit[0] && !r->blue ? unit_w(r->unit, res_dec && r->d) : 0, tw = label_w(r->lab) + w + uw;
-                if(RES_X + tw <= at_right(r->unit[0] ? 364 : 379)) {      /* (a glyph's last 2 columns are its gap: Integral=18.23333333 fits) */ rl[rl_n++] = (rline_t){ i, 0, h, up, w, { 0 }, fg }; continue; }
+                if(RES_X + tw <= at_right(r->unit[0] ? 364 : 379)) {      /* (a glyph's last 2 columns are its gap: Integral=18.23333333 fits) */ rl[rl_n++] = (rline_t){ i, 0, h, up, w, { 0 }, fg };
+                    char at[48];
+                    int aw = approx_text(r, at, sizeof at);
+                    if(aw && !approx_beside(tw, aw) && rl_n < RL_MAX) rl[rl_n++] = (rline_t){ i, 4, 20, 0, aw, { 0 }, fg };
+                    continue;
+                }
                 /* wider than the screen: label, value and unit as one row that LEFT/RIGHT scroll */
                 expr_t *s = rl_npool < MAXR ? row_expr(r, e) : NULL;
                 if(s) {
@@ -4772,6 +4865,9 @@ static void result_layout(void)
                     over = (over + 23) / 24 * 24;
                     if(over > res_hmax) res_hmax = over;
                     rl[rl_n++] = (rline_t){ i, 3, up + (down > 24 ? down : 24), up, w, { s, 0, 0, 0, 0, 0, false }, fg };
+                    char at[48];
+                    int aw = approx_text(r, at, sizeof at);
+                    if(aw && rl_n < RL_MAX) rl[rl_n++] = (rline_t){ i, 4, 20, 0, aw, { 0 }, fg };
                     continue;
                 }
             }
@@ -4844,6 +4940,7 @@ static void draw_result_(void)
         if(cut) res_more = true;
         if(cut && !page_row(top, l->h, VALUE_Y, TO_TABS)) break;
         if(l->kind == 1) eq_put(RES_X, top + 3, OSF_MENU, l->fg, r->lab);
+        else if(l->kind == 4) { char at[48]; if(approx_text(r, at, sizeof at)) eq_put(at_right(372) - l->w, top, OSF_MENU, OS_BLACK, at); }
         else if(l->kind == 2) wv_draw_at(&l->l, RES_X, top, l->fg, VALUE_Y, cut ? TABS_END : bottom);
         else if(l->kind == 3) {
             int s = res_hx, L = top + l->up;
@@ -4864,6 +4961,9 @@ static void draw_result_(void)
             else m2_draw(e, x, top + l->up, NULL);
             m2_clip_x(-1000, 1000);
             if(r->unit[0] && !r->blue) unit_put(x + l->w, top + l->up, r->unit, res_dec && r->d);      /* x=30 then the degree sign, as written */
+            char at[48];
+            int aw = i < rl_n && approx_text(r, at, sizeof at) ? os_text_width(OSF_MENU, at) : 0;
+            if(aw && approx_beside(x + l->w - RES_X, aw)) eq_put(at_right(372) - aw, top + l->up + 4, OSF_MENU, OS_BLACK, at);
         }
         if(i + 1 < rl_n && l->row < head && rl[i + 1].row >= head)          /* the rule under the headline */
             for(int x = RES_X; x < at_right(372); x += 2) eq_bar(x, top + l->h - 1, x, top + l->h - 1, OS_BLACK);     /* (its last row of pixels: no height added) */
@@ -5129,6 +5229,7 @@ static void enter_form(int w)
     shared_load();                          /* UX8 */
     int fam = family(w);
     if(fam >= 0) { m2_free(fv[0]); fv[0] = shared_fx[fam] ? m2_copy(shared_fx[fam], NULL, 0) : NULL; }
+    if(fam >= 0 && carry_live && xs_carry_find("curve")) { m2_free(fv[0]); fv[0] = m2_copy(xs_carry_find("curve"), NULL, 0); }     /* V200AQAMATHS: the part before's curve */
     line = off = 0;
     err_behind = NULL;
     while(!selectable(line)) line++;
@@ -5204,6 +5305,7 @@ static bool run_form(int w)
     key_wait_release();
     while(1) {
         if(result) {
+            if(family(w) >= 0 && fv[0]) { xs_carry_clear(); xs_carry_given("curve", fv[0]); carry_live = true; }      /* V200AQAMATHS: and its own goes on to the next part */
             if(result_screen()) return true;
             result = false;
             if(want_solve || pasted || xq_draw_e) return false;
@@ -5467,8 +5569,7 @@ bool xq_solve(void (*behind)(void))
         if(t < 0) break;
         if(xq_solve_form(t)) { home = true; break; }
     }
-    carry_live = false;                     /* V1SOLVE2: what a solution carries ends with the visit */
-    xs_carry_clear();
+    carry_live = xs_carry_curve();          /* V1SOLVE2: what a solution carries ends with the visit (V200AQAMATHS: but the curve) */
     return home;
 }
 
@@ -5477,7 +5578,7 @@ bool xq_solve_at(int t, void (*behind)(void))
 {
     LATE(solve);
     if(t < 0 || t >= XS_N) return false;
-    if(xq_solve_form(t)) { carry_live = false; xs_carry_clear(); return true; }
+    if(xq_solve_form(t)) { carry_live = xs_carry_curve(); return true; }
     return xq_solve(behind);
 }
 
@@ -5486,7 +5587,7 @@ bool xq_solve_only(int t)
 {
     LATE(solve);
     if(t < 0 || t >= XS_N) return false;
-    if(xq_solve_form(t)) { carry_live = false; xs_carry_clear(); return true; }
+    if(xq_solve_form(t)) { carry_live = xs_carry_curve(); return true; }
     return false;
 }
 

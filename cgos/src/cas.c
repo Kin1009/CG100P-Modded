@@ -555,6 +555,18 @@ cx c_pow(cx a, cx b)
         if(T(b) == C_FN && N[b].sub == F_LN) return CH(b, 0);
         if(T(b) == C_MUL && NC(b) == 2 && T(CH(b, 0)) == C_NUM && T(CH(b, 1)) == C_FN && N[CH(b, 1)].sub == F_LN)
             return c_pow(CH(CH(b, 1), 0), CH(b, 0));
+        /* V200AQAMATHS: a sum of logs of numbers, as ln(10/3) = ln 2+ln 5-ln 3: the number (a gradient was left 6e^(ln(10/3))) */
+        if(T(b) == C_ADD && NC(b) <= 8) {
+            cx v[8];
+            int n = NC(b), i = 0;
+            for(; i < n; i++) {
+                cx t = CH(b, i), k = 0;
+                if(T(t) == C_MUL && NC(t) == 2 && T(CH(t, 0)) == C_NUM) { k = CH(t, 0); t = CH(t, 1); }
+                if(T(t) != C_FN || N[t].sub != F_LN || T(CH(t, 0)) != C_NUM) break;
+                v[i] = k ? c_pow(CH(t, 0), k) : CH(t, 0);
+            }
+            if(i == n) return c_prod(v, n);
+        }
     }
     cx v[2] = { a, b };
     return mk(C_POW, 0, 2, v);

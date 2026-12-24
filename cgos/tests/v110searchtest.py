@@ -90,7 +90,8 @@ Q = [
     ('binomial expansion', None, 'Binomial  Expansions', ['Binomial Expansion', 'Bracket=']),
     ('area', None, 'Area  Equation', ['Curve y=']),
     ('stationary points', None, 'Stationary Points  Question', ['Stationary Points', 'Curve y=']),   # V200PAPERS: the question form before a command to type
-    ('hypothesis test', None, 'Hypothesis Test', ['Hypothesis Test', '1-Sample Z Test']),
+    # V200AQAMATHS: the two tests that show the hypotheses, the p-value and the conclusion before Statistics' own menu
+    ('hypothesis test', None, 'Binomial Hypothesis Test', ['Binomial Test', 'n=']),
     ('regression', None, 'Regression  Statistics', ['List 1']),
     ('standard deviation', None, 'Mean, SD, quartiles  1-Variable', ['List 1', 'TOOLS > Comment;  IQR = Q3 - Q1']),
     ('tangent', None, 'Tangent to y=f(x)', ['Sketch > Tangent Line']),
@@ -129,7 +130,7 @@ Q = [
     ('iorn', None, 'Iron (Fe, 26)  Periodic Table', ['26 Fe']),
     ('stastics', None, 'Statistics', ['List 1']),
     ('chian rule', None, 'diff()  dy/dx: Differentiate', ['diff(']),
-    ('hypothisis test', None, 'Hypothesis Test', ['1-Sample Z Test']),
+    ('hypothisis test', None, 'Binomial Hypothesis Test', ['Binomial Test', 'n=']),
     ('oxgyen', None, 'Oxygen (O, 8)  Periodic Table', ['8 O']),
     ('avagadro', None, 'Avogadro constant  Constants', ['Physico-Chemical']),
 ]

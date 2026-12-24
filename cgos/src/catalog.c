@@ -35,8 +35,10 @@
 #include "database.h"        /* V110LEARN: Formulae */
 #include "homesearch.h"      /* V110SEARCH: HOME's own rows */
 #include "country.h"         /* V200COUNTRY: the lists' order */
+#include "cs.h"              /* Computer Science */
 #include "sci.h"             /* Database's sciences */
 #include <string.h>
+#include <ctype.h>
 
 void (*catalog_behind)(void);
 
@@ -413,9 +415,9 @@ void cat_hint_draw(int h, int arg, int x0, int y0, int w)
             && (strstr(name, "Binomial") || strstr(name, "Poisson") || strstr(name, "Geo") || strstr(name, "geo")))
         snprintf(t, sizeof t, "One more is right: lower, upper, then the rest");     /* (BinomialCD(3,8,20,0.4): P(3 to 8)) */
     else snprintf(t, sizeof t, "Too many values: it takes %d", na);
-    /* NOV4FIX2: solve()'s equation once something is typed: where Casio keeps > < \x12 \x10 and |x| (AQA Jun20 Q4b, Q8b) */
+    /* NOV4FIX2: solve()'s equation once something is typed: the nearest > < \x12 \x10 and |x| (AQA Jun20 Q4b, Q8b) */
     if(arg == 0 && cat_hint_typed && !strcmp(item_label(cat_help_item[h]), "solve()"))
-        snprintf(t, sizeof t, "> <: CATALOG All>Symbol  |x|: Numeric Calc");
+        snprintf(t, sizeof t, "> < \x12 \x10 |x|: SHIFT CATALOG, then the list");
     int f2 = hint_font(t, w - 6);
     if(f2 < 0) label(x0 + 3 - OS_X, y0 + 22 - OS_Y, OS_BLACK, t, x0 + w - 3 - OS_X);
     else os_text(x0 + 3, y0 + 22, f2, OS_BLACK, t);
@@ -1388,6 +1390,7 @@ static bool screens_tables;                 /* (board()->tables, set where a sea
 #define SOLVE0 0xD000                       /* V1SOLVE: found[] holds SOLVE0 + t for Solve a Question's type t */
 #define SCI0 0xB000                         /* + a science's form (sci.h), or + SCISUB + a science */
 #define SCISUB 0x800
+#define SCI_MOST (SCI_MAX + 84)                       /* forms, sciences and Computer Science's tools together, at most */
 #define NSCI 24                             /* the most listed */
 #define HROW0 0xC000                        /* + a row of hs_rows */
 #define ELEM0 0xC100                        /* + an element's number, 1..118 */
@@ -1798,7 +1801,7 @@ static struct { int8_t type; char const *label, *words; } const clues[] = {
     { XS_SUVAT, 0, "speed|velocity acceleration constant displacement distance time travel ball rest seconds straight particle graph" },
     { XS_VARACC, 0, "displacement|velocity acceleration expression time terms particle moves moving distance speed position seconds" },
     { XS_MODEL, 0, "model modelled population predict january|year years temperature estimate growth log against plot straight fit constants value minutes likely long context days" },
-    { XS_P3MODEL, 0, "initially temperature|model modelled equation maximum predicted value minutes hours constant find formula" },     /* V110MATHS3 */
+    { XS_P3MODEL, 0, "initially temperature|model modelled equation maximum predicted minutes hours constant formula" },     /* V110MATHS3 */
     { XS_P3VENN, 0, "venn|diagram region regions probability event" },
     { XS_P3TABLE, 0, "|table probability probabilities events selected random event independent" },
     { XS_P3PICK, 0, "coins counters replacement|random probability both type same bag box colour places" },
@@ -2032,8 +2035,8 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     { "without replacement", "", 0, XS_P3PICK },
     { "put back", "", 0, XS_P3PICK },
     { "put back", "", "At least 1 =", 0 },
-    { "diagram", "tree box scatter histogram force forces argand cumulative", 0, XS_P3VENN },
-    { "diagram", "tree box scatter histogram force forces argand cumulative", 0, XS_VENN },
+    { "diagram", "graph tree box scatter histogram force forces argand cumulative", 0, XS_P3VENN },
+    { "diagram", "graph tree box scatter histogram force forces argand cumulative", 0, XS_VENN },
     { "outlier", "scatter correlation regression", 0, XS_P3DATA },
     { "summarised data", "", 0, XS_P3DATA },
     { "compare mean", "", 0, XS_P3DATA },
@@ -2055,7 +2058,8 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     { "random variable mean variance", "discrete table density continuous", 0, XS_BDIST },
     { "product moment", "regression residual hypothesis test", "Correlation r", 0 },
     { "removed", "", 0, XS_P3DATA },
-    { "equation curve", "tangent normal parametric circle area stationary line sketch translated stretch cartesian", 0, XS_DE },
+    { "equation curve gradient", "tangent normal parametric circle area stationary line sketch translated stretch cartesian point points", 0, XS_DE },
+    { "equation curve passes", "tangent normal parametric circle area stationary line sketch translated stretch cartesian", 0, XS_DE | AT_HOME },
     { "radioactive", "", 0, XS_MODEL },
     { "temperature", "correlation normal standard hypothesis", 0, XS_P3MODEL },
     { "modelled equation", "distribution differential", 0, XS_P3MODEL },
@@ -2205,6 +2209,69 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     /* V200PAPERS: how AQA's questions say it, each in three papers or more (Calculate's search as it was) */
     { "dx", "dy terms", "integrate()", AT_HOME },
     { "xy", "", 0, XS_IMPLICIT | AT_HOME },
+    /* V200AQAMATHS: the same, each checked against 1662 questions: the words, and what most of those questions need */
+    { "ascending", "", 0, XS_BINOM | AT_HOME },
+    { "first terms", "sequence series arithmetic geometric sum common ratio difference", 0, XS_BINOM | AT_HOME },
+    { "valid", "claim comment test model conclusion hypothesis sample data assumption distribution", 0, XS_BINOM | AT_HOME },
+    { "approximation", "normal root newton area percentage error trapezium integral sin cos tan angle", 0, XS_BINOM | AT_HOME },
+    { "hypothesis mean", "correlation", 0, XS_NTEST | AT_HOME },       /* the two tests with their lines, before Statistics' Z Test */
+    { "significance mean", "correlation", 0, XS_NTEST | AT_HOME },
+    { "hypothesis", "correlation mean normal", 0, XS_BTEST | AT_HOME },
+    { "significance", "correlation mean normal", 0, XS_BTEST | AT_HOME },
+    { "hypothesis", "correlation mean", 0, XS_NTEST | AT_HOME },
+    { "significance", "correlation mean", 0, XS_NTEST | AT_HOME },
+    { "hypothesis", "correlation", 0, XS_BTEST | AT_HOME },
+    { "significance", "correlation", 0, XS_BTEST | AT_HOME },
+    { "mean changed", "", 0, XS_NTEST | AT_HOME },              /* "...test whether the mean has changed" */
+    { "mean increased", "", 0, XS_NTEST | AT_HOME },
+    { "mean decreased", "", 0, XS_NTEST | AT_HOME },
+    { "mean reduced", "", 0, XS_NTEST | AT_HOME },
+    { "mean different", "", 0, XS_NTEST | AT_HOME },
+    { "proportion changed", "", 0, XS_BTEST | AT_HOME },
+    { "proportion increased", "", 0, XS_BTEST | AT_HOME },
+    { "proportion decreased", "", 0, XS_BTEST | AT_HOME },
+    { "displacement", "constant uniform vector resultant bearing", 0, XS_VARACC | AT_HOME },
+    { "expression velocity", "vector", 0, XS_VARACC | AT_HOME },
+    { "velocity terms", "vector", 0, XS_VARACC | AT_HOME },
+    { "force terms", "vector", 0, XS_VARACC | AT_HOME },
+    { "velocity graph", "formula", 0, XS_VTGRAPH | AT_HOME },
+    { "particle under", "gravity", 0, XS_FMA | AT_HOME },
+    { "defined function", "random probability inverse composite", 0, XS_FUNC | AT_HOME },
+    { "necessary", "", 0, XS_BDIST | AT_HOME },
+    { "assumption distribution", "sample normal", 0, XS_BDIST | AT_HOME },
+    { "mean number", "sample normal data", 0, XS_BDIST | AT_HOME },
+    { "collect", "like together", "Sampling", AT_HOME },
+    { "discrete random", "", "Discrete", AT_HOME },
+    { "discrete variable", "", "Discrete", AT_HOME },
+    { "discrete table", "", "Discrete", AT_HOME },
+    { "probability distribution", "normal binomial normally", "Discrete", AT_HOME },
+    { "diagrams graph", "", "Graph&Table", AT_HOME },
+    { "probability more", "normal", 0, XS_BDIST | AT_HOME },
+    { "probability fewer", "normal", 0, XS_BDIST | AT_HOME },
+    { "probability less", "", 0, XS_NORMAL | AT_HOME },
+    { "probability greater", "", 0, XS_NORMAL | AT_HOME },
+    { "gradient curve", "stationary given passes implicit parametric tangent normal zero", 0, XS_TANGENT | AT_HOME },
+    { "lines parallel", "vector vectors shape trapezium", "Lines and Points", AT_HOME },
+    { "line parallel", "vector vectors shape trapezium tangent", "Lines and Points", AT_HOME },
+    { "probability most", "normal", 0, XS_BDIST | AT_HOME },
+    { "probability least", "normal one", 0, XS_BDIST | AT_HOME },
+    { "probability exactly", "normal", 0, XS_BDIST | AT_HOME },
+    { "series", "binomial expansion maclaurin arithmetic taylor sum difference", "Geometric Series", AT_HOME },
+    { "trapezium", "velocity speed parallel sides quadrilateral", "Trapezium Rule", AT_HOME },
+    { "savings", "", "Geometric Series", AT_HOME },
+    { "vertically upwards", "slope", 0, XS_SUVAT | AT_HOME },
+    { "freely gravity", "projectile projected angle", 0, XS_SUVAT | AT_HOME },
+    { "maximum height", "projectile projected angle vertically", 0, XS_PROJ | AT_HOME },
+    { "modulus", "vector vectors complex argument elasticity elastic sketch", "solve()", AT_HOME },
+    { "proof sum", "", 0, XS_EPROOF },          /* (Edexcel's: its name) */
+    { "counter example", "", 0, XS_PROOF | AT_HOME },
+    { "proof", "sequence series", 0, XS_PROOF | AT_HOME },
+    { "small values", "", "Small Angles", AT_HOME },
+    { "estimate", "mean standard deviation area integral ordinates trapezium root expansion histogram frequency distance median", 0, XS_MODEL | AT_HOME },
+    { "sketch curve", "region gradient normal shade", "Graph&Table", AT_HOME },
+    { "curve equation", "tangent normal parametric circle area region bounded shaded enclosed translated translation stretch transformation transformations maps mapped sketch gradient passes line dx dt integral", 0, XS_STAT | AT_HOME },
+    { "equation curve", "tangent normal parametric circle area stationary line sketch translated stretch cartesian", 0, XS_DE | AT_HOME },
+    { "express form", "integers sin cos partial fractions vector complex", "compsq()", AT_HOME },
     { "sketch", "region gradient normal shade", "Graph&Table", AT_HOME },
     { "exact value sin", "", "trigexact()", AT_HOME },
     { "exact value cos", "", "trigexact()", AT_HOME },
@@ -2370,8 +2437,12 @@ static struct { char const *words, *not; } const further_words[] = {
 /* a word of q starts with w (solutions: solution; not by stems: "limit" is not "limitation") */
 static bool q_word(char const *q, char const *w)
 {
-    size_t k = strlen(w);
-    for(char const *p = q; *p; p++) if((p == q || p[-1] == ' ') && !strncmp(p, w, k)) return true;
+    /* V200AQAMATHS: a letter only as a word of its own ("terms t" found Variable Acceleration for "first three terms") */
+    for(char const *p = q; *p; p++) if(*p == *w && (p == q || p[-1] == ' ')) {
+        int k = 1;
+        while(w[k] && p[k] == w[k]) k++;
+        if(!w[k] && (k > 1 || !p[1] || p[1] == ' ')) return true;
+    }
     return false;
 }
 static int row_by_label(char const *l)
@@ -2515,19 +2586,35 @@ static char const *sci_name(int i, char const **keys)
     static char t[48];
     sci_subject_t const *sb = NULL;
     sci_row_t const *f = i < sci_count() ? sci_form(i, &sb) : NULL;
+    int own = f ? -1 : i - sci_count() - sci_subjects();         /* Computer Science behind them: its tools, then itself */
+    if(own >= 0) {
+        char const *k = "", *l = own < cs_count() ? cs_name(own, &k) : "Computer Science";
+        if(keys) { *keys = k; return l; }
+        snprintf(t, sizeof t, "%s  %s", l, own < cs_count() ? "Computer Science" : "Database");
+        return t;
+    }
     if(!f) sb = sci_subject(i - sci_count());
     if(keys) { *keys = f ? f->keys : ""; return f ? f->name : sb->name; }
     snprintf(t, sizeof t, "%s  %s", f ? f->name : sb->name, f ? sb->name : "Database");
     return t;
 }
+static int sci_all(void) { return sci_count() + sci_subjects() + (cs_count() ? cs_count() + 1 : 0); }
+static uint32_t sci_starts[SCI_MOST], sci_pairs[SCI_MOST];      /* the letters its words start with (bit 31: read), and their first two mixed: most forms have none with q's */
+static void sci_rows_same(void)             /* a board chosen or a part put there since: the numbers are other rows' */
+{
+    static int count, cs;
+    if(count == sci_count() && cs == cs_count()) return;
+    count = sci_count(); cs = cs_count();
+    memset(sci_starts, 0, sizeof sci_starts);
+}
 static int sci_score1(int i, char const *q)
 {
     static kept_t m;
-    static uint32_t starts[256];            /* the letters its words start with (bit 31: read): most forms have none with q's */
+    uint32_t *starts = sci_starts, *pairs = sci_pairs;
     char const *k, *l;
     if(!q[0] || !q[1]) return 255;
     unsigned c = (unsigned)(q[0] | 32) - 'a';
-    if(c < 26 && i < 256) {
+    if(c < 26 && i < SCI_MOST) {
         if(!starts[i]) {
             char const *t[2];
             t[0] = sci_name(i, &t[1]);
@@ -2535,10 +2622,10 @@ static int sci_score1(int i, char const *q)
             for(int j = 0; j < 2; j++)
                 for(char const *p = t[j]; *p; p++) {
                     unsigned d = (unsigned)(*p | 32) - 'a';
-                    if(d < 26 && (p == t[j] || !word_char(p[-1]))) starts[i] |= 1u << d;
+                    if(d < 26 && (p == t[j] || !word_char(p[-1]))) { starts[i] |= 1u << d; pairs[i] |= 1u << ((d * 11 + (p[1] | 32)) & 31); }
                 }
         }
-        if(!(starts[i] >> c & 1)) return 255;
+        if(!(starts[i] >> c & 1) || (isalpha((uint8_t)q[1]) && !(pairs[i] >> ((c * 11 + (q[1] | 32)) & 31) & 1))) return 255;
     }
     uint8_t *s = kept_score(&m, i, q);
     if(!*s) { l = sci_name(i, &k); *s = keep(name_score(l, (int)strlen(l), k, q, false)); }
@@ -2554,15 +2641,17 @@ static bool one_out(char const *a, int n, char const *q)        /* one letter ch
 }
 static bool sci_near(char *w)                               /* w as the science word it nearly is */
 {
-    int n = sci_count(), from = board_gcse() ? sci_first(&sci_gcse) : 0, m = (int)strlen(w);
+    int own = sci_count(), m = (int)strlen(w), n = m < 6 ? own : sci_all();     /* (at each letter: no more than it needs) */
+    int from = board_gcse() ? sci_first(&sci_gcse) : 0;
     for(int j = 0; j < n; j++) {
         char const *k;
-        sci_name((j + from) % n, &k);
+        int i = j < own ? (j + from) % own : j, min = i < own ? 5 : 7;              /* (Computer Science has everyday words: "matrox" is no matrix) */
+        sci_name(i, &k);
         while(*k) {
             char const *e = k;
             for(char c; (c = *e) && c != ' '; ) e++;
             int l = (int)(e - k);
-            if(l < 31 && l >= m - 1 && l <= m + 1 && one_out(k, l, w)) { memcpy(w, k, l); w[l] = 0; return true; }
+            if(l < 31 && l >= min && l >= m - 1 && l <= m + 1 && one_out(k, l, w)) { memcpy(w, k, l); w[l] = 0; return true; }
             k = e + (*e == ' ');
         }
     }
@@ -2628,15 +2717,16 @@ static int sci_order(int i)
 }
 static __attribute__((noinline)) int home_sci(char const *raw, uint16_t *found, int n)
 {
-    uint8_t sc[SCI_MAX + 4];
-    uint16_t of[SCI_MAX + 4], pick[NSCI];
+    uint8_t sc[SCI_MOST];
+    uint16_t of[SCI_MOST], pick[NSCI];
     uint16_t gcse[NSCI];
     int gn = 0;
     char q[80] = "", w[72];
-    int all = sci_count() + sci_subjects(), at = 0, low = 255;
+    int all = sci_all(), at = 0, low = 255, cs0 = sci_count() + sci_subjects(), lowc = 255;     /* (from cs0 on: Computer Science) */
     uint32_t maths = words_hit;
-    if(!os_extras || !sci_subjects()) return n;
-    if(all > SCI_MAX + 4) all = SCI_MAX + 4;
+    if(!os_extras || !all) return n;
+    sci_rows_same();
+    if(all > SCI_MOST) all = SCI_MOST;
     static struct { char typed[24], read[32]; } was[8];     /* the words before the one being typed: read once, not at each letter */
     int j = 0;
     for(char const *p = raw; next_word(&p, w); j++) {
@@ -2656,19 +2746,22 @@ static __attribute__((noinline)) int home_sci(char const *raw, uint16_t *found, 
     for(int i = 0; i < all; i++) {
         int s = words_score(sci_score1, i, q);
         sc[i] = (uint8_t)(s > 255 ? 255 : s);
-        if(sc[i] < low) low = sc[i];
+        if(i < cs0 && sc[i] < low) low = sc[i];
+        if(i >= cs0 && sc[i] < lowc) lowc = sc[i];
         if(i >= from && i < forms && sc[i] < best) best = sc[i];
     }
-    if(low == 255 || low / MISS * 2 > wq.n) return n;
+    if(lowc / MISS > low / MISS || lowc / MISS * 2 > wq.n) lowc = 255;
+    if(low / MISS * 2 > wq.n) low = 255;
     /* GCSE Maths' forms are kept apart for the end: up there they are in the order of their words */
     if(best < 255 && best / MISS * 2 <= wq.n && (best < MISS || !q_whole))
         for(int s = best / MISS * MISS, e = s + MISS; s < e; s++)
             for(int i = from; i < forms; i++) if(sc[i] == s && gn < NSCI) { gcse[gn++] = (uint16_t)(SCI0 + i); sc[i] = 255; }
-    for(int i = 0; i < all; i++) of[i] = sc[i] / MISS == low / MISS && !(gn && sc[i] == 255) ? (uint16_t)sci_order(i) : 0xffff;
+    of[0] = 0xffff;                         /* (Computer Science installed, and no science) */
+    for(int i = 0; i < cs0; i++) of[i] = low != 255 && sc[i] / MISS == low / MISS && !(gn && sc[i] == 255) ? (uint16_t)sci_order(i) : 0xffff;
     bool ours = maths != (1u << wq.n) - 1;                  /* a word that no maths row has, or the words together in a form */
     for(; at < NSCI - gn; at++) {
         int b = 0;
-        for(int i = 1; i < all; i++) if(of[i] < of[b]) b = i;
+        for(int i = 1; i < cs0; i++) if(of[i] < of[b]) b = i;
         if(of[b] == 0xffff) break;
         ours |= of[b] < APART;
         of[b] = 0xffff;
@@ -2706,6 +2799,14 @@ static __attribute__((noinline)) int home_sci(char const *raw, uint16_t *found, 
         fputc('\n', stderr);
     }
 #endif
+    /* Computer Science's tools behind all that, for it has everyday words; before it for a term that maths has not */
+    int first = lowc < MISS && cs_term(q) ? 0 : n, k = first;
+    for(int s = lowc / MISS * MISS, e = s + MISS; s < e && lowc != 255; s++)
+        for(int i = cs0; i < all && at < NSCI - gn; i++) if(sc[i] == s) {
+            memmove(found + k + 1, found + k, (size_t)(n - k) * sizeof *found);
+            found[k++] = (uint16_t)(SCI0 + SCISUB + i - sci_count());
+            n++; at++;
+        }
     return n;
 }
 
@@ -2727,7 +2828,13 @@ static int means_first(char const *q, uint16_t *found, int n, bool home)
     own_first(q, found, n);
     further_after(q, found, n);
     if(home && !q_whole && strchr(q, ' ')) n = clues_first(q, found, n);
+    uint32_t first = 0;                     /* V200AQAMATHS: the letters q's words start with: most rules stop there */
+    for(char const *p = q; *p; p++) if(p == q || p[-1] == ' ') first |= 1u << (*p & 31);
     for(int m = (int)(sizeof means / sizeof *means) - 1; m >= 0; m--) {
+        char const *w = means[m].words;
+        if(!(first >> (w[0] & 31) & 1)) continue;
+        while(*w && *w != ' ') w++;
+        if(*w && !(first >> (w[1] & 31) & 1)) continue;        /* (nor its second word) */
         if(!means[m].label && !may_lead(means[m].type & ~AT_HOME)) continue;
         bool dx = !strcmp(means[m].words, "dx") && !strchr(q, ' ');      /* (dx alone: dy/dx first, the integral second) */
         int it = ((means[m].type & AT_HOME) && !home) || !has_words(q, means[m].words, means[m].not) ? -1 : means[m].label ? row_by_label(means[m].label) : SOLVE0 + xs_kept(means[m].type & ~AT_HOME);
@@ -3119,7 +3226,7 @@ static int home_pick(int picked, cursor_t *c)
 {
     void (*behind)(void) = catalog_behind;
     bool home, typed = false;
-    if(picked >= SCI0 && picked < HROW0) home = picked >= SCI0 + SCISUB ? sci_run(picked - SCI0 - SCISUB) : sci_open(picked - SCI0);
+    if(picked >= SCI0 && picked < HROW0) { int own = picked - SCI0 - SCISUB - sci_subjects(); home = own >= cs_count() ? cs_run() : own >= 0 ? cs_open_tool(own) : picked >= SCI0 + SCISUB ? sci_run(picked - SCI0 - SCISUB) : sci_open(picked - SCI0); }
     else if(picked >= SOLVE0 && picked < SOLVE0 + XS_N) home = xq_solve_only(picked - SOLVE0);
     else if(picked >= SETROW0 && picked < SCREEN0) home = settings_search_open(picked - SETROW0, behind);
     else if(picked >= ELEM0 && picked < ELEM0 + 119) return hs_open_elem(picked - ELEM0);

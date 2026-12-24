@@ -96,7 +96,7 @@ TOOLS = [
     ('2;1;;;-6.75;8;4', ['Mantissa 1.0010100', 'Exponent 0011'], ['add 1: 1.0010100']),
     ('2;1;;;-0.5;8;4', ['Mantissa 1.0000000', 'Exponent 1111'], ['It starts 11: move left 1']),
     ('2;1;;;-3;8;4', ['Mantissa 1.0100000', 'Exponent 0010'], []),
-    ('2;1;;;0.1;8;4', ['Mantissa 0.1100110', 'Exponent 1101'], ['Stored value: 0.099609375', 'Absolute error = |0.099609375 - 0.1| = 0.0003906', 'Relative error = 0.0003906 \xb9 0.1 = 0.003906']),
+    ('2;1;;;0.1;8;4', ['Mantissa 0.1100110', 'Exponent 1101'], ['Stored value: 0.099609375', 'Absolute error = |0.099609375 - 0.1| = 0.0003906', 'Relative error = 0.000390625 \xb9 0.1 = 0.003906']),
     ('2;1;;;7.96875;8;4', ['Mantissa 0.1000000', 'Exponent 0100'], ['Stored value: 8']),
     ('2;1;;;0.001;8;4', ['Underflow'], ['Smallest positive normalised: 0.10...0 ' + X + ' 2^-8 = 0.001953125']),
     ('2;1;;;200;8;4', ['Overflow'], ['Largest: 0.1...1 ' + X + ' 2^7 = 127', 'Most negative: 1.0...0 ' + X + ' 2^7 = -128']),
@@ -204,10 +204,10 @@ for spec in ERRORS:
 NOVICE = [
     ('convert -37', 'SQUARE TOOLS EXE MINUS 3 7 DOWN DOWN DOWN DOWN EXE', ['-37 = 1101 1011', 'Hex: DB', 'Working']),
     ('float 6.75', 'SQUARE TOOLS DOWN DOWN EXE EXE DOWN EXE 6 DOT 7 5 EXE EXE EXE EXE', ['Mantissa 0.1101100', 'Exponent 0011']),
-    ('two\'s add', 'SQUARE TOOLS DOWN EXE 0 1 1 0 EXE EXE EXE 0 0 1 1 EXE EXE DOWN EXE EXE EXE', ['A + B = 1001', 'Overflow']),
+    ('two\'s add', 'SQUARE TOOLS DOWN EXE 0 1 1 0 EXE EXE EXE 0 0 1 1 EXE EXE DOWN EXE EXE DOWN EXE EXE', ['A + B = 1001', 'Overflow']),
     ('hex in', 'SQUARE TOOLS EXE XTT 6 EXE EXE DOWN DOWN EXE EXE EXE DOWN EXE EXE', ['A6 hex = 166', 'Binary: 1010 0110']),
     ('sound', 'SQUARE TOOLS DOWN DOWN DOWN DOWN DOWN EXE DOWN 4 4 1 0 0 EXE 1 6 EXE 1 0 EXE EXE', ['7056000 bits = 882 kB']),
-    ('char A', 'SQUARE TOOLS UP EXE DOWN ALPHA XTT EXE EXE', ["'A' = 65"]),
+    ('char A', 'SQUARE TOOLS UP UP EXE DOWN ALPHA XTT EXE EXE', ["'A' = 65"]),
     ('back to setup', 'SQUARE TOOLS EXE MINUS 3 7 DOWN DOWN DOWN DOWN EXE BACK UP UP UP UP 5 DOWN DOWN DOWN DOWN EXE', ['5 = 0000 0101']),
 ]
 for name, keys, wantl in NOVICE:

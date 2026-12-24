@@ -34,6 +34,7 @@
 #ifndef M2_HOST
 #include "backlight.h"
 #include "power.h"
+#include <gint/cpu.h>
 #endif
 
 /* INP1: SHIFT then AC (OFF) turns the calculator off from any screen, as on the
@@ -490,8 +491,8 @@ static uint8_t seen[12];
 /* A pack being unpacked (coldstr.h) takes up to 0.1 s, and nothing scans the keys then: who typed PULLEY at once got PLLEY. What is
    tapped meanwhile is kept, and handed on at the next key wait, in its order, and so on until the work has caught up with the typing. Only
    when a pack was unpacked since the last key: a tap in any other work is lost, as it always was */
-static volatile uint8_t tap_q[6], tap_n;
-static uint8_t early[6], early_n, early_at, runs_at;
+static volatile uint8_t tap_q[12], tap_n;
+static uint8_t early[12], early_n, early_at, runs_at;
 static bool behind_keys;        /* keys came while the last one was worked on */
 static int early_key(void)
 {
@@ -571,7 +572,16 @@ static void start_watch(bool kept)
 static bool watch_take(void)
 {
     if(!cg_tick_hook) cg_tick_hook = watch;
+    bool keep = late_runs != runs_at || behind_keys;
+    uint8_t now[12];
+    cpu_atomic_start();         /* a key that went down since the last tick: it waits its turn behind those kept */
+    keys_raw(now);
+    for(int r = 0; keep && by_now != TR_WAIT && r < 12; r++)
+        for(int c = 0; c < 8; c++)
+            if((now[r] & ~seen[r]) >> c & 1 && tap_n < sizeof tap_q && (r << 4 | (7 - c)) != K_ON) tap_q[tap_n++] = (uint8_t)(r << 4 | (7 - c));
+    memcpy(seen, now, sizeof seen);
     by_now = TR_WAIT;
+    cpu_atomic_end();
     if(off_due) {
         bool had = shift_on;
         off_due = false;
@@ -580,10 +590,7 @@ static bool watch_take(void)
         power_off(false);
         return had;
     }
-    uint8_t now[12];
-    keys_raw(now);
     bool old = (int)(cg_ms() - tap_at) > TAP_MS;
-    bool keep = late_runs != runs_at || behind_keys;
     behind_keys = false;
     if(keep && tap_n) {
         behind_keys = true;

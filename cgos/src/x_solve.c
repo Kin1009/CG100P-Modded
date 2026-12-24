@@ -263,12 +263,24 @@ static void put_split(char const *l)
         int to = i;
         while(to > from && e->it[to - 1].kind == IT_CHAR && e->it[to - 1].code == ' ') to--;
         if(to > from) {
+            /* V200AQAMATHS: "max (2-\x86" "3, ...)": the word is the row's label and the point its value, so it has a decimal too */
+            char w[40];
+            int m = 0, at = from;
+            while(at < to && m < 12 && e->it[at].kind == IT_CHAR && isalpha(e->it[at].code & 0xff) && e->it[at].code < 128) w[m++] = (char)e->it[at++].code;
+            if(m && at + 1 < to && e->it[at].kind == IT_CHAR && e->it[at].code == ' ' && e->it[at + 1].kind == IT_CHAR && e->it[at + 1].code == '(') {
+                expr_t *q = m2_copy_range(e, at + 1, to);
+                char lb[60];
+                w[m] = 0;
+                snprintf(lb, sizeof lb, "%s%s ", k++ ? "" : l, w);
+                if(q) S->shown(lb, q);
+                goto next;
+            }
             expr_t *r = text_row(k++ ? "" : l), *p = m2_copy_range(e, from, to);
             if(r && p) { cursor_t c = { r, r->n }; m2_insert_expr(&c, p); S->shown(NULL, r); r = NULL; }   /* (NULL: a text row, no decimal) */
-            { }
             m2_free(r);
             m2_free(p);
         }
+    next:
         while(i < e->n && e->it[i].kind == IT_CHAR && e->it[i].code == ' ') i++;
         from = i;
         if(i < e->n) i--;
@@ -361,8 +373,17 @@ static void stat_cot(cx f);
 /* Stationary points and their nature: dy/dx; dy/dx = 0; d2y/dx2 (statpts) */
 static bool t_stat(A)
 {
-    char c[300];
-    snprintf(c, sizeof c, "diff(%s)", a[0]);
+    char c[300], by[8] = "";
+    if(cas_ready()) {               /* a curve in theta or t: by that letter, as statpts( does (by x dy/dx came out as 0) */
+        bool k = true;
+        cx f = parse(a[0], 0, &k);
+        int s = k && f && !cas_error && c_type(f) != C_REL && c_free_of(f, S_X) ? cas_main_symbol(f) : -1;
+        if(s == S_THETA) strcpy(by, ",theta");
+        else if(s >= 0 && s < 26) snprintf(by, sizeof by, ",%c", 'A' + s);
+        cas_error = 0;
+        if(!k) return false;
+    }
+    snprintf(c, sizeof c, "diff(%s%s)", a[0], by);
     if(!part_cmd("Differentiate", c, "dy/dx=", NULL, 0, 0)) return false;
     stat_collect(a[0]);
     snprintf(c, sizeof c, "statpts(%s)", a[0]);
@@ -525,7 +546,7 @@ static bool t_tangent(A)
         if(e && !cas_error && c_free_of(e, S_X) && cas_main_symbol(e) >= 0) return e_tangent(a, (uint8_t const[9]){ 0 });
         cas_error = 0;
     }
-    if(!a[1][0] && !a[2][0]) return fail("Missing Value", "Fill in At x=, or the gradient", 1);
+    if(!a[1][0] && !a[2][0] && !a[3][0]) return fail("Missing Value", "Fill in At x=, or the gradient", 1);
     snprintf(c, sizeof c, "diff(%s)", a[0]);
     if(!cmd(c, 0)) return false;
     head("Differentiate");
@@ -538,8 +559,43 @@ static bool t_tangent(A)
     bool ok = true;
     cx F = parse(a[0], 0, &ok), D = parse(d, 0, &ok);
     if(!ok) return false;
-    if(!a[1][0]) return tangent_at_gradient(a, F, D);
-    cx X0 = parse_num(a[1], 1, &ok);
+    if(!a[1][0] && (a[2][0] || board()->edx)) return tangent_at_gradient(a, F, D);
+    cx X0 = 0;
+    if(!a[1][0]) {                          /* V200AQAMATHS: "the gradient at the point where y=10" (7357/3 Jun23 Q5) */
+        cx Y0 = parse(a[3], 3, &ok), v[6];
+        double x[6];
+        if(!ok) return false;
+        cx z = cas_solve(c_rel(R_EQ, F, Y0), S_X);
+        cas_work_reset();
+        int n = cas_error ? 0 : real_roots(z, x, v, 6);
+        cas_error = 0;
+        if(!n) return fail("No Solution", "The curve never has this y", 3);
+        head("Where y is the value given");
+        cas_work_text("", "\x06" "0 = \x06" "1", (cx[]){ F, Y0 }, 2);
+        for(int i = 0; i < n; i++) cas_work_text(i ? "or" : "So", "x = \x06" "0", &v[i], 1);
+        if(n > 1) {                         /* more than one point: each one's gradient and tangent */
+            take();
+            for(int i = 0; i < n; i++) {
+                cx m = cas_simplify(cas_subst(D, S_X, v[i])), ln[4];
+                if(cas_error || !isfinite(cas_eval(m, NULL))) { cas_error = 0; continue; }
+                char t[40];
+                cas_work_text("When x =", "\x06" "0: dy/dx = \x06" "1 = \x06" "2", (cx[]){ v[i], cas_subst_raw(D, S_X, v[i]), m }, 3);
+                if(cas_tangent_lines(m, v[i], Y0, ln) < 1 || cas_error) { cas_error = 0; continue; }
+                cas_work("", ln[0]);
+                take();
+                S->value(i ? "Point " : lab("Point "), c_list((cx[]){ v[i], Y0 }, 2));
+                snprintf(t, sizeof t, "Gradient=");
+                S->value(t, m);
+                value0("Tangent: ", c_is(m, 0) ? ln[0] : ln[1]);
+            }
+            return true;
+        }
+        X0 = v[0];
+        take();
+        S->value(lab("x="), X0);
+        part++;
+    }
+    else X0 = parse_num(a[1], 1, &ok);
     if(!ok) return false;
     cx m = simp_sub(D, S_X, X0), y = simp_sub(F, S_X, X0);
     double mv = cas_eval(m, NULL), yv = cas_eval(y, NULL);
@@ -1209,7 +1265,11 @@ static char binom_ex[400];              /* EDXCALC: the expansion, for e_binom's
 static bool t_binom(A)
 {
     double n = 4;
-    if(a[1][0] && !value_of(a[1], &n, 1, "Terms: a whole number")) return false;
+    /* V200AQAMATHS: "up to and including the term in x^2": x^2 typed as the question has it (2 typed for it gave two terms) */
+    int upto = 0;
+    if(a[1][0] == 'x' || a[1][0] == 'X') upto = !a[1][1] ? 1 : a[1][1] == '^' ? atoi(a[1] + 2 + (a[1][2] == '(')) : 0;
+    if(upto) n = upto + 1;
+    else if(a[1][0] && !value_of(a[1], &n, 1, "Terms: a number, or up to: x" SQ)) return false;
     if(!(n >= 1 && n <= 12 && n == floor(n))) return fail("Range ERROR", "Terms: a whole number 1 to 12", 1);
     if(!a[3][0] != !a[4][0]) return fail("Missing Value", "Fill in both limits, or neither", a[3][0] ? 4 : 3);
     char c[500], ex[400];
@@ -1227,6 +1287,7 @@ static bool t_binom(A)
         cx U = c_sym(20), g = ok ? simp_sub(f, S_X, m > 1 ? c_pow(U, c_div(c_int(1), c_int(m))) : U) : 0;
         if(!ok || cas_error || (m > 1 && !one_bracket(g, 20, &f0, &nn, &k))) { cas_error = 0; m = 1; }
         else if(one_bracket(g, 20, &f0, &nn, &k)) { F0 = cas_eval(f0, NULL); N = cas_eval(nn, NULL); K = cas_eval(k, NULL); }
+        if(m > 1 && upto) n = upto / m + 1;
         if(m > 1) {
             bool minus = K < 0;
             cx xm = c_powi(c_sym(S_X), m), ux = minus ? c_neg(xm) : xm;
@@ -2698,6 +2759,15 @@ void acc_line(char const *name, double v, char const *unit)
 static struct { char key[12]; expr_t *e; } cy[NCARRY];
 static int ncy;
 void xs_carry_clear(void) { for(int i = 0; i < ncy; i++) m2_free(cy[i].e); ncy = 0; }
+/* V200AQAMATHS: HOME: only the curve goes on to the next part's type (parts (b) and (c) are found from HOME, and the curve is
+   the longest thing to type). Not the numbers: an old one in an empty field would be read as given. false: there is none */
+bool xs_carry_curve(void)
+{
+    int k = 0;
+    for(int i = 0; i < ncy; i++) if(strcmp(cy[i].key, "curve")) m2_free(cy[i].e); else cy[k++] = cy[i];
+    ncy = k;
+    return k > 0;
+}
 static int carry_at(char const *key) { for(int i = 0; i < ncy; i++) if(!strcmp(cy[i].key, key)) return i; return -1; }
 static void carry_e(char const *key, expr_t *e, bool given)      /* (takes e) */
 {
@@ -2739,6 +2809,8 @@ char const *xs_carry_key(int t, char const *name)
     switch(t) {
     case XS_STAT: case XS_TANGENT: case XS_AREA:
         return !strcmp(name, "Curve y=") ? "curve" : !strcmp(name, "Line y=") ? "line" : NULL;
+    case XS_CHORD: case XS_ROOT: case XS_PARTS: case XS_SUBST: case XS_FUNC: case XS_FACTOR:       /* V200AQAMATHS */
+        return !strcmp(name, "Curve y=") || !strcmp(name, "f(x)=") || !strcmp(name, "p(x)=") ? "curve" : NULL;
     case XS_SUVAT: case XS_SLOPE: case XS_CONNECT: case XS_FMA:
         for(unsigned i = 0; i < sizeof mech / sizeof *mech; i++) if(!strcmp(name, mech[i])) return mech[i];
         return NULL;
@@ -2808,7 +2880,11 @@ char const *xs_field_name(int t, int i, uint8_t const *ch)
             "Area of metal=", "Volume=", "Surface area=", "Volume=", "Area of card=", "Volume=", "Radius=", "Radius=", "Given=" };
         return nm[ch[0] < 14 ? ch[0] : 13];
     }
-    if(t >= XS_IMAGE && t <= XS_EPROOF) return xa_field_name(t - XS_IMAGE, i, ch);
+    if(t >= XS_IMAGE && t <= XS_EPROOF) return xa_calls.field_name(t - XS_IMAGE, i, ch);
+    if(t == XS_MODEL && !board()->edx && ch[1] == 5 && i >= 3 && i <= 6) {   /* points read off the graph of the logs (AQA 7357/3 Jun22 Q7a) */
+        snprintf(b, sizeof b, "%s%s%s=", i & 1 && ch[0] != 2 ? "" : ch[2] ? "log " : "ln ", i & 1 ? "x" : "y", i <= 4 ? S1 : S2);
+        return b;
+    }
     if((t == XS_STAT || t == XS_TANGENT) && !i && board()->edx) return ch[t == XS_STAT ? 1 : 3] == 1 ? "dy/dx=" : NULL;      /* EDXCALC */
     if(t == XS_SUBST && i == 2 && board()->edx) return ch[1] == 1 ? "x=" : "u=";
     if(t == XS_MODEL && model_from(ch) >= 2 && model_from(ch) <= 4 && (i == 4 || i == 5)) return i == 4 ? "Start y=" : model_from(ch) == 4 ? "% change=" : model_from(ch) == 2 ? "Half-life=" : "Doubles in=";      /* V110MATHS2 */
@@ -2828,6 +2904,7 @@ char const *xs_field_name(int t, int i, uint8_t const *ch)
 /* V110MATHS2: what field i's empty box says where that depends on a choice; NULL: its own */
 char const *xs_field_tag(int t, int i, uint8_t const *ch)
 {
+    if(t == XS_MODEL && !board()->edx && ch[1] == 5) return i >= 3 && i <= 6 ? "?" : i == 7 || i == 8 ? "(not used)" : NULL;
     if(t == XS_MODEL && model_from(ch) >= 2 && model_from(ch) <= 4 && i >= 3 && i <= 8) return i == 4 ? (model_from(ch) == 4 ? "?" : "(empty: 100%)") : i == 5 ? (model_from(ch) == 4 ? "(up 5, down -5)" : "(a time)") : "(not used)";
     if(t == XS_MODEL && ch[1] == 1 && i >= 3 && i <= 6) return "(not used)";
     if(t == XS_FMA && !board()->edx && ch[0] && i >= 1 && i <= 6) return i & 1 ? "(empty: none)" : "(degrees)";
@@ -3822,7 +3899,7 @@ static bool t_modelc(A, uint8_t const *ch)
     char t[160], cs[40], As[40], ks[40], n[6][40];
     if(!a[11][0]) return fail("Missing Value", "Fill in c=", 11);
     if(!value_of(a[11], &c, 11, "A number")) return false;
-    if(ch[1] == 1) return fail("Missing Value", "From: Two points, for this model", 1);
+    if(ch[1] == 1 || ch[1] == 5) return fail("Missing Value", "From: Two points, for this model", 1);
     for(int i = 3; i <= 6; i++) if(!a[i][0]) return fail("Missing Value", "Fill in both points", i);
     if(!value_of(a[3], &x1, 3, "A number") || !value_of(a[4], &y1, 4, "A number") || !value_of(a[5], &x2, 5, "A number") || !value_of(a[6], &y2, 6, "A number")) return false;
     double q = (y2 - c) / (y1 - c);
@@ -3964,6 +4041,10 @@ static bool t_model(A, uint8_t const *ch)
             sy("On the line: (%s, %s) and (%s, %s)", p[0], p[1], p[2], p[3]);
             sy("Gradient=(%s-%s%s%s)" DIV "(%s-%s%s%s)=%s", p[3], y1 < 0 ? "(" : "", p[1], y1 < 0 ? ")" : "", p[2], x1 < 0 ? "(" : "", p[0], x1 < 0 ? ")" : "", g1);
             sy("Intercept=%s", i1);
+            if(!board()->edx) {     /* (AQA asks for the line itself: 7357/3 Jun22 Q7a) */
+                snprintf(t, sizeof t, "%s y=%s%s%s%sx", L, i1, grad < 0 ? "" : "+", g1, m == 2 ? ten ? "log " : "ln " : ""); line(t, false);
+                answer_text(plab(t));
+            }
             goto have_line;
         }
         if(!(y1 > 0 && y2 > 0) || (m == 2 && !(x1 > 0 && x2 > 0))) return fail("Math ERROR", "Logs need values above 0", 4);
@@ -4586,6 +4667,21 @@ static void va_motion(cx s, cx v, cx ac, int T, double t0, double t1)
                 sy("t=%H s", d);
                 acc_line("t=", d, "s");
                 ans_num("At O: t=", d, "s");
+            }
+            /* V200AQAMATHS: "find when the displacement is positive": the times between, by s at one time in each */
+            double from = lo;
+            for(int i = 0; i <= k; i++) {
+                double d = i < k ? cas_eval(y[i], NULL) : INFINITY;
+                if(!(d > from + 1e-9)) continue;
+                double sv = ev_at(s, T, isfinite(d) ? (from + d) / 2 : from + 1, -1, 0);
+                char t[80], q[24], w[24];
+                num(from, 8, q, sizeof q);
+                if(isfinite(d)) { num(d, 8, w, sizeof w); snprintf(t, sizeof t, "s %s 0 for %s<t<%s", sv > 0 ? ">" : "<", q, w); }
+                else snprintf(t, sizeof t, "s %s 0 for t>%s", sv > 0 ? ">" : "<", q);
+                if(!isfinite(sv)) break;
+                line(t, false);
+                if(sv > 0) answer_text(t);
+                from = d;
             }
             next_part();
         }
@@ -5797,15 +5893,15 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     case XS_PARTS: ok = !a[1][0] && poly_sum(a[0]) ? t_polyint(a) : t_int(a, false); break;
     case XS_SUBST: ok = t_int(a, true); break;
     case XS_ROOT: ok = t_root(a, ch); break;
-    case XS_VECT: ok = board()->edx ? em_vect(a, ch) : t_vect(a); break;
+    case XS_VECT: ok = board()->edx ? em_calls.vect(a, ch) : t_vect(a); break;
     case XS_BTEST: ok = t_btest(a, ch); break;
     case XS_NTEST: ok = t_ntest(a, ch); break;
     case XS_COND: ok = t_cond(a, ch); break;
     case XS_NORMAL: ok = t_normal(a, ch); break;
     case XS_SUVAT: ok = t_suvat(a); break;
-    case XS_SLOPE: ok = board()->edx ? em_slope(a, ch) : t_surface(a, ch); break;
+    case XS_SLOPE: ok = board()->edx ? em_calls.slope(a, ch) : t_surface(a, ch); break;
     case XS_MOMENTS: ok = t_moments(a, ch); break;
-    case XS_PROJ: ok = board()->edx ? em_proj(a, ch) : t_projectile(a); break;
+    case XS_PROJ: ok = board()->edx ? em_calls.proj(a, ch) : t_projectile(a); break;
     /* V1SOLVE2 */
     case XS_IMPLICIT: ok = t_implicit(a, ch); break;
     case XS_PARAM: ok = t_param(a, ch); break;
@@ -5823,8 +5919,8 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     case XS_SEQ: ok = t_seq(a, ch); break;
     case XS_BDIST: ok = t_bdist(a); break;
     case XS_CORR: ok = t_corr(a, ch); break;
-    case XS_VARACC: ok = board()->edx ? em_varacc(a, ch) : t_varacc(a, ch); break;
-    case XS_FMA: ok = board()->edx ? em_fma(a, ch) : t_fma(a, ch); break;
+    case XS_VARACC: ok = board()->edx ? em_calls.varacc(a, ch) : t_varacc(a, ch); break;
+    case XS_FMA: ok = board()->edx ? em_calls.fma(a, ch) : t_fma(a, ch); break;
     case XS_CONNECT: ok = t_connect(a, ch); break;
     case XS_VTGRAPH: ok = t_vtgraph(a); break;          /* V110MATHS2 */
     case XS_FUNC: ok = t_func(a, ch); break;
@@ -5840,9 +5936,9 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     case XS_TRANS: ok = t_trans(a); break;
     case XS_P3TABLE: case XS_P3PICK: case XS_P3VENN: case XS_P3DATA: case XS_P3MODEL: case XS_P3LDS: ok = t_paper3(t, a, ch); break;     /* V110MATHS3 */
     case XS_NAPPROX: ok = t_napprox(a, ch); break;      /* V110EDEXCEL */
-    case XS_LADDER: ok = em_ladder(a, ch); break;           /* x_mech.c */
-    case XS_STAGES: ok = em_stages(a); break;
-    case XS_VLINE: ok = em_vline(a); break;
+    case XS_LADDER: ok = em_calls.ladder(a, ch); break;           /* x_mech.c */
+    case XS_STAGES: ok = em_calls.stages(a); break;
+    case XS_VLINE: ok = em_calls.vline(a); break;
     case XS_VENN: ok = t_venn(a, ch); break;
     case XS_TABLE: ok = t_table(a, ch); break;
     case XS_BOTH: ok = t_both(a); break;
@@ -5851,7 +5947,7 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     case XS_HIST: ok = t_hist(a, ch); break;
     case XS_HCURVE: ok = t_hcurve(a); break;
     case XS_IMAGE: case XS_EFUNC: case XS_FIT: case XS_CROSS: case XS_TERMS: case XS_RECUR: case XS_ELOGS: case XS_EPROOF:     /* EDXALG */
-        ok = xa_solve(a, ch, t - XS_IMAGE); break;       /* x_alg.c */
+        ok = xa_calls.solve(a, ch, t - XS_IMAGE); break;       /* x_alg.c */
     default: ok = t >= XS_FCI && t <= XS_FSAY ? t_fstats_ready(t, a, ch) : t >= XS_MDIM && t <= XS_MSAY ? t_fmech(t, a, ch) : t_further(t, a, ch);     /* V110FMPURE, V110FMSTATS, V110FMMECH */
     }
     if(t == XS_VARACC && !(xs_read & 0xF0)) NOT_USED(3);     /* (a start time with no value at it) */

@@ -5,6 +5,8 @@ import os, re, sys
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 exec(open('oct21stattest.py', encoding='utf-8').read().split('NORM, BIN, DATA')[0])      # its keys, rows and ask
 SIM = os.environ.get('SIMBIN', SIM)
+run0 = run
+def run(ks, b=1, **env): return run0(ks, b, SIM_ALLROWS='1', **env)      # (its keys count the rows a choice makes idle too)
 typed0 = typed
 def typed(s): return [k for q in re.split('(X)', s) for k in (['ALPHA', 'PLUS'] if q == 'X' else typed0(q))]
 flat = lambda s: s.replace('| ', '').replace('  ', ' ')
@@ -15,7 +17,7 @@ def both(ks, b):
 CASES = [
     ('R=-3i+4j: the angle from -i', {
         0: 'HOME CATALOG 6 SQUARE MUL 1 RPAR DIV XTT 8 DIV EXE OK OK DOWN MINUS 3 EXE 4 EXE DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN EXE'
-     }, ['53.13', 'above -i'], [], ['126.8']),
+     }, ['53.13', 'above -i', '126.8698976° from i'], [], ['126.8698976° above']),
     ('tow bar with friction (30-0.1x8x9.8)/8', {
         1: 'HOME CATALOG 4 1 RPAR RPAR SQUARE MINUS EXE OK DOWN DOWN OK DOWN 5 EXE 3 EXE DOWN DOWN 0 DOT 1 EXE 3 0 EXE DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN EXE',
         0: 'HOME CATALOG 4 1 RPAR RPAR SQUARE MINUS EXE OK DOWN DOWN OK DOWN 5 EXE 3 EXE DOWN DOWN 0 DOT 1 EXE 3 0 EXE DOWN DOWN DOWN DOWN DOWN DOWN DOWN EXE'
@@ -141,7 +143,7 @@ def q(name, form, vals, a, w=(), x=(), more=(), boards=(1, 0)):
     """the same question on each board; more: the two rows only Edexcel has"""
     CASES.append((name, {b: ask(*form, vals, more if b else (), b) for b in boards}, a, w, x))
 A0 = (0,)
-q('R=-3i-4j', FMA, (0, '-3', '-4'), ['53.13', 'below -i'], x=['126.8'], boards=A0)
+q('R=-3i-4j', FMA, (0, '-3', '-4'), ['53.13', 'below -i', '126.8698976° from i'], x=['126.8698976° below'], boards=A0)
 q('R=3i-4j', FMA, (0, '3', '-4'), ['53.13', 'below i'], boards=A0)
 q('R=-5i', FMA, (0, '-5'), ['Along -i'], x=['180'], boards=A0)
 q('R=4j', FMA, (0, N, '4'), ['Along j'], boards=A0)

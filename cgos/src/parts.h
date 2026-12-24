@@ -10,7 +10,7 @@
 
 enum { PART_OK, PART_MISSING, PART_OTHER, PART_DAMAGED, PART_MEMORY };
 
-typedef struct { late_t const *pack; char const *file, *title; int32_t at, len, zlen; uint32_t sum, users; } part_t;     /* (made by lib/coldlink.py) */
+typedef struct { late_t const *pack; char const *file, *title; int32_t at, len, zlen; uint32_t sum, users; uint8_t *vars, *vars_end; } part_t;     /* (made by lib/coldlink.py) */
 
 int part_open_(late_t const *p, char const *name);      /* PART_OK, or why not */
 bool part_is_open_(late_t const *p);                    /* now, without a look at storage */

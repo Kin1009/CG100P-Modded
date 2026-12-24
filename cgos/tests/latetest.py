@@ -60,6 +60,8 @@ for name, files in SRC.items():
             check('%s: %s asks first (%s)' % (name, s, ', '.join(sorted(by))), body and 'LATE(%s);' % name in body.group(1), body and body.group(1))
         elif defined[s] == 'R':
             check('%s: the table %s only where it is asked for' % (name, s), KEEP.match(s) or all((f, s) in READ | SUBJ | ADDR for f in by), by)
+    if name in SHARE:           # (in the build that runs from flash Casio's file calls can't see a part's memory: they are the core's, with its own buffers)
+        check('%s: calls no file function' % name, not [s for o in own for s in nm(o) if s[0] == 'U' and re.match(r'file_|cg_world|gint_world', s[1])], own)
 for f, s in sorted(ADDR):
     code = re.sub(r'/\*.*?\*/', '', open('../src/' + f, encoding='latin1').read(), flags=re.S)
     check('%s takes only the address of %s' % (f, s), re.findall(r'\b%s\b' % s, code) and len(re.findall(r'\b%s\b' % s, code)) == len(re.findall(r'sci_first\(&%s\)' % s, code)))
@@ -218,7 +220,7 @@ try:
     # keys from HOME, and the packs they need; ('a', 'b'): b after the next start
     WAYS = [('', set()), ('1 1 PLUS 2 EXE', None), ('SETTINGS', None), ('CATALOG', None), (W('MASS'), SEARCH), (W('MASS') + ' OK', SEARCH),
             (W('NORMAL') + ' OK', SEARCH), ('SQRT', {'sci'}), ('SQRT DOWN DOWN DOWN DOWN OK', {'sci', 'lab'}),
-            ('SQRT DOWN DOWN DOWN DOWN DOWN OK OK OK', {'sci', 'lab'}), ('2 TOOLS', None), ('2 TOOLS 1 1 2 0 EXE NEXTTAB', None),
+            ('SQRT DOWN DOWN DOWN DOWN DOWN OK OK OK', {'sci', 'lab'}), ('SQRT UP OK OK', {'sci', 'cs'}), ('SQRT UP OK OK OK TOOLS OK UP OK', {'sci', 'cs'}), (W('FLOATING') + ' OK', None), ('XTT TOOLS OK', None), ('2 TOOLS', None), ('2 TOOLS 1 1 2 0 EXE NEXTTAB', None),
             ('POW', set()), ('POW CATALOG', set()), ('POW NEXTTAB 2 POW 1 0 EXE', {'pyplus'}), ('1 CATALOG', {'catalog'}), ('1 CATALOG 1 OK', {'catalog'})]
     WAYS += [('HOME ' + k + e, None) for k in ('0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'XTT', 'FRAC', 'SQUARE', 'EXP', 'COMMA', 'SIN', 'COS')
              for e in ('', ' OK', ' TOOLS', ' TOOLS OK', ' TOOLS DOWN DOWN OK', ' CATALOG', ' VARIABLE', ' OK 2 EXE 3 EXE')]
@@ -249,6 +251,7 @@ try:
             'gcse': [(k, {'SIM_BOARD': '2'}) for k in (W('PYRAMID') + ' OK 1 EXE', 'SQRT OK OK OK 1 EXE', W('INEQUALITY') + ' OK 2 XTT ' + LT + ' 6 EXE NEXTTAB TOOLS EXE', W('HISTOGRAM') + ' OK TOOLS OK')]}
     # a script, a sum in the interpreter; the symbolic maths from Calculate; the formula forms
     B += ['POW NEXTTAB 2 POW 1 0 EXE', '1 XTT SQUARE SHIFT LPAR 9 EXE']
+    B += ['SQRT UP OK DOWN DOWN OK OK TOOLS OK UP OK']        # (Computer Science: a trace table)
     IN = ['CATALOG', 'OK CATALOG', '1 CATALOG', 'VARIABLE', 'TOOLS', 'SETTINGS', 'OK SHIFT CATALOG']         # (keys that open something over a screen)
     trips = ['%s HOME %s HOME %s' % (a, b, a) for a in A for b in B] + ['%s HOME %s HOME %s' % (b, a, b) for a in A for b in B]
     trips += ['%s HOME %s' % (a, b) for a in B for b in B if a != b]

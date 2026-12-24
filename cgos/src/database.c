@@ -17,6 +17,7 @@
 #include "database.h"
 #include "cudb.h"
 #include "sci.h"
+#include "cs.h"
 #include "homesearch.h"   /* V110SEARCH */
 #include <string.h>
 
@@ -94,6 +95,12 @@ void db_status(char const *text)
 //--- The menu ------------------------------------------------------------------------
 
 static int menu_sel;
+/* + on: My files, Formulae, the sciences, and Computer Science last (those that are installed) */
+static int menu_rows(void) { return os_extras ? 4 + sci_subjects() + (cs_count() > 0) : 2; }
+/* its picture as the sciences' (sci.h): a chip with 01 on it */
+static sci_subject_t const cs_row_art = { "Computer Science", 0, 0,
+    { 0x0cccc0, 0x0cccc0, 0x7ffff8, 0x7ffff8, 0x600018, 0x600018, 0x600018, 0x600018, 0x600018, 0x600018, 0x600018, 0x600018, 0x7ffff8, 0x7ffff8, 0x0cccc0, 0x0cccc0 },
+    { 0, 0, 0, 0, 0, 0x078c00, 0x04bc00, 0x048c00, 0x048c00, 0x048c00, 0x07bf00, 0, 0, 0, 0, 0 } };
 
 /* My files' row: as the OS's rows (icon at x 4, the label at x 36, the chevron). V110LEARN: Formulae's
    too (formulae), its icon a pi; sb: the menu has its scrollbar */
@@ -147,13 +154,13 @@ static void row_words(int i, int y, bool lit)
     os_text_raw(FR_X + 36, FR_Y + y + 26, OSF_MENU, fg, b);
 }
 
-/* the part row i opens: 0 the Periodic Table, 1 Constants, 2 My files, 3 Formulae, 4 on the sciences (sci_subject). With GCSE
-   chosen GCSE Maths, the last of those (listed with no other board), is the first row */
-static int part_at(int i) { return !board_gcse() ? i : i ? i - 1 : 3 + sci_subjects(); }
+/* the part row i opens: 0 the Periodic Table, 1 Constants, 2 My files, 3 Formulae, 4 on the sciences (sci_subject), then Computer Science.
+   With GCSE chosen GCSE Maths, the last science (listed with no other board), is the first row */
+static int part_at(int i) { return !board_gcse() || i == 4 + sci_subjects() ? i : i ? i - 1 : 3 + sci_subjects(); }
 
 static void draw_menu(void)
 {
-    int n = os_extras ? 4 + sci_subjects() : 2, vis = (FR_H - 48) / 48;
+    int n = menu_rows(), vis = (FR_H - 48) / 48;
     bool sb = n > vis;
     if(menu_sel < menu_top) menu_top = menu_sel;
     if(menu_sel >= menu_top + vis) menu_top = menu_sel - vis + 1;
@@ -163,7 +170,7 @@ static void draw_menu(void)
     else db_blit(DBI_TITLE, 0, 23, 0, -1);
     for(int i = menu_top, y = 48; i < n && page_row(y, 48, 48, TO_PAGE); i++, y += 48, page_row_end()) {
         int p = part_at(i);
-        if(p >= 2) { my_files_row(y, menu_sel == i, p == 3, sb, p > 3 ? sci_subject(p - 4) : NULL); continue; }
+        if(p >= 2) { my_files_row(y, menu_sel == i, p == 3, sb, p == 4 + sci_subjects() ? &cs_row_art : p > 3 ? sci_subject(p - 4) : NULL); continue; }
         /* V103THEME: in Full Screen the row's picture parts at its chevron, which keeps to the right
            edge, and the gap is the row's own colour (a white strip ran through the lit row) */
         int sy = 96 * p + 48 * (menu_sel == i);
@@ -201,6 +208,7 @@ static bool part_run(void)
     int p = part_at(menu_sel);
     bool home = p == 0 ? db_table_run() : p == 1 ? db_const_run() : p == 2 ? cudb_run()
               : p == 3 ? learn_run()             /* V110LEARN */
+              : p == 4 + sci_subjects() ? cs_run()
               : sci_run(p - 4);
     db_resume = false;
     left_in = home;
@@ -225,13 +233,13 @@ os_next_t db_run(void)
         return GO_HOME;
     }
     if(board_gcse() != left_gcse) { left_in = left_at = false; left_gcse = !left_gcse; }       /* another board chosen since: from the top */
-    db_resume = left_in && !os_from_search && menu_sel < (os_extras ? 4 + sci_subjects() : 2);
+    db_resume = left_in && !os_from_search && menu_sel < menu_rows();
     if(!os_extras && os_last_app != os_cur_app) db_resume = left_at = false;
-    if(!db_resume && (!left_at || os_from_search || menu_sel >= (os_extras ? 4 + sci_subjects() : 2))) menu_sel = menu_top = 0;
+    if(!db_resume && (!left_at || os_from_search || menu_sel >= (menu_rows()))) menu_sel = menu_top = 0;
     left_in = left_at = false;
     bool home = db_resume && part_run();
     while(!home) {
-        int n = os_extras ? 4 + sci_subjects() : 2;
+        int n = menu_rows();
         draw_menu();
         dupdate();
         int k = key_wait();

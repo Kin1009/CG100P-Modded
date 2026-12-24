@@ -30,10 +30,10 @@ static void const *in_row(uint8_t const *row, int at) { void const *p; memcpy(&p
 /* what coldlink.py does for the calculator */
 part_kept_t const *part_kept(part_keep_t const *k)
 {
-    static struct { part_keep_t const *k; part_kept_t v; } was[16];
+    static struct { part_keep_t const *k; part_kept_t v; } was[32];
     int w = 0;
-    for(; w < 16 && was[w].k; w++) if(was[w].k == k) return &was[w].v;
-    if(w == 16) return &was[0].v;           /* (more of them than places: a test would show it) */
+    for(; w < 32 && was[w].k; w++) if(was[w].k == k) return &was[w].v;
+    if(w == 32) { fprintf(stderr, "part_kept: more tables than places\n"); abort(); }
     char const **t = NULL;
     int n = 0;
     char *raw = NULL;
@@ -77,7 +77,7 @@ part_kept_t const *part_kept(part_keep_t const *k)
 extern part_t const part_list[];
 extern char const part_set[];           /* "CGSET:1a2b3c4d" */
 enum { PARTS_MAX = 16, PAGE = 4096, HEAD = 96, ROW = 32 };
-static struct { void *raw; uint32_t used; } open_[PARTS_MAX];
+static struct { void *raw; uint32_t used; bool vars; } open_[PARTS_MAX];
 static uint32_t turn;
 /* A part that would not open: its stubs say so at once, with no look at storage each time. part_open_ (its app is
    opened) looks again, and so does the next stub after parts_look_again */
@@ -180,12 +180,28 @@ void parts_make_room(uint32_t size)
     if(p) kfree(p);
 }
 
+/* The memory of a part's variables: zeros from its first opening on, and never given back, for they keep their values while it is closed */
+static bool vars(int i)
+{
+    part_t const *q = &part_list[i];
+    uint32_t size = ((uint32_t)(q->vars_end - q->vars) + PAGE - 1) & ~(uint32_t)(PAGE - 1);
+    if(open_[i].vars || !size) return true;
+    uint8_t *raw = room(size + PAGE - 1, i);
+    if(!raw) return false;
+    uint8_t *mem = (uint8_t *)(((uint32_t)raw + PAGE - 1) & ~(uint32_t)(PAGE - 1));
+    memset(mem, 0, size);
+    open_[i].vars = cg_codemap_part(q->vars, size, mem);
+    if(!open_[i].vars) kfree(raw);
+    return open_[i].vars;
+}
+
 /* One block for all of it: the packed bytes are read to its end and unpacked to its start (coldlink.py has tried that they don't meet) */
 static int open_part(int i)
 {
     part_t const *q = &part_list[i];
     uint32_t size = ((uint32_t)q->len + PAGE - 1) & ~(uint32_t)(PAGE - 1);
     uint32_t at = (uint32_t)(q->len + (q->zlen >> 8) + 64 - q->zlen + 3) & ~3u, all = at + (uint32_t)q->zlen;
+    if(!vars(i)) return PART_MEMORY;
     uint8_t *raw = room((all > size ? all : size) + PAGE - 1, i);
     if(!raw) return PART_MEMORY;
     uint8_t *mem = (uint8_t *)(((uint32_t)raw + PAGE - 1) & ~(uint32_t)(PAGE - 1)), *z = mem + at;
@@ -299,7 +315,7 @@ bool part_there_(late_t const *p, char const *name) { (void)p; return why_not(na
 bool part_ready_(late_t const *p, char const *name, void (*behind)(void))
 {
     int why = part_open_(p, name);
-    if(why) can_not(name[0] == 'p' && name[1] == 'y' ? "Python" : name[0] == 'l' || name[0] == 'p' ? "Sciences" : name[0] == 'g' ? "GCSE Maths" : "A-level Maths", why, behind);
+    if(why) can_not(name[0] == 'p' && name[1] == 'y' ? "Python" : name[0] == 'l' || name[0] == 'p' ? "Sciences" : name[0] == 'g' ? "GCSE Maths" : name[0] == 'c' && name[1] == 's' ? "Computer Science" : "A-level Maths", why, behind);
     return !why;
 }
 bool part_need(late_t const *p) { (void)p; return true; }

@@ -7,7 +7,7 @@ Not in run.sh: that one doesn't need the calculator's build. The other half, tha
 function in it, needs the object files: lib/coldlink.py checks it at every link.
 A wrong call it names may be a constant that only looks like one: see what objdump -d has at that address.
 Prints 'passed N of M'."""
-import bisect, os, struct, sys
+import bisect, os, re, struct, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 elf = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '../build-cg/cgos.packs')
 if not os.path.exists(elf): sys.exit('latecalltest: no %s: ./build.sh cgos first' % elf)
@@ -36,7 +36,7 @@ known = {a for v in starts.values() for a in v}
 code = [(sh[x][3], sh[x][3] + sh[x][5]) for x in starts]
 
 OWN = ('___udivsi3', '___movmem', '___movstr')
-GONE = {a for v in starts.values() for a, n in v.items() if n in ('_nlr_jump', '_abort', '_exit')}       # (they never return: constants may lie right behind)
+GONE = {a for v in starts.values() for a, n in v.items() if re.sub('^__p[tl]', '', n) in ('_nlr_jump', '_abort', '_exit')}       # (they never return: constants may lie right behind)
 
 def calls(x):
     """the calls of a section's functions, following the instructions from each function's first (constants lie between them,
@@ -55,7 +55,6 @@ def calls(x):
             if h == 0xB: found.append((a, a + 4 + ((o & 0xFFF ^ 0x800) - 0x800) * 2))                    # bsr
             elif o & 0xF0FF == 0x400B:                                                                  # jsr @Rn
                 if n in reg: found.append((a, reg[n]))
-                gone = reg.get(n) in NEVER
                 reg = {r: v for r, v in reg.items() if r > 7}
             if h == 0xA: todo.append(a + 4 + ((o & 0xFFF ^ 0x800) - 0x800) * 2)                          # bra
             if o >> 8 in (0x89, 0x8B, 0x8D, 0x8F): todo.append(a + 4 + ((o & 0xFF ^ 0x80) - 0x80) * 2)   # bt, bf

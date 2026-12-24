@@ -459,7 +459,7 @@ shown:
     head(hd);
     cx Nf = cas_factor(N);
     if(cas_error || !Nf) { cas_error = 0; Nf = N; }
-    if(F) xa_clear(D0, v);
+    if(F) xa_calls.clear(D0, v);
     WK("\x06" "0 = 0", Nf);
     if(turn) { snprintf(t, sizeof t, "From 0 to 2" PI " (fill in From, To for more)"); }
     if(!n) {

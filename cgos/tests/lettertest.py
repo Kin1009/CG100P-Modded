@@ -119,7 +119,7 @@ FORMS = {
  'X_PAREA': (PAR + K('TOOLS 8'), [['', '', '1', '2']]),
  'X_PDIFF': (PAR + K('TOOLS 9'), [['', '', '2']]),
  # Solve a Question
- 'XS_TANGENT': ('S', [['x^{2}+3x', '2']]),
+ 'XS_TANGENT': ('S', [['x^{2}+3x', '2'], ['x^{2}+1', '', '', '10']]),
  'XS_AREA': ('S', [['x^{2}+1', '', '', '1', '2']]),
  'XS_TRIG': ('S', [['2sin(x)=1', '10', '350', '']]),
  'XS_PFRAC': ('S', [['(5x+1)/((x-1)(x+2))', '#1', '2', '3', ''], ['(5x+1)/((x-1)(x+2))', '#2', '', '', '4']]),
@@ -156,7 +156,7 @@ FORMS = {
  'XS_CONNECT': ('S', [['#1', '3', '5', '', '', '0.2'], ['#2', '3', '5', '', '', '', '40', '2', '3'], ['', '3', 'M', '2'], ['', '3', 'M', '', '20'], ['#2', '3', '5', '', '', '', '40', '2', '3', '', '20', '', '4'], ['#3', '3', '5', '', '', '0.2', '', '', '', '', '', '30']]),
  'XS_NAPPROX': ('S', [['100', '0.4', '', '45', '']]),
  # AQA's paper 2 (x_paper2.h)
- 'XS_STAT': ('S', [['x^{2}-C*x', '', '3']]),
+ 'XS_STAT': ('S', [['x^{2}-C*x', '', '3'], ['x^{3}+a*x', '', '2']]),
  'XS_VTGRAPH': ('S', [['0,4,10', '0,8,8', '', '', '5'], ['0,4,10', '0,C,C', '40'], ['0,4,10', '0,C,C', '', '40']]),
  'XS_VTGRAPH/edx': ('S', [['0,4,10', '0,8,8', '', '', '5'], ['0,4,10', '0,C,C', '40'], ['0,4,10', '0,C,C', '', '40']]),
  'XS_FUNC': ('S', [['x^{2}', '1', '3', '', '', '']]),
@@ -297,7 +297,8 @@ def decode(t):
 MORE = 8         # DOWNs after the answer: every row of it is read
 def play(keys, board, store='', vanilla=False):
     env = {k: v for k, v in os.environ.items() if not k.startswith('SIM_')}
-    env.update(SIM_APP='os', SIM_BOARD=str(board), SIM_TEXTLOG='1', SIM_MATHLOG='1', CG100_OS=OS_IMG)
+    env.update(SIM_APP='os', SIM_BOARD=str(board), SIM_TEXTLOG='1', SIM_MATHLOG='1', SIM_ALLROWS='1')      # (ALLROWS: DOWN stops at the rows a choice makes idle too: fill() counts them)
+    if OS_IMG: env['CG100_OS'] = OS_IMG          # not set: the simulator's own path (an empty one stops it)
     if store: env['SIM_VARS'] = store
     if vanilla: env['SIM_VANILLA'] = '1'
     try: r = subprocess.run([SIM] + keys + ['DOWN'] * MORE, env=env, capture_output=True, timeout=120)

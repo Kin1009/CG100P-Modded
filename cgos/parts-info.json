@@ -30,6 +30,13 @@
    "needs": [
     "CGMATHS.CGP"
    ]
+  },
+  "CGCS.CGP": {
+   "title": "Computer Science",
+   "about": "Database > Computer Science (AQA 7517), and Base-N's TOOLS",
+   "default": true,
+   "required": false,
+   "needs": []
   }
  }
 }

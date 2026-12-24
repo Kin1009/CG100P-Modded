@@ -11,12 +11,13 @@ drawing, search, settings. A part is a subject or an app that is opened now and 
 | `CGPYTHON.CGP` | Python: Casio's MicroPython 1.9.4, and 1.29 with the extras on | |
 | `CGSCI.CGP` | Chemistry, Biology and Physics in Database | |
 | `CGGCSE.CGP` | GCSE Maths: Exam Board GCSE and its question types | `CGMATHS.CGP` |
+| `CGCS.CGP` | Computer Science (AQA 7517) in Database, and Base-N's TOOLS | |
 
 There is **one build**. People differ only in which parts are on their calculator (below).
 
 ## Adding a subject or a big app: how to add one
 
-It goes in a part, not in the core. What it costs everyone is its names and key words in the core (GCSE Maths: 31 KB for 250 KB).
+It goes in a part, not in the core. What it costs everyone is its names and key words in the core (GCSE Maths: 31 KB for 250 KB, Computer Science: 5 KB for 109 KB).
 
 1. Its source files are its own (`cgos/src/sci_gcse.c` is an example). What the rest of CG100+ calls of it is ordinary functions.
 2. `cgos/CMakeLists.txt`: a pack in `LATE` (`gcse=src/sci_gcse.c.obj`), and a file in `PARTS` (`CGGCSE.CGP=gcse`). A file may have several packs;
@@ -30,7 +31,8 @@ It goes in a part, not in the core. What it costs everyone is its names and key 
    `tests/noparttest.py` (CG100+ without it): add its case to the last two.
 
 **What may not go in a part:** what runs at every key or frame, what runs from an interrupt, and what is needed to show an error. Nothing
-outside a part may keep a pointer into it: `latetest.py` looks for those.
+outside a part may keep a pointer to its code or constants: `latetest.py` looks for those. File calls are the core's, with the core's buffers: in the giac build Casio's
+side can't see a part's memory.
 
 **The limit.** The build stops when the core is over 2 MiB (`ROM_K`), and prints core, parts and all of it. That is well under what the
 loader copies to RAM (3,633,152 bytes), on purpose: what the core takes, the heap loses, and Python, the pictures and the parts live there.
@@ -45,9 +47,10 @@ A part may call another one's functions; then it needs that file.
 | Solve a Question, formula forms | the symbolic maths, each other | in one file for that reason |
 | Python 1.29 | Casio's 1.9.4 (the shell's helpers) | in one file |
 | Chemistry, Biology, Physics | the core only | |
+| Computer Science | the core only | Base-N's TOOLS says so |
 | GCSE Maths | the symbolic maths | no Exam Board GCSE |
 
-An AQA A-level student needs the core and A-level Maths. Physics, Chemistry, Biology, GCSE and Python are choices. **The default is all of them:**
+An AQA A-level student needs the core and A-level Maths. Physics, Chemistry, Biology, Computer Science, GCSE and Python are choices. **The default is all of them:**
 nobody loses what CG100+ 1.0 had. Edexcel and the further types share their code with AQA's (one solver, one table), so they are not files of
 their own.
 
@@ -69,7 +72,9 @@ be open at once and call each other, for no part ever lies where another one is 
    is being called from stays too.
 4. A part that can't be opened is remembered: its stubs answer 0 (no rows, not found, false) without a look at storage, until its app is opened again.
 
-A part's variables are in the core's static RAM and keep their values when it is closed.
+A part's variables have addresses behind its code. They get memory from the heap at its first opening, set to 0, and keep it: they have their values while the
+part is closed. (The core's own are in static RAM, which has 512 KiB for the add-in and gint together. The few variables of a part that something else names are
+there too: lib/coldlink.py finds them.)
 
 File calls hand control to the OS, so a part is read once, when it is opened, never at a key or a frame. A plain sum in Calculate
 opens nothing; the first equation opens the symbolic maths.

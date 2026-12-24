@@ -13,8 +13,8 @@ def check(name, ok, info=''):
     global passed, total
     total += 1; passed += bool(ok)
     if not ok or '-v' in sys.argv: print('%-4s %s %s' % ('ok' if ok else 'FAIL', name, str(info)[:400] if not ok else ''))
-MATHS, PYTHON, SCI, GCSE = 'cas,solve,formula', 'python,pyplus', 'lab,phys', 'gcse'
-ALL = ','.join((MATHS, PYTHON, SCI, GCSE))
+MATHS, PYTHON, SCI, GCSE, CS = 'cas,solve,formula', 'python,pyplus', 'lab,phys', 'gcse', 'cs'
+ALL = ','.join((MATHS, PYTHON, SCI, GCSE, CS))
 def run(keys, no='', board=0, **env):
     e = {k: v for k, v in os.environ.items() if not k.startswith('SIM_')}
     e.update(SIM_APP='os', SIM_TEXTLOG='1', SIM_MATHLOG='1', SIM_BOARD=str(board), **env)
@@ -69,6 +69,16 @@ for k in ('HOME 1 5 PLUS 2 EXE', 'HOME 1 SHIFT SQUARE 1 2 EXE', 'HOME 1 SIN 3 0 
 r = run('HOME POW NEXTTAB', PYTHON)
 check('Python not installed: said', "Can't open Python" in r['t'] and "It isn't installed" in r['t'], j(r))
 check('... and the editor is as before', run('HOME POW 1 2 3', PYTHON)['img'] == run('HOME POW 1 2 3')['img'])
+
+#--- Computer Science: Database's last row, the search, Base-N's TOOLS
+a, b = run('HOME SQRT UP'), run('HOME SQRT UP', CS)
+check("Computer Science not installed: not in Database's list", 'Computer Science' in a['t'] and 'Computer Science' not in b['t'] and 'Physics' in b['t'], j(b))
+for w, name in (('TURING', 'Turing Machine'), ('HASH TABLE', 'Hash Table'), ('COMPUTER SCIENCE', 'Computer Science'), ('STATE MACHINE', 'Finite State Machine')):
+    a, b = run(find(w)), run(find(w), CS)
+    check('%s: in the search with it, not without' % w, any(name in x for x in a['t'][1:]) and b['rc'] == 0 and not any(name in x or 'Computer Science' in x for x in b['t'][1:]), j(b))
+bn = 'HOME SQUARE TOOLS'
+a, b = run(bn), run(bn, CS)
+check("Base-N's tools: said", 'Computer Science' in a['t'] and "Can't open Computer Science" in ' '.join(b['t']) and "It isn't installed" in b['t'], j(a) + ' / ' + j(b))
 
 #--- none of them: the + off is Casio's OS as before; every app opens
 WALK = ['HOME', 'HOME 1 5 PLUS 2 EXE', 'HOME 1 SETTINGS', 'HOME 1 CATALOG UP UP UP', 'HOME SQRT', 'HOME 2', 'HOME 5']

@@ -633,10 +633,18 @@ static bool t_fma(A, uint8_t const *ch)
         fmt_acc(fabs(ang), s, sizeof s);
         char ax[40], ay[40];
         nb(fabs(r0), how ? 5 : 10, ax); nb(fabs(r1), how ? 5 : 10, ay);
-        if(!ax_) sy("tan" THETA "=%s" DIV "%s, " THETA "=%s" DEG " %s %si", ay, ax, s, ang >= 0 ? "above" : "below", r0 < 0 ? MMN : "");
         if(ax_) sa("Along %s%c", r0 + r1 < 0 ? MMN : "", r1 == 0 ? 'i' : 'j');
-        else if(r0 < 0) line("(measured from " MMN "i: R points left)", false);
-        if(!ax_) an("%s" DEG " %s %si", s, ang >= 0 ? "above" : "below", r0 < 0 ? MMN : "");
+        else {
+            char const *side = ang >= 0 ? "above" : "below", *of = r0 < 0 ? MMN : "";
+            sy("tan" THETA "=%s" DIV "%s, " THETA "=%s" DEG " %s %si", ay, ax, s, side, of);
+            an("%s" DEG " %s %si", s, side, of);
+            if(r0 < 0) {                    /* it points left: the angle with i is the rest of 180 */
+                char al[40];
+                fmt_acc(180 - fabs(ang), al, sizeof al);
+                sy("With i: 180-%s=%s" DEG, s, al);
+                an("%s" DEG " from i", al);
+            }
+        }
         if(how == 1) { fmt_acc(brg, s, sizeof s); sy("Bearing of R (clockwise from North): %s%s" DEG, brg0(s), s); an("Bearing=%s%s" DEG, brg0(s), s); }
     }
     carry_num("Ri", r0); carry_num("Rj", r1);
