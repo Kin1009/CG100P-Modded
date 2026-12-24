@@ -1129,8 +1129,9 @@ static cglist_t const cg_lists[] = {
     { SI_OFFANIM, ST_COUNT, style_names, "Power-off Style:" }, { SI_OFFFX, FX_COUNT, fx_names, "Power-off Effect:" },
     { SI_MENUANIM, ANIM_STYLES, anim_names, "Menu Animations:" }, { SI_ANIMSPEED, 3, speed_names, "Animation Speed:" },
     { SI_STARTANIM, SU_COUNT, start_names, "Start-up Animation:" }, { SI_LEVEL, 2, level_names, "Level:" },
+    { SI_LINES, 2, line_names, "Graph Lines:" },
     { SI_CARET, CARET_SPEEDS, caret_names, "Smooth Cursor:" }, { SI_CARETBLINK, BLINK_COUNT, blink_names, "Blink:" }, { SI_CARETSHAPE, SHAPE_COUNT, shape_names, "Shape:" },
-    { SI_LINES, 2, line_names, "Graph Lines:" }, { SI_BEHIND, BM_STYLES, behind_names, "Behind Menus:" },
+    { SI_BEHIND, BM_STYLES, behind_names, "Behind Menus:" },
 };
 static cglist_t const *cg_list(int item)
 {

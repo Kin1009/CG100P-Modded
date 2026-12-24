@@ -23,7 +23,7 @@ def seen_cfg(**also):
     si = re.findall(r'\bSI_\w+', enum[enum.index('SI_ANGLE'):enum.index('SI_COUNT')])
     v = bytearray(le[12:92])
     v[si.index('SI_REGION')] = 0            # V200COUNTRY: the United Kingdom, whatever the emulator's OS has
-    more = bytearray(le[96:124]) if len(le) >= 128 else bytearray(28)     # V200STOP: the values past the 80th, a block of their own
+    more = bytearray(le[96:124])            # V200CARET: the values past the 80th (settings.c, cfg2_t)
     for k, x in also.items():
         i = si.index(k)
         if i < 80: v[i] = x
@@ -33,7 +33,7 @@ def seen_cfg(**also):
     for x in head:
         s = (s * 31 + x) & 0xffffffff
     data = head + struct.pack('>I', s)
-    if len(le) == 128:                      # V200CARET: the values past the 80th (settings.c, cfg2_t)
+    if len(le) == 128:
         s = 0x5a
         for x in more:
             s = (s * 31 + x) & 0xffffffff

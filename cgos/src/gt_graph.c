@@ -16,7 +16,6 @@
 #include "lines.h"
 #include "txtadd.h"
 
-
 int gt_shade_fn = -1, gt_shade_fn2 = -1;     /* ∫dx: down to the axis, or to graph 2 */
 double gt_shade_lo, gt_shade_hi;
 bool gt_guide_on;

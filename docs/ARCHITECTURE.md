@@ -70,7 +70,7 @@ be open at once and call each other, for no part ever lies where another one is 
 
 1. Code outside a part calls one of its functions. What it reaches is a stub in the core (lib/coldlink.py makes one for each function of a part that
    anything else names). Open: the stub counts the call, jumps, and counts it back on return; a call from part to part is a jump alone.
-2. Not open: one block of the heap, one read of the file, its bytes' sum compared with the one **the core was linked with**, unpacked (LZ4), data
+2. Not open: one block of the heap, one read of the file, its bytes' sum compared with the one **the core was linked with**, unpacked (`cgos/src/unlz.S`), data
    cache written back, instruction cache dropped. Then the jump.
 3. It stays open. When memory runs short, parts that no call is in are closed, the one not used longest first. A part that another open one
    is being called from stays too.
@@ -115,6 +115,14 @@ B is kept in mind for giac: 3 MB of code is too large to unpack into RAM, but as
 
 Deflate or LZ4: Python 1.29 (178 KB) opened in 185 ms from 118 KB of deflate and in 59 ms from 136 KB of LZ4, in the emulator. So LZ4.
 
+Since v200size a format of its own, LZ4's idea made for parts (`lib/host/lzpack.c` describes it): matches reach 256 KB back, a near one is a byte shorter, one at the
+distance before needs no distance. The parts are 7 % smaller by it, and its unpacker is in assembler, so they open faster than with LZ4 as well. As much again comes from
+the compiler: code whose registers and order are not shuffled (`-fno-rename-registers -fno-schedule-insns2`) is as long as before and packs better. A new part's files want those
+two flags in `cgos/CMakeLists.txt`; not what draws while a key is held.
+
+`cgos/tools/sizes.py` prints what takes the space, by app or by file, for any build. `cgos/tests/sizetest.py` fails when CG100+ grows by more than 1 %; growth that is meant is
+recorded with `--update`.
+
 ## Numbers
 
 In the emulated calculator (45 million instructions a second), before (CG100+ with everything in one file, no GCSE) and now. "First" is the first opening after
@@ -146,5 +154,8 @@ Maths 1,545,596, all six parts 2,431,076; HOME after a start 672 ms, free heap t
 part 258 KB bigger; the rest within 5 ms of the table.
 
 With Geometry and Financial in a part of their own, and their new cards: the core is about 130 KB smaller again.
+
+After v200size (same day, same code): all of it 4,011,296 bytes, was 4,363,308: the core 1,793,600, the seven parts 2,217,696 (A-level Maths 1,281,172). First openings: Solve a
+Question 455 ms (534), x²=9 188 (209), a Python script 100 (107), a Chemistry form 63 (76), a GCSE type 107 (133), a Computer Science form 51 (56). The next ones as before.
 
 `tests/partsmeasure.py` makes these numbers.

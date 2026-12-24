@@ -108,8 +108,8 @@ CASES = [
     ('int-1-x4p1', cmd('INTEGRATE') + 'FRAC 1 DOWN XTT POW 4 RIGHT PLUS 1 EXE', True, 'the ln/tan^-1 form (4 terms)'),
     ('int-1-2pcos', cmd('INTEGRATE') + 'FRAC 1 DOWN 2 PLUS COS XTT EXE', True, "giac's jump-free tan^-1 form"),
     ('int-x2-ex-sinx', cmd('INTEGRATE') + 'XTT SQUARE EXP XTT RIGHT SIN XTT EXE', True, 'e^x (...) + c'),
-    ('defint-sqrtx-0-1', cmd('INTEGRATE') + 'FRAC SQRT XTT RIGHT DOWN 1 PLUS XTT RIGHT COMMA XTT COMMA 0 COMMA 1 EXE', True,
-     '2 - pi/2'),
+    ('defint-sqrtx-0-1', cmd('INTEGRATE') + 'FRAC SQRT XTT RIGHT DOWN 1 PLUS XTT RIGHT COMMA XTT COMMA 0 COMMA 1 EXE wait=300', True,
+     '2 - pi/2'),        # (300 ms more: in some builds the picture came just before EXE's work began)
     ('int-sinx-x-refused', cmd('INTEGRATE') + 'FRAC SIN XTT RPAR DOWN XTT EXE', True,
      "No exact integral (giac's Si(x) is not CG100+'s: turned away)"),
     # V101WORK: x^4-10x^2+1 is a quadratic in x^2 with Working of CG100+'s own now (giac not asked, the same roots);

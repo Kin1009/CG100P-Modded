@@ -861,11 +861,11 @@ static srow_t const sys_rows[] = {
     { "Menu Animations", "Display Settings", "animation animate slide transition transitions motion effect effects", W_CG, SP_DISPLAY, SI_MENUANIM },   /* V110MYTHEME */
     { "Animation Speed", "Display Settings", "animations transition", W_CG, SP_DISPLAY, SI_ANIMSPEED },    /* V200ANIM */
     { "Start-up", "Display Settings", "startup animation animations transition effect effects boot last screen none off resume", W_CG, SP_DISPLAY, SI_STARTANIM },
+    { "Graph Lines", "Display Settings", "smooth smoother thin thinner line jagged edges antialias", W_CG, SP_DISPLAY, SI_LINES },    /* V200SMOOTH */
     /* V200CARET */
     { "Smooth Cursor", "Cursor Settings", "caret smooth typing glide animation animations", W_CG, SP_DISPLAY, SI_CARET },
     { "Blink", "Cursor Settings", "cursor caret blinking fade pulse solid typing", W_CG, SP_DISPLAY, SI_CARETBLINK },
     { "Shape", "Cursor Settings", "cursor caret block outline underline thin bar typing", W_CG, SP_DISPLAY, SI_CARETSHAPE },
-    { "Graph Lines", "Display Settings", "smooth smoother thin thinner line jagged edges antialias", W_CG, SP_DISPLAY, SI_LINES },    /* V200SMOOTH */
     { "Behind Menus", "Display Settings", "dim dimmed darken dark darker shadow background grid dots menu popup", W_CG, SP_DISPLAY, SI_BEHIND },    /* V200DIM */
     { "Exam Board", "Calculate Settings", "exam board aqa edexcel pearson specification gcse 8300 1ma1", W_CG, SP_CALC, SI_BOARD },   /* V110EDEXCEL */
     { "Old Calculations", "Calculate Settings", "copy history redo repeat rerun again work out", W_CG, SP_CALC, SI_OLDEXE },   /* V200STOP */

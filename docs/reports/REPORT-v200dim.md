@@ -103,16 +103,17 @@ and only the newer ones are at their defaults there. CG100+ 1.0.x knows fewer an
   In each only corner pixels or the scroll bar differ. v110polishtest's "Coming in a future update." in three dark themes has the new outline and shadow.
 - **A Memory ERROR found on the way:** with many parts opened one after another, a question in Solve a Question stopped with it (partscachetest). It was in v200smooth
   already and is fixed there; that fix is in here, and the suite passes.
-- The four builds have no errors. The core is 1,820,124 bytes after the last merge; the limit is 2,097,152.
+- The four builds have no errors. The core is 1,820,796 bytes after the last merge, 3,764 more than main's; the limit is 2,097,152.
+- **sizetest is 3 of 4, on main without this branch too:** main's core (1,817,032 bytes) is already over what `sizes.txt` allows (1,811,536). The record was left as it is for the job that mends main.
 - **Memory:** the picture kept behind a popup takes 177 KB, twice what the old one took. It comes first from memory the apps' own heap does not use, and only
   when a theme or Darken needs it: with the dots in Light nothing is taken.
 
 ## 6. For whoever merges
 
-- The branch contains all of v200smooth and main with v200join, v200caret, v200notefind, v200kin173 and v200syrup. If this branch lands first, v200smooth is in it already.
-- **The settings keep this order in the file:** Old Calculations, the cursor's three, Graph Lines, Behind Menus. In v200smooth before its latest merge, Graph Lines was right after Old
-  Calculations, where main now has the cursor: when it is merged, Graph Lines must go after the cursor's three. Its latest merge
-  does that, but fails partscachetest for the memory reason in section 4: parts.c from here puts it right.
+- This branch was merged with main a second time on 24 December, after v200smooth, v200power and v200size had landed. Everything of theirs stands as it is on main; where the two had
+  changed the same line of a test or a report of v200smooth's, main's was taken.
+- **The settings keep main's order in the file:** Old Calculations, the cursor's three, Graph Lines, and then *Behind Menus*, the last. No number saved by main's build moves.
+- `langlist.txt` and `opt1_screens.txt` were written again by their own tools. Against main, ten lines of `opt1_screens.txt` differ.
 - **An old build folder can stop tools/build-giac.sh once** ("the text or the tables moved between the two links") after Geometry and Financial became a part. Running it again, or from an empty
   folder, builds.
 - No other repository was changed. The inbox note on the one shared main was followed: a plain `git merge main`, the OS image named by `CG100_OS`, and nothing pushed.

@@ -347,7 +347,7 @@ Working	wraps	80	cas_tools.c:4592 cas_tools.c:6737 cas_tools.c:6738	Integral:
 Working	wraps	169	cas_tools.c:4594	Between the limits:
 Working	wraps	372	cas_tools.c:4601	Part counts as + and part as -: not one area
 Working	wraps	556	cas_tools.c:4603	It is minus: x goes right to left, or the curve is below the x-axis
-Working	wraps	49	cas_tools.c:4604 gt_graph.c:3727 x_ecalc.inc:890 +9	Area=
+Working	wraps	49	cas_tools.c:4604 gt_graph.c:3726 x_ecalc.inc:890 +9	Area=
 Working	wraps	72	cas_tools.c:4629	Iterate:
 Working	wraps	343	cas_tools.c:4636	g has no value here: the iteration stops
 Working	wraps	230	cas_tools.c:4654	The values settle on a root
@@ -2711,10 +2711,10 @@ message	wraps	74	gt_func.c:789 x_eqx.c:6107	No Graph
 message	wraps	208	gt_func.c:789 x_eqx.c:6107	Type a y= function first
 message	wraps	151	gt_func.c:1529	Cannot solve this
 message	wraps	160	gt_func.c:1529	equation exactly.
-message	wraps	228	gt_graph.c:4565	No maximum in this window
-message	wraps	226	gt_graph.c:4565	No minimum in this window
-message	wraps	146	gt_graph.c:4605	No exact working
-message	wraps	133	gt_graph.c:4605	for this point.
+message	wraps	228	gt_graph.c:4564	No maximum in this window
+message	wraps	226	gt_graph.c:4564	No minimum in this window
+message	wraps	146	gt_graph.c:4604	No exact working
+message	wraps	133	gt_graph.c:4604	for this point.
 message	wraps	241	matrix_ui.c:758	A square matrix, 2x2 to 4x4
 message	wraps	173	matrix_ui.c:809	Inverse: 2x2 or 3x3
 message	wraps	140	memory.c:349	Use the OS's own
@@ -2762,21 +2762,21 @@ message	wraps	255	sysapp.c:816	this OS version are not known
 message	wraps	253	sysapp.c:941	The name could not be saved.
 message	wraps	167	sysapp.c:1058	Storage is reset by
 message	wraps	207	sysapp.c:1058	the OS's own System app
-message	wraps	568	sysapp.c:1379	Copy your animation, POWEROFF.CGA, to the My files folder first.
-message	wraps	554	sysapp.c:1380	Copy your animation, STARTUP.CGA, to the My files folder first.
-message	wraps	231	sysapp.c:1380	Your Screen needs no file.
-message	wraps	208	sysapp.c:1393	Menu Animations are off
-message	wraps	295	sysapp.c:1393 sysapp.c:1395	while Power Mode is Battery Saver
-message	wraps	177	sysapp.c:1395	Smooth Cursor is off
-message	wraps	192	sysapp.c:1395	Fade and Pulse are off
+message	wraps	568	sysapp.c:1380	Copy your animation, POWEROFF.CGA, to the My files folder first.
+message	wraps	554	sysapp.c:1381	Copy your animation, STARTUP.CGA, to the My files folder first.
+message	wraps	231	sysapp.c:1381	Your Screen needs no file.
+message	wraps	208	sysapp.c:1394	Menu Animations are off
+message	wraps	295	sysapp.c:1394 sysapp.c:1396	while Power Mode is Battery Saver
+message	wraps	177	sysapp.c:1396	Smooth Cursor is off
+message	wraps	192	sysapp.c:1396	Fade and Pulse are off
 message	wraps	131	textedit.c:223	The text is full
 message	wraps	84	textedit.c:387	Not saved
 message	wraps	167	textedit.c:387	Storage full, or the
 message	wraps	150	textedit.c:387	name is too long.
 message	wraps	166	textedit.c:607	it can't be edited.
 message	wraps	168	textedit.c:614	Can't read this file
-message	wraps	190	usblink.c:161	Not on this OS version
-message	wraps	216	usblink.c:161	(02.00 and 02.20 only)
+message	wraps	190	usblink.c:160	Not on this OS version
+message	wraps	216	usblink.c:160	(02.00 and 02.20 only)
 message	wraps	145	x_eqx.c:2709	No Vector Stored
 message	wraps	233	x_eqx.c:2709	Store one in the Vector tab
 message	wraps	93	x_eqx.c:5386 x_formula.c:3517	No Working
@@ -2812,8 +2812,8 @@ page title	19 characters	68	sysapp.c:718 sysapp.c:771	Licence
 page title	19 characters	99	sysapp.c:739 sysapp.c:771	Supporters
 popup title	300	105	cudb.c:1053 cudb.c:1231	Send to List
 popup title	300	71	explorer.c:427 explorer.c:606	New File
-popup title	300	202	g3d_graph.c:887	\xe6\x9e > Draw Cross Section
-popup title	300	259	gt_graph.c:2737	\xe6\x9e > Pre-set Windows > Square
+popup title	300	202	g3d_graph.c:888	\xe6\x9e > Draw Cross Section
+popup title	300	259	gt_graph.c:2736	\xe6\x9e > Pre-set Windows > Square
 popup title	300	105	onboard.c:304 sysapp.c:433	Power Mode:
 popup title	300	38	sci.c:1982	Sign
 popup title	300	71	x_eqx.c:5559	x values
@@ -5537,7 +5537,7 @@ row	250	374	dm_graph.c:182	So by Kuratowski's theorem it is not planar
 row	250	81	dm_graph.c:235	Graph as:
 row	250	264	dm_graph.c:235	Arcs (A to B)|Adjacency matrix
 row	250	46	dm_graph.c:235 dm_more.c:383 dm_net.c:198	Arcs:
-row	250	123	dm_graph.c:250 usblink.c:106	Not connected
+row	250	123	dm_graph.c:250 usblink.c:105	Not connected
 row	250	74	dm_graph.c:250 dm_graph.c:571 dm_graph.c:590	Eulerian
 row	250	124	dm_graph.c:250	Semi-Eulerian
 row	250	210	dm_graph.c:250	Not Eulerian (nor semi-)
@@ -6200,7 +6200,7 @@ row	250	30	fn_stat.c:83	Sxy
 row	250	39	g3d.c:315	Xst=
 row	250	39	g3d.c:315	Yst=
 row	250	39	g3d.c:315	Zst=
-row	250	141	g3d_graph.c:590	Enter %s-Value:
+row	250	141	g3d_graph.c:591	Enter %s-Value:
 row	250	71	geom.c:2646 geom.c:2646 geom_box.inc:372	Slide by
 row	250	177	geom.c:2646	Right (a minus: left)
 row	250	159	geom.c:2646	Up (a minus: down)
@@ -6282,9 +6282,9 @@ row	250	46	geom_box.inc:396	Build
 row	250	51	geom_box.inc:397	Use it
 row	250	84	geom_box.inc:397	Next page
 row	250	91	gt_func.c:807 homesearch.c:614	Key Points
-row	250	116	gt_graph.c:3714	Crosses at x=
-row	250	187	gt_graph.c:4563	(asymptote at x = %s)
-row	250	98	gt_graph.c:4750	Drawn with 
+row	250	116	gt_graph.c:3713	Crosses at x=
+row	250	187	gt_graph.c:4562	(asymptote at x = %s)
+row	250	98	gt_graph.c:4749	Drawn with 
 row	250	136	gt_setup.c:188 sci_gcse_geo.inc:1819 x_eqx.c:385 +1	Transformation
 row	250	90	gt_setup.c:190 x_eqx.c:402	Composite
 row	250	94	gt_sketch.c:311	Line: x=%s
@@ -6333,9 +6333,9 @@ row	250	397	help.c:135	On HOME, HOME again lists the apps used last.
 row	250	70	help.c:136	#Python
 row	250	380	help.c:140	print(f"{x:.2f}") shows x to two decimals.
 row	250	130	help.c:142	#The commands
-row	250	38	home.c:143 homesearch.c:118 usblink.c:111	Link
+row	250	38	home.c:143 homesearch.c:118 usblink.c:110	Link
 row	250	59	home.c:187	Recent
-row	250	116	home.c:423	Exit CG100+?
+row	250	116	home.c:424	Exit CG100+?
 row	250	158	homesearch.c:62	My files  Database
 row	250	281	homesearch.c:69	Simultaneous (Curves)  Equation
 row	250	277	homesearch.c:70	Differential Equation  Equation
@@ -6428,8 +6428,8 @@ row	250	146	homesearch.c:653 sci_gcse_stat.inc:1919	Pairs of Numbers
 row	250	123	homesearch.c:654 sci_gcse_geo.inc:2418	Joined Shapes
 row	250	160	homesearch.c:654 sci_gcse_geo.inc:2387	3-D: Line and Base
 row	250	196	homesearch.c:655	hs_board_rows: codes
-row	250	77	keywait.c:281	cg-start
-row	250	72	keywait.c:295	cg-wake
+row	250	77	keywait.c:291	cg-start
+row	250	72	keywait.c:305	cg-wake
 row	250	275	letters.c:9	Type a number here, not a letter
 row	250	282	matrix.c:99	+ and - need two of the same size
 row	250	385	matrix.c:312	Powers and the inverse need a square matrix
@@ -6485,11 +6485,11 @@ row	250	105	mytheme.c:594	Save Theme?
 row	250	227	numineq.c:553	A coefficient must be real
 row	250	224	numineq.c:702 x_eqx.c:5839	The first coefficient is 0
 row	250	222	numineq.c:702	The numbers are too large
-row	250	86	offfx.c:74 offfx.c:284 offstyle.c:389 +1	ocbp @%0
-row	250	86	offfx.c:187 offfx.c:190 offfx.c:206	off-black
-row	250	79	offfx.c:189 offfx.c:206	off-still
-row	250	66	offfx.c:206	off-crt
-row	250	97	offfx.c:224	start-anim
+row	250	86	offfx.c:74 offfx.c:285 offstyle.c:389 +1	ocbp @%0
+row	250	86	offfx.c:188 offfx.c:191 offfx.c:207	off-black
+row	250	79	offfx.c:190 offfx.c:207	off-still
+row	250	66	offfx.c:207	off-crt
+row	250	97	offfx.c:225	start-anim
 row	250	58	offstyle.c:230	No file
 row	250	101	offstyle.c:230	File too big
 row	250	193	offstyle.c:230	Longer than 2 seconds
@@ -6523,15 +6523,15 @@ row	250	97	onboard.c:248	[BACK] Skip
 row	250	78	onboard.c:249 onboard.c:250	Next [OK]
 row	250	86	onboard.c:253	Start [OK]
 row	250	99	onboard.c:253	Change [OK]
-row	250	150	parts.c:9	It isn't installed
-row	250	313	parts.c:10	It's from another version of CG100+
-row	250	165	parts.c:11	Its file is damaged
-row	250	119	parts.c:19	Can't open %s
-row	250	81	parts.c:229	icbi @%0
-row	250	78	parts.c:325	Sciences
-row	250	95	parts.c:325 sci_gcse.c:37	GCSE Maths
-row	250	173	parts.c:325	Geometry, Financial
-row	250	119	parts.c:325	A-level Maths
+row	250	150	parts.c:10	It isn't installed
+row	250	313	parts.c:11	It's from another version of CG100+
+row	250	165	parts.c:12	Its file is damaged
+row	250	119	parts.c:20	Can't open %s
+row	250	81	parts.c:209	icbi @%0
+row	250	78	parts.c:305	Sciences
+row	250	95	parts.c:305 sci_gcse.c:37	GCSE Maths
+row	250	173	parts.c:305	Geometry, Financial
+row	250	119	parts.c:305	A-level Maths
 row	250	64	popup.c:1175	Invalid
 row	250	34	popup.c:1175	Too 
 row	250	58	powertime.c:14 powertime.c:16	2 Min.
@@ -12818,9 +12818,9 @@ row	250	75	settings.c:120 sysapp.c:1111	Dissolve
 row	250	54	settings.c:120 sysapp.c:1111	Glitch
 row	250	48	settings.c:120 sysapp.c:1111	Rings
 row	250	78	settings.c:121 settings.c:863 sysapp.c:1086	Start-up
-row	250	123	settings.c:122 settings.c:865 sysapp.c:1096	Smooth Cursor
+row	250	123	settings.c:122 settings.c:866 sysapp.c:1096	Smooth Cursor
 row	250	63	settings.c:122 sysapp.c:1117	Medium
-row	250	45	settings.c:123 settings.c:866 sysapp.c:1097	Blink
+row	250	45	settings.c:123 settings.c:867 sysapp.c:1097	Blink
 row	250	47	settings.c:123 sysapp.c:1118	Pulse
 row	250	47	settings.c:124 sysapp.c:1119	Block
 row	250	65	settings.c:124 sysapp.c:1119	Outline
@@ -12830,7 +12830,7 @@ row	250	134	settings.c:128	Saved by the OS
 row	250	117	settings.c:131	Casio's times
 row	250	144	settings.c:132 settings.c:871	Old Calculations
 row	250	178	settings.c:132	Work Out Again=Redo
-row	250	102	settings.c:133 settings.c:868 sysapp.c:1090	Graph Lines
+row	250	102	settings.c:133 settings.c:864 sysapp.c:1090	Graph Lines
 row	250	61	settings.c:133 sysapp.c:1114	Smooth
 row	250	115	settings.c:134 settings.c:869 sysapp.c:1092	Behind Menus
 row	250	88	settings.c:134 sysapp.c:1115	Automatic
@@ -12861,7 +12861,7 @@ row	250	163	settings.c:794	Financial Settings
 row	250	160	settings.c:794	Geometry Settings
 row	250	154	settings.c:795	Prob Sim Settings
 row	250	89	settings.c:844 sysapp.c:1085 sysapp.c:1105	Power-off
-row	250	138	settings.c:865 settings.c:866 settings.c:867	Cursor Settings
+row	250	138	settings.c:866 settings.c:867 settings.c:868	Cursor Settings
 row	250	144	settings.c:874	System > CG100+
 row	250	295	settings.c:1030	0123456789NormFixSc/Ea+bI<Tt
 row	250	82	sheet_calc.c:720	%sd\xbb%sd
@@ -12989,12 +12989,12 @@ row	250	157	sysapp.c:1129	Power-off Effect:
 row	250	150	sysapp.c:1130	Menu Animations:
 row	250	150	sysapp.c:1130	Animation Speed:
 row	250	176	sysapp.c:1131	Start-up Animation:
-row	250	130	sysapp.c:1132	Smooth Cursor:
-row	250	52	sysapp.c:1132	Blink:
-row	250	58	sysapp.c:1132 x_eqx.c:636 x_eqx.c:1678 +1	Shape:
-row	250	109	sysapp.c:1133	Graph Lines:
-row	250	122	sysapp.c:1133	Behind Menus:
-row	250	253	sysapp.c:1164	The calculator's own screen.
+row	250	109	sysapp.c:1132	Graph Lines:
+row	250	130	sysapp.c:1133	Smooth Cursor:
+row	250	52	sysapp.c:1133	Blink:
+row	250	58	sysapp.c:1133 x_eqx.c:636 x_eqx.c:1678 +1	Shape:
+row	250	122	sysapp.c:1134	Behind Menus:
+row	250	253	sysapp.c:1165	The calculator's own screen.
 row	250	31	textedit.c:251	Abc
 row	250	171	textedit.c:265	[OK]:Copy  [DEL]:Cut
 row	250	146	textedit.c:299	Empty: type here
@@ -13036,10 +13036,10 @@ row	250	73	theme.c:94	Gay Dark
 row	250	50	theme.c:98	Syrup
 row	250	187	theme.c:1561	you've got this, cutie
 row	250	83	theme.c:2080	ocbi @%0
-row	250	133	usblink.c:93	Pop-up on HOME
-row	250	70	usblink.c:106	Cable in
-row	250	178	usblink.c:113	Plug in the USB cable
-row	250	146	usblink.c:132	Start OS Update?
+row	250	133	usblink.c:92	Pop-up on HOME
+row	250	70	usblink.c:105	Cable in
+row	250	178	usblink.c:112	Plug in the USB cable
+row	250	146	usblink.c:131	Start OS Update?
 row	250	78	varmenu.c:144	List %d: 
 row	250	70	varmenu.c:153	%s Ans: 
 row	250	59	varmenu.c:216	%s Ans
@@ -18267,10 +18267,10 @@ search words	-	1374	settings.c:859	colour color colours colors blind colourblind
 search words	-	609	settings.c:861	animation animate slide transition transitions motion effect effects
 search words	-	194	settings.c:862	animations transition
 search words	-	777	settings.c:863	startup animation animations transition effect effects boot last screen none off resume
-search words	-	417	settings.c:865	caret smooth typing glide animation animations
-search words	-	396	settings.c:866	cursor caret blinking fade pulse solid typing
-search words	-	456	settings.c:867	cursor caret block outline underline thin bar typing
-search words	-	500	settings.c:868	smooth smoother thin thinner line jagged edges antialias
+search words	-	500	settings.c:864	smooth smoother thin thinner line jagged edges antialias
+search words	-	417	settings.c:866	caret smooth typing glide animation animations
+search words	-	396	settings.c:867	cursor caret blinking fade pulse solid typing
+search words	-	456	settings.c:868	cursor caret block outline underline thin bar typing
 search words	-	631	settings.c:869	dim dimmed darken dark darker shadow background grid dots menu popup
 search words	-	551	settings.c:870	exam board aqa edexcel pearson specification gcse 8300 1ma1
 search words	-	400	settings.c:871	copy history redo repeat rerun again work out
