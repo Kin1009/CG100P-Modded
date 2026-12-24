@@ -52,6 +52,7 @@ check('host: a charger: at most 13 looks an hour', 1 <= g('charger', 'opens') <=
 check('host: a link in use is back within 500 ms of every save', g('used', 'opens') >= 59 and 0 < g('used', 'gap') <= 500, R['used'])
 check('host: the cable put in again: open within 2.5 s', g('replug', 'again') == 1 and g('replug', 'up') == 1, R['replug'])
 check('host: a host that stops reading: given up after 2 s', 2000 <= g('cut', 'took') <= 2100, R['cut'])
+check('host: every close takes the calculator off the bus first', all(g(s, 'onbus') == 0 for s in R), R)
 
 # ---- src
 bad = []

@@ -1,9 +1,9 @@
 #pragma once
-/* (V200REAL: what link_close() takes off the bus) */
+#include <stdint.h>
 typedef struct {
     struct { int VBSTS; } INTSTS0;
-    struct { int word; } INTENB0;
-    int BRDYENB, BEMPENB;
-    struct { int DPRPU, USBE; } SYSCFG;
+    struct { uint16_t DPRPU, USBE; } SYSCFG;            /* on the bus; the module's own power */
+    struct { uint16_t word; } INTENB0;
+    uint16_t BRDYENB, BEMPENB;
 } fake_usb_t;
 extern fake_usb_t SH7305_USB;

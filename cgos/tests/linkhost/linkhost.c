@@ -2,7 +2,8 @@
    The clock is simulated: a tick of 16 ms is one cg_idle(). The host configures the device ENUM ms after the
    module goes on with a cable in; the OS (a file save, the battery reading) runs through a world
    switch, and one with the module on is what froze the calculator: counted as BAD. usb_close() with a transfer
-   that never ended waits for ever in gint: HANG.
+   that never ended waits for ever in gint: HANG. One with the calculator still on the bus: ONBUS (the computer
+   sees a device that does not answer, V200REAL).
      linkhost SCENARIO        prints "opens N host N bad N hang N ..."
      linkhost pipe DIR        messages on stdin ("app type hex"), answers on stdout: cg100-remote's end */
 #include "../../../lib/cg.h"
@@ -24,7 +25,7 @@ void cg_remote_poll(void);
 
 static uint32_t now = 1000, on_at, conf_at;
 static bool cable, computer, module_on, pending, reading = true, pipe_mode;
-static int opens, hosts, bad, hang, sent, max_gap_open;
+static int opens, hosts, bad, hang, onbus, sent, max_gap_open;
 static bool counted;
 fake_usb_t SH7305_USB;
 usb_interface_t const usb_ff_bulk;
@@ -53,12 +54,15 @@ int usb_open(usb_interface_t const **i, int cb)
     (void)i; (void)cb;
     module_on = true; on_at = now; opens++; counted = false; pending = false;
     SH7305_USB.INTSTS0.VBSTS = cable;
+    SH7305_USB.SYSCFG.DPRPU = SH7305_USB.SYSCFG.USBE = 1;
+    SH7305_USB.INTENB0.word = 0x9000;
     return 0;
 }
 void usb_pipe_init_transfers(void) { pending = false; }
 void usb_close(void)
 {
     if(pending) { hang++; pending = false; }
+    if(SH7305_USB.SYSCFG.DPRPU || SH7305_USB.INTENB0.word) onbus++;
     module_on = false;
 }
 bool usb_is_open(void) { return configured(); }
@@ -192,7 +196,7 @@ static void run(uint32_t ms, uint32_t key, uint32_t save, uint32_t batt, uint32_
 }
 static void say_all(void)
 {
-    printf("opens %d host %d bad %d hang %d sent %d gap %d up %d\n", opens, hosts, bad, hang, sent, max_gap_open, configured());
+    printf("opens %d host %d bad %d hang %d onbus %d sent %d gap %d up %d\n", opens, hosts, bad, hang, onbus, sent, max_gap_open, configured());
 }
 
 int main(int argc, char **argv)
