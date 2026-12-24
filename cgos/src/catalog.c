@@ -3125,6 +3125,7 @@ bool catalog_search(cursor_t *c)
     bool shift = false, own = os_mod_own, home = catalog_home && !catalog_fields;
     catalog_home = false;                   /* (a search opened from a screen this one opened is Calculate's) */
     hist_load();
+    parts_look_again();                     /* (V200CORE: what was not installed may be by now) */
     cat_under = true;
     key_wait_release();
     if(home) { os_mod_own = true; home_mod = 0; catalog_home_exit = -1; }

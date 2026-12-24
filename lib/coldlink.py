@@ -115,18 +115,91 @@ def part_objects():
     objs = [new.get(o, o) for o in objs]
     for n in part_file: print('coldlink: the part %s: %d files, %d functions others call' % (n, list(owner.values()).count(n), len(stub.get(n, ()))))
 
+CALLS = 64      # stub calls inside one another that are kept track of
 def stubs():
-    """the assembler text of the stubs. Open (its done word is not 0): on to the function, every register but r0 as it was, so
-    whatever its arguments are. Not open: part_slow opens it first, or answers 0"""
-    a = ['    .section .text.part_stub, "ax"', '    .balign 4', 'part_slow:']
-    a += ['    mov.l r%d, @-r15' % r for r in (2, 4, 5, 6, 7)] + ['    sts.l pr, @-r15', '    mov.l r0, @-r15', '    mov.l 1f, r0', '    jsr @r0', '    mov r1, r4',
-          '    mov r0, r1', '    mov.l @r15+, r0', '    lds.l @r15+, pr'] + ['    mov.l @r15+, r%d' % r for r in (7, 6, 5, 4, 2)]
-    a += ['    tst r1, r1', '    bt 2f', '    jmp @r0', '    nop', '2:  rts', '    mov #0, r0', '    .balign 4', '1:  .long _part_need']
+    """the assembler text of the stubs. The arguments (r4 to r7, r2, the stack) reach the function as they were given. Open (its done word is not 0):
+    part_go counts the call in the word after it, so parts.c knows which parts something runs in, keeps the way back in _part_calls,
+    and goes on to the function; it returns to part_back, which counts it out. Not open: part_slow opens it first, or answers 0"""
+    a = '''
+    .section .text.part_stub, "ax"
+    .balign 4
+part_slow:                      ! r0 the function, r1 the part's words
+    mov.l r2, @-r15
+    mov.l r4, @-r15
+    mov.l r5, @-r15
+    mov.l r6, @-r15
+    mov.l r7, @-r15
+    sts.l pr, @-r15
+    mov.l r1, @-r15
+    mov.l r0, @-r15
+    mov.l 1f, r0
+    jsr @r0
+    mov r1, r4
+    mov r0, r3
+    mov.l @r15+, r0
+    mov.l @r15+, r1
+    lds.l @r15+, pr
+    mov.l @r15+, r7
+    mov.l @r15+, r6
+    mov.l @r15+, r5
+    mov.l @r15+, r4
+    tst r3, r3
+    bf.s part_go
+    mov.l @r15+, r2
+    mov #0, r0
+    rts
+    mov #0, r1
+    .balign 4
+1:  .long _part_need_at
+part_go:
+    mov.l r4, @-r15
+    mov.l r5, @-r15
+    mov.l @(4, r1), r5          ! one more in it
+    add #1, r5
+    mov.l r5, @(4, r1)
+    mov.l 1f, r3
+    mov.l @r3, r4
+    mov.l 2f, r5
+    cmp/hs r5, r4               ! too deep: never counted out, so it is never closed
+    bt 5f
+    sts pr, r5
+    mov.l r5, @(4, r4)
+    mov.l r1, @r4
+    add #8, r4
+    mov.l r4, @r3
+    mov.l 3f, r5
+    lds r5, pr
+5:  mov.l @r15+, r5
+    jmp @r0
+    mov.l @r15+, r4
+part_back:                      ! r0, r1 (and r2) are the answer
+    mov.l 1f, r3
+    mov.l @r3, r4
+    add #-8, r4
+    mov.l r4, @r3
+    mov.l @r4, r5
+    mov.l @(4, r4), r6
+    mov.l @(4, r5), r7
+    add #-1, r7
+    jmp @r6
+    mov.l r7, @(4, r5)
+    .balign 4
+1:  .long _part_top
+2:  .long _part_calls + %d
+3:  .long part_back
+    .section .data
+    .balign 4
+    .global _part_top, _part_calls
+_part_top: .long _part_calls
+    .section .bss
+    .balign 4
+_part_calls: .space %d''' % (8 * CALLS, 8 * CALLS)
+    a = a.strip('\n').split('\n')
     for n in sorted(stub):
         for s in sorted(stub[n]):
-            a += ['    .section .text.part_stub%s, "ax"' % s, '    .balign 4', '    .global ' + s, s + ':', '    mov.l 1f, r0', '    mov.l @r0, r0', '    tst r0, r0', '    mov.l 2f, r0',
-                  '    bt 5f', '    jmp @r0', '    nop', '5:  mov.l 4f, r3', '    jmp @r3', '    mov.l 3f, r1', '    .balign 4',
-                  '1:  .long _late_%s_done' % n, '2:  .long __pt' + s, '3:  .long _late_' + n, '4:  .long part_slow']
+            a += ['    .section .text.part_stub%s, "ax"' % s, '    .balign 4', '    .global ' + s, s + ':', '    mov.l 1f, r1', '    mov.l 2f, r0', '    mov.l @r1, r3', '    tst r3, r3',
+                  '    mov.l 3f, r3', '    bf 5f', '    mov.l 4f, r3', '5:  jmp @r3', '    nop', '    .balign 4',
+                  '1:  .long _late_%s_done' % n, '2:  .long __pt' + s, '3:  .long part_go', '4:  .long part_slow']
     return a
 
 def part_table(z):
@@ -181,8 +254,9 @@ def kept(names):
     b += ['%s: .byte %s' % (l, ','.join(str(c) for c in s + b'\0')) for s, l in seen.items()] + ['    .balign 4']
     return a, b
 
+ROOM = lambda zlen: (zlen >> 8) + 64      # parts.c unpacks a part in one block of its length and this many bytes, its packed bytes at the end
 def unlz(z, n):
-    out, i = bytearray(), 0
+    out, i, ahead = bytearray(), 0, n + ROOM(len(z)) - len(z)
     while True:
         t = z[i]; i += 1
         l = t >> 4
@@ -190,6 +264,7 @@ def unlz(z, n):
             while z[i] == 255: l += 255; i += 1
             l += z[i]; i += 1
         out += z[i:i + l]; i += l
+        if ahead + i < len(out): sys.exit('coldlink: a part would be unpacked over its own packed bytes')
         if i >= len(z): return bytes(out) if len(out) == n else None
         d = z[i] | z[i + 1] << 8; i += 2
         l = t & 15
@@ -197,6 +272,7 @@ def unlz(z, n):
             while z[i] == 255: l += 255; i += 1
             l += z[i]; i += 1
         for k in range(l + 4): out.append(out[-d])
+        if ahead + i < len(out): sys.exit('coldlink: a part would be unpacked over its own packed bytes')
 def lzpack(raw):
     """a part's bytes as an LZ4 block: a tenth more than deflate, and unpacked in a fraction of the time"""
     if not os.path.exists('lzpack') or os.path.getmtime('lzpack') < os.path.getmtime(LZ): subprocess.check_call(['gcc', '-O2', '-w', '-o', 'lzpack', LZ])
@@ -269,7 +345,7 @@ def link(z):
     if part_file: a += stubs()
     # (packs that this add-in has as ordinary constants: there from the start)
     for n in plain: a += ['    .data', '    .balign 4', '_late_%s_done: .long 1' % n, '    .section .rodata.cold_z', '    .balign 4', '    .global _late_' + n, '_late_{0}: .long 0, _late_{0}_done, 0, 0, 0, 0, 0'.format(n)]
-    a += ['    .section .bss', '    .balign 4'] + ['_late_%s_done: .space 4' % n for n in z if n]
+    a += ['    .section .bss', '    .balign 4'] + ['_late_%s_done: .space %d' % (n, 8 if n in part_file else 4) for n in z if n]     # (a part's: and how many calls are in it, stubs())
     with open('cold_z.s', 'w') as f: f.write('\n'.join(a) + '\n')
     subprocess.check_call([gcc, '-c', 'cold_z.s', '-o', 'cold_z.o'])
     i = cmd.index('-o')

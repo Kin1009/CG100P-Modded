@@ -1963,6 +1963,7 @@ static sci_subject_t const *head_of(int s) { return (s == 0 ? PART_KEPT(sci_chem
 /* (not installed: no row in Database, no search finds it) */
 static bool sci_there(int s) { (void)s; return PART_THERE(lab); }
 
+static bool sci_open_now(int s) { (void)s; return !subj[s].pack || *subj[s].pack->done; }
 /* the k'th subject that has forms, as a place in subj[]; -1: none */
 static int subject_at(int k) { for(int i = 0; i < NSUBJ; i++) if(head_of(i)->ngroups && sci_there(i) && !k--) return i; return -1; }
 static int first_id(int s) { int n = 0; while(s--) n += forms_of(s)->n; return n; }
@@ -2054,6 +2055,7 @@ bool sci_run(int i)
     int s = subject_at(i);
     if(s < 0) return false;
     LATE_TAKE(subj[s].pack);
+    if(!sci_open_now(s)) return false;                      /* (a message has said why) */
     ls = subj[s].s;
     while(1) {
         if(!in) {
@@ -2087,6 +2089,7 @@ bool sci_open(int i)
     while(s < NSUBJ && k >= forms_of(s)->n) k -= forms_of(s++)->n;
     if(s == NSUBJ) return false;
     LATE_TAKE(subj[s].pack);
+    if(!sci_open_now(s)) return false;                      /* (a message has said why) */
     ls = subj[s].s;
     sci_group_t const *G = ls->groups;
     while(k >= G->n) k -= G++->n;

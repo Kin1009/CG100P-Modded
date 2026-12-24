@@ -52,15 +52,18 @@ static char const *w_answer;
 
 /* PY129: the + has MicroPython 1.29; without it the app is Casio's, 1.9.4. Fixed while an interpreter lives */
 static bool plus;
-/* V200CORE: the interpreters are a part (parts.h): one that was never opened does not run, and is not opened to hear that */
-static bool live(void) { return plus ? PART_IS_OPEN(pyplus) && mpy129_running() : PART_IS_OPEN(python) && mpy_running(); }
+/* V200CORE: the interpreters are a part (parts.h), and neither is opened to hear that it doesn't run. One that does may be closed
+   meanwhile, when another part needs the memory: what it has on the heap is good again when it is back at its addresses */
+static bool on;
+static bool live(void) { return on; }
 bool py_part(void (*behind)(void)) { return os_extras ? PART_READY(pyplus, behind) : PART_READY(python, behind); }
 static bool start(void)
 {
-    parts_make_room(1500 * 1024);       /* (1 MB for the scripts, and the interpreter: other parts that are only open go) */
-    return plus ? PART_OPEN(pyplus) == PART_OK && mpy129_start() : PART_OPEN(python) == PART_OK && mpy_start();
+    parts_make_room(1350 * 1024);       /* (1 MB for the scripts, the interpreter, and what the app itself needs: other parts that are only open go) */
+    on = plus ? PART_OPEN(pyplus) == PART_OK && mpy129_start() : PART_OPEN(python) == PART_OK && mpy_start();
+    return on;
 }
-static void stop(void) { if(live()) { if(plus) mpy129_stop(); else mpy_stop(); } }
+static void stop(void) { if(live()) { if(plus) mpy129_stop(); else mpy_stop(); } on = false; }
 
 static void script(void)
 {
@@ -116,6 +119,8 @@ void py_stop(void)
     if(stack) kfree(stack);
 #endif
     stack = NULL;
+    PART_FORGET(python);
+    PART_FORGET(pyplus);
     free(canvas);
     canvas = NULL;
     py_waiting = py_drawn = false;

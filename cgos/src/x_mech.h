@@ -1143,6 +1143,8 @@ static bool t_surface(A, uint8_t const *ch)
         for(int i = 1; i < 8; i++) if(i != G && b[i][0]) n++;
         double q[XF_MAXF], (*sol)[XF_MAXF] = malloc(XF_SOLS * sizeof *sol);
         if(!sol) { free(b); return fail("Memory ERROR", NULL, -1); }
+        LATE(formula);
+        if(!PART_IS_OPEN(formula)) { free(sol); free(b); return fail("Memory ERROR", NULL, -1); }
         xf_form_t const *fm = &xf_forms[2];
         for(int i = 0; i < fm->nf; i++) q[i] = fm->f[i].def == XF_ZERO ? 0 : fm->f[i].def == XF_NINE8 ? 9.8 : NAN;
         for(int i = 0; i < 9 && ok; i++) if(b[i][0]) ok = value_of(b[i], &q[i], i, "A number");

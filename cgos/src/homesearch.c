@@ -183,7 +183,6 @@ void hs_files_forget(void)
     free(ftitle);                           /* (one block: cudb_search_titles) */
     ftitle = NULL;
     nfile = -1;
-    parts_look_again();
 }
 
 //--- Words ----------------------------------------------------------------------------------------------

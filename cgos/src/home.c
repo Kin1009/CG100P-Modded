@@ -33,6 +33,7 @@
 #include "memory.h"
 #include "homesearch.h"   /* V110SEARCH */
 #include "country.h"      /* V200COUNTRY */
+#include "parts.h"        /* V200CORE */
 #include <stdlib.h>
 #include <string.h>
 
@@ -286,6 +287,7 @@ int home_open_app(int a)
     home_opened(a);             /* V110MERGE: an app the search opened is in HOME's Recent too (V110DAILY) */
     ELOG(elog_app, app_names[a]);
     memory_app_opened(a);
+    parts_look_again();
     os_key_last = -1;
     os_next_t next = apps[a].run();
     os_cur_app = -1;

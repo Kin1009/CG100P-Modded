@@ -71,17 +71,19 @@ static void late_put(late_t const *p)
     if(p->share) there = p;
     if(!*p->done) late_unpack(p, over);
 }
-late_t const *late_enter(late_t const *p)
+late_in_t late_enter(late_t const *p)
 {
-    late_t const *was = at_work;
-    if(!p) return was;
+    late_in_t in = { at_work, NULL };
+    if(!p) return in;
     if(p->share) at_work = p;
     late_put(p);
-    return was;
+    if(part_uses(p, 1)) in.part = p;
+    return in;
 }
-void late_leave(late_t const **was)
+void late_leave(late_in_t *in)
 {
-    at_work = *was;
+    if(in->part) part_uses(in->part, -1);
+    at_work = in->was;
     if(at_work) late_put(at_work);
 }
 char const *late_text(char const *s)

@@ -14,7 +14,10 @@ typedef struct { late_t const *pack; char const *file, *title; int32_t at, len, 
 
 int part_open_(late_t const *p, char const *name);      /* PART_OK, or why not */
 bool part_is_open_(late_t const *p);                    /* now, without a look at storage */
-bool part_need(late_t const *p);                        /* what a stub calls */
+bool part_need(late_t const *p);                        /* what a stub calls, through part_need_at (the pack by its done word) */
+bool part_need_at(int32_t *done);
+bool part_uses(late_t const *p, int more);              /* LATE() of a part: 1 its tables are in use from here, -1 no longer; false: not an open part */
+void part_forget_(late_t const *p);                     /* calls into it that never return: a stopped script's */
 /* PART_OPEN with a message when it can't: "Can't open Python", why. A stub does the same. false: it isn't open */
 bool part_ready_(late_t const *p, char const *name, void (*behind)(void));
 char const *part_why(int why);                          /* the message's second line */
@@ -42,11 +45,13 @@ void parts_make_room(uint32_t size);
 #if defined CG_COLD || defined CG_PARTS || defined CG_LATE_TEST
 #define PART_OPEN(name) ({ extern late_t const late_##name; part_open_(&late_##name, #name); })
 #define PART_IS_OPEN(name) ({ extern late_t const late_##name; part_is_open_(&late_##name); })
+#define PART_FORGET(name) ({ extern late_t const late_##name; part_forget_(&late_##name); })
 #define PART_READY(name, behind) ({ extern late_t const late_##name; part_ready_(&late_##name, #name, behind); })
 #define PART_THERE(name) ({ extern late_t const late_##name; part_there_(&late_##name, #name); })
 #else
 #define PART_OPEN(name) part_open_(NULL, #name)
 #define PART_IS_OPEN(name) (part_open_(NULL, #name) == PART_OK)
+#define PART_FORGET(name) part_forget_(NULL)
 #define PART_READY(name, behind) part_ready_(NULL, #name, behind)
 #define PART_THERE(name) part_there_(NULL, #name)
 #endif

@@ -25,14 +25,15 @@
 
 typedef struct { uint8_t *ram; int32_t *done; int32_t len, zlen, share; uint8_t const *z; uint8_t *code; } late_t;     /* (made by lib/coldlink.py) */
 #if defined CG_COLD || defined CG_PARTS || defined CG_LATE_TEST
-late_t const *late_enter(late_t const *p);              /* (NULL: nothing to do); what was at work */
-void late_leave(late_t const **was);
+typedef struct { late_t const *was, *part; } late_in_t;
+late_in_t late_enter(late_t const *p);                  /* (NULL: nothing to do); what was at work; a part (parts.h) is in use until late_leave */
+void late_leave(late_in_t *in);
 uint8_t *late_copy(late_t const *p);                    /* the pack in a block of the heap (free it), not in its place; NULL: no memory */
 char const *late_text(char const *s);                   /* a copy of a name (63 letters at most), for 8 calls */
 #define LATE_PACK(name) (&late_##name)
 #define LATE_NAME2(a, b) a##b
 #define LATE_NAME(a, b) LATE_NAME2(a, b)
-#define LATE_TAKE(p) __attribute__((cleanup(late_leave))) late_t const *LATE_NAME(late_was, __LINE__) = late_enter(p)
+#define LATE_TAKE(p) __attribute__((cleanup(late_leave))) late_in_t LATE_NAME(late_was, __LINE__) = late_enter(p)
 #define LATE(name) extern late_t const late_##name; LATE_TAKE(&late_##name)
 #else
 #define LATE_PACK(name) ((late_t const *)NULL)

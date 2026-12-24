@@ -90,8 +90,8 @@ def cfg(name, vals):
     return p
 
 
-def installed(name, vals, g3a=None, files=()):
-    """CG100+'s HOME with those settings: a state"""
+def installed(name, vals, g3a=None, files=(), start=True):
+    """CG100+'s HOME with those settings: a state (start=False: it is installed, the OS's menu is open)"""
     g3a = g3a or E.NORMAL
     c = cfg(name, vals)
     with _lock: b = E.base()
@@ -99,8 +99,8 @@ def installed(name, vals, g3a=None, files=()):
     key = E.sha(b, g3a, c, WORK + '/drv', *[f for f, _ in files]) + repr(files)
     if not os.path.exists(st) or not os.path.exists(kf) or open(kf).read() != key:
         o = drv('load=' + b, 'put=%s:CG100P.CFG' % c, *['put=%s:%s' % f for f in files], 'put=%s:CGOS.g3a' % g3a,
-                'launch=CGOS.g3a', 'wait=2500', 'save=' + st)
-        if 'launch CGOS.g3a settled true' in o: open(kf, 'w').write(key)
+                *(['launch=CGOS.g3a', 'wait=2500'] if start else []), 'save=' + st)
+        if ('launch CGOS.g3a settled true' if start else 'put CGOS.g3a') in o: open(kf, 'w').write(key)
         else: print('not installed: %s: %s' % (name, o[-300:]))
     return st
 

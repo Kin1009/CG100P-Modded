@@ -60,12 +60,12 @@ part_kept_t const *part_kept(part_keep_t const *k)
 extern part_t const part_list[];
 extern char const part_set[];           /* "CGSET:1a2b3c4d" */
 enum { PARTS_MAX = 16, PAGE = 4096, HEAD = 96, ROW = 32 };
-static struct { void *mem, *raw; uint32_t used; } open_[PARTS_MAX];
+static struct { void *raw; uint32_t used; } open_[PARTS_MAX];
 static uint32_t turn;
 /* A part that would not open: its stubs say so at once, with no look at storage each time. part_open_ (its app is
    opened) looks again, and so does the next stub after parts_look_again */
-static uint8_t failed[PARTS_MAX];
-static uint8_t there[PARTS_MAX];        /* its file: 1 there, 2 not; 0 nobody asked yet */
+static uint8_t part_failed[PARTS_MAX];
+static uint8_t part_seen[PARTS_MAX];        /* its file: 1 there, 2 not; 0 nobody asked yet */
 
 static int index_of(late_t const *p)
 {
@@ -92,7 +92,7 @@ static int unlz(uint8_t *out, uint8_t const *z, int n)
     while(1) {
         int t = *z++, l = t >> 4, b;
         if(l == 15) do l += b = *z++; while(b == 255);
-        if(l > 24) { memcpy(o, z, l); o += l; z += l; }
+        if(l > 24 && z - o >= l + 32) { memcpy(o, z, l); o += l; z += l; }     /* (not when they are nearly on top of each other) */
         else for(; l; l--) *o++ = *z++;
         if(z >= end) return (int)(o - out);
         uint8_t const *from = o - (z[0] | z[1] << 8);
@@ -108,15 +108,23 @@ static int unlz(uint8_t *out, uint8_t const *z, int n)
     }
 }
 
-/* Is anything running in it? A return address (or any other word) on the stack that points into it says so */
-static bool busy(part_t const *q)
+/* Is anything running in it? The stubs count the calls (coldlink.py, stubs) */
+static bool busy(part_t const *q) { return q->pack->done[1] != 0; }
+bool part_uses(late_t const *p, int more)
 {
-    uint32_t a = (uint32_t)q->pack->ram, e = a + (uint32_t)q->len;
-    uint32_t here, *s = &here;
-    if((uint32_t)s < 0x08100000u || (uint32_t)s >= 0x08200000u) return true;     /* (another stack, a script's: leave all as it is) */
-    uint32_t top = 0x0817C000u;
-    for(; (uint32_t)s < top; s++) if(*s >= a && *s < e) return true;
-    return false;
+    if(index_of(p) < 0 || !*p->done) return false;
+    p->done[1] += more;
+    return true;
+}
+/* Calls into it that will never return: a script that was stopped, with the stack it ran on */
+extern struct part_call { int32_t *part, *back; } part_calls[], *part_top;
+void part_forget_(late_t const *p)
+{
+    struct part_call *to = part_calls;
+    if(index_of(p) < 0) return;
+    for(struct part_call *c = part_calls; c < part_top; c++) if(c->part != p->done) *to++ = *c;
+    part_top = to;
+    p->done[1] = 0;
 }
 
 static void shut(int i)
@@ -125,7 +133,7 @@ static void shut(int i)
     *q->pack->done = 0;
     cg_codemap_part(q->pack->ram, (uint32_t)q->len, NULL);
     kfree(open_[i].raw);
-    open_[i].mem = open_[i].raw = NULL;
+    open_[i].raw = NULL;
 }
 
 /* the open part used least recently that nothing runs in; false: there is none */
@@ -151,35 +159,29 @@ void parts_make_room(uint32_t size)
     if(p) kfree(p);
 }
 
+/* One block for all of it: the packed bytes are read to its end and unpacked to its start (coldlink.py has tried that they don't meet) */
 static int open_part(int i)
 {
     part_t const *q = &part_list[i];
+    uint32_t size = ((uint32_t)q->len + PAGE - 1) & ~(uint32_t)(PAGE - 1);
+    uint32_t at = (uint32_t)(q->len + (q->zlen >> 8) + 64 - q->zlen + 3) & ~3u, all = at + (uint32_t)q->zlen;
+    uint8_t *raw = room((all > size ? all : size) + PAGE - 1, i);
+    if(!raw) return PART_MEMORY;
+    uint8_t *mem = (uint8_t *)(((uint32_t)raw + PAGE - 1) & ~(uint32_t)(PAGE - 1)), *z = mem + at;
     /* the sum the add-in was linked with says whether it will do; what the file says it is, only why it won't */
-    uint8_t *z = room((uint32_t)q->zlen > HEAD ? (uint32_t)q->zlen : HEAD, i);
-    if(!z) return PART_MEMORY;
     int why = PART_OK, n = file_read_part(q->file, q->at, z, q->zlen);
     if(n < 0) why = PART_MISSING;
     else if(n != q->zlen || sum(z, n) != q->sum) {
-        n = file_read_part(q->file, 0, z, HEAD);
-        why = n == HEAD && !memcmp(z, "CGPARTS\1", 8) && memcmp(z + 16, part_set + 6, 8) ? PART_OTHER : PART_DAMAGED;
+        n = file_read_part(q->file, 0, mem, HEAD);
+        why = n == HEAD && !memcmp(mem, "CGPARTS\1", 8) && memcmp(mem + 16, part_set + 6, 8) ? PART_OTHER : PART_DAMAGED;
     }
-    if(why) { kfree(z); return why; }
-
-    uint32_t size = ((uint32_t)q->len + PAGE - 1) & ~(uint32_t)(PAGE - 1);
-    void *raw = room(size + PAGE - 1, i);
-    if(!raw) { kfree(z); return PART_MEMORY; }
-    void *mem = (void *)(((uint32_t)raw + PAGE - 1) & ~(uint32_t)(PAGE - 1));
-    if(!cg_codemap_part(q->pack->ram, size, mem)) { kfree(raw); kfree(z); return PART_MEMORY; }
+    else if(unlz(mem, z, n) != q->len) why = PART_DAMAGED;
+    /* (cg_codemap_part writes the memory back out of the data cache; at the new addresses nothing older may be in the instruction cache) */
+    else if(!cg_codemap_part(q->pack->ram, size, mem)) why = PART_MEMORY;
+    if(why) { kfree(raw); return why; }
     open_[i].raw = raw;
-    open_[i].mem = mem;
-    bool ok = unlz(q->pack->ram, z, q->zlen) == q->len;
-    kfree(z);
-    if(!ok) { shut(i); return PART_DAMAGED; }
-    /* code: out of the data cache to the memory, and nothing older of it in the instruction cache */
-    uint32_t a = (uint32_t)q->pack->ram, e = a + size;
-    for(uint32_t l = a; l < e; l += 32) __asm__ volatile("ocbwb @%0" :: "r"(l) : "memory");
-    __asm__ volatile("synco" ::: "memory");
-    for(uint32_t l = a; l < e; l += 32) __asm__ volatile("icbi @%0" :: "r"(l) : "memory");
+    uint32_t a = (uint32_t)q->pack->ram;
+    for(uint32_t l = a; l < a + size; l += 32) __asm__ volatile("icbi @%0" :: "r"(l) : "memory");
     *q->pack->done = 1;
     return PART_OK;
 }
@@ -191,8 +193,8 @@ int part_open_(late_t const *p, char const *name)
     if(i < 0) return PART_OK;           /* (not a part: it is in the add-in) */
     if(!*p->done) {
         int why = open_part(i);
-        failed[i] = (uint8_t)why;
-        if(why == PART_MISSING) there[i] = 2;
+        part_failed[i] = why == PART_MEMORY ? 0 : (uint8_t)why;      /* (there may be memory the next time, and asking for it reads nothing) */
+        if(why == PART_MISSING) part_seen[i] = 2;
         if(why) return why;
     }
     open_[i].used = ++turn;
@@ -205,20 +207,21 @@ bool part_ready_(late_t const *p, char const *name, void (*behind)(void))
     if(why) can_not(part_list[i].title, why, behind);
     return !why;
 }
+bool part_need_at(int32_t *done) { for(int i = 0; i < PARTS_MAX && part_list[i].pack; i++) if(part_list[i].pack->done == done) return part_need(part_list[i].pack); return false; }
 bool part_need(late_t const *p)
 {
     int i = index_of(p);
     if(i < 0 || *p->done) return true;
-    if(!failed[i]) part_open_(p, "");
-    if(failed[i]) can_not(part_list[i].title, failed[i], NULL);
-    return !failed[i];
+    int why = part_failed[i] ? part_failed[i] : part_open_(p, "");
+    if(why) can_not(part_list[i].title, why, NULL);
+    return !why;
 }
 
 /* (what is there stays there, as far as a list needs to know: one that went is found out when it is opened) */
 void parts_look_again(void)
 {
-    for(int i = 0; i < PARTS_MAX; i++) if(there[i] == 2) there[i] = 0;
-    memset(failed, 0, sizeof failed);
+    for(int i = 0; i < PARTS_MAX; i++) if(part_seen[i] == 2) part_seen[i] = 0;
+    memset(part_failed, 0, sizeof part_failed);
 }
 /* One search of storage for all of them */
 bool part_there_(late_t const *p, char const *name)
@@ -226,20 +229,22 @@ bool part_there_(late_t const *p, char const *name)
     (void)name;
     int i = index_of(p);
     if(i < 0 || *p->done) return true;
-    if(!there[i]) {
+    if(!part_seen[i]) {
         file_find_t *f = malloc(PARTS_MAX * sizeof *f);
         int n = f ? file_find("CG*.CGP", f, PARTS_MAX) : -1;
         for(int k = 0; k < PARTS_MAX && part_list[k].pack; k++) {
-            if(there[k] == 1) continue;
-            there[k] = n < 0 ? 1 : 2;       /* (no memory to look: as if it is, and opening it says) */
-            for(int j = 0; j < n; j++) if(!strcmp(f[j].name, part_list[k].file)) there[k] = 1;
+            if(part_seen[k] == 1) continue;
+            part_seen[k] = n < 0 ? 1 : 2;       /* (no memory to look: as if it is, and opening it says) */
+            for(int j = 0; j < n; j++) if(!strcmp(f[j].name, part_list[k].file)) part_seen[k] = 1;
         }
         free(f);
     }
-    return there[i] == 1;
+    return part_seen[i] == 1;
 }
 
 #else
+void part_forget_(late_t const *p) { (void)p; }
+bool part_uses(late_t const *p, int more) { (void)p; (void)more; return false; }
 void parts_look_again(void) { }
 bool part_there_(late_t const *p, char const *name) { return part_open_(p, name) != PART_MISSING; }
 bool part_ready_(late_t const *p, char const *name, void (*behind)(void))
