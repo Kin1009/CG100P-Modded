@@ -60,7 +60,7 @@ for f in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)
     m = importlib.import_module(os.path.basename(f)[:-3])
     jobs += [(m.SUBJECT, c) for c in m.CASES]
     if getattr(m, 'OPTIONS', False): every.add(m.SUBJECT)
-    words += getattr(m, 'WORDS', {}).items()
+    words += [(w, n, m.SUBJECT) for w, n in getattr(m, 'WORDS', {}).items()]
     terms += [(w.strip(), n) for n, t in (x.rsplit(': ', 1) for x in getattr(m, 'TERMS', '').split('\n') if x) for w in t.split(',')]
 if only: jobs = [j for j in jobs if only[0] in j[1][0] or only[0] in j[1][3].get('paper', '')]
 with ThreadPoolExecutor(int(os.environ.get('SIM_JOBS', '4'))) as ex:
@@ -87,10 +87,10 @@ with ThreadPoolExecutor(int(os.environ.get('SIM_JOBS', '4'))) as ex:
             left = [(f['f'][i]['name'], o) for i in seen for q, o in enumerate(f['f'][i]['opts']) if q not in seen[i] and o != '(choose)']
             if seen: check('%s > %s: every option tried' % (s, n), not left, '-> %s' % left)
         # the search: a form's name's words find it; nothing it found before moves
-        def search(f, w=None):
+        def search(f, w=None, s=None):        # (GCSE Maths' forms: found with Exam Board: GCSE only)
             w = w or ' '.join(re.findall(r'[A-Za-z]{2,}', f['name'].replace('D', '')))
             k = ['CATALOG'] + ['DOT' if c == ' ' else LET[c] for c in w.upper()]
-            log = sim(k, SIM_SEARCHLOG='1')[1]
+            log = sim(k, SIM_SEARCHLOG='1', SIM_BOARD='2' if (s or f and f['subject']) == 'GCSE Maths' else '0')[1]
             last = log[log.rfind('\nKEY '):]
             rows = [plain(m.group(3)) for m in re.finditer(r'TEXT (\d+) (\d+) (.*)', last) if m.group(1) in ('44', '67')]
             tail = re.search(r'\nSCIENCE@\d+\|(.*)', plain(log[log.rfind('\nSCIENCE'):]))
@@ -98,8 +98,12 @@ with ThreadPoolExecutor(int(os.environ.get('SIM_JOBS', '4'))) as ex:
         for f, w, rows, tail in ex.map(search, list(forms.values())):
             check('search %r: %s' % (w, f['name']), any(r.startswith(f['name']) for r in tail), '-> %s' % tail)
             at = [i for i, r in enumerate(rows) if r in tail or any(q.split('  ')[0] == r for q in tail)]
+            if f['subject'] == 'GCSE Maths':      # (that board's own forms are over the other rows: catalog.c home_sci)
+                rows = [r for r in rows if not r.startswith('Search: ')]
+                check('search %r: GCSE Maths first' % w, any(rows[0] in (q, q.split('  ')[0]) for q in tail), '-> %s' % rows)
+                continue
             check('search %r: the sciences together' % w, at == list(range(at[0], at[-1] + 1)) if at else True, '-> %s' % rows)
-        for (w, n), (_, _, _, tail) in zip(words, ex.map(lambda x: search(None, x[0]), words)):
+        for (w, n, _), (_, _, _, tail) in zip(words, ex.map(lambda x: search(None, x[0], x[2]), words)):
             check('search %r finds %s' % (w, n), any(r.startswith(n) for r in tail), '-> %s' % tail)
         for (w, n), (_, _, _, tail) in zip(terms, ex.map(lambda x: search(None, x[0]), terms)):
             check('search %r: %s in the first three' % (w, n), any(r.startswith(n) for r in tail[:3]), '-> %s' % tail[:4])
@@ -110,7 +114,7 @@ with ThreadPoolExecutor(int(os.environ.get('SIM_JOBS', '4'))) as ex:
             log = sim(['CATALOG'] + ['DOT' if c == ' ' else LET[c] for c in x[0].upper()], SIM_SEARCHLOG='1', SIM_BOARD=x[1])[1]
             m = re.findall(r'\nSCIWHOLE (\d+) (\d+)\nSCIENCE@(\d+)\|', log)
             return x, [int(n) for n in m[-1]] if m else [0, 0, 999]
-        for (w, b), (whole, edx, at) in ex.map(place, [(w, b) for b in '01' for w in sorted({w for w, _ in terms + words}) if re.fullmatch('[A-Za-z ]+', w) and w != 'p value']):
+        for (w, b), (whole, edx, at) in ex.map(place, [(w, b) for b in '01' for w in sorted({w for w in [w for w, _ in terms] + [w for w, _, s in words if s != 'GCSE Maths']}) if re.fullmatch('[A-Za-z ]+', w) and w != 'p value']):
             check('search %r with %s: the sciences in sight' % (w, ('AQA', 'Edexcel')[int(b)]), at < 5 or at <= max(whole + 1, edx), '-> under %d rows; with every word %d, Edexcel\'s %d' % (at, whole, edx))
         a, b = (sim(['SQRT'] + ['DOWN'] * n, SIM_VANILLA='1')[0].stdout for n in (0, 2))
         f = forms[('Chemistry', 'Kc')]
@@ -128,18 +132,19 @@ with ThreadPoolExecutor(int(os.environ.get('SIM_JOBS', '4'))) as ex:
             p, q = (plain(sim(at + x.split() + ['EXE', '1', 'EXE', 'NEXTTAB'])[1]) for x in (k, w))
             f = lambda s: re.findall(r'TEXT 900 \d+ (Times.*)', s[s.rfind('\nKEY '):])
             check('%s is %s' % (k, w), f(p) and f(p) == f(q), '-> %s %s' % (f(p), f(q)))
-        # no memory for the forms' names (SIM_NOINDEX: that many times): the search says so, Database still opens every form
-        none = 'Science: not enough memory'
+        # the sciences not installed (V200CORE: a file of their own; SIM_NOPART): no search and no menu has them, and nothing else changes
         look = lambda k, **e: [plain(m) for m in (lambda s: re.findall(r'TEXT 44 \d+ (.*)', s[s.rfind('\nKEY '):]))(sim(k, **e)[1])]
         word = lambda w: ['CATALOG'] + [LET[c] for c in w]
-        check('no memory for the names: said', look(word('TITRATION'), SIM_NOINDEX='9999') == [none], '-> %s' % look(word('TITRATION'), SIM_NOINDEX='9999'))
-        check('no memory for the names: the maths is found as before', look(word('NORMAL'), SIM_NOINDEX='9999') == look(word('NORMAL')))
-        check('no memory for the names, once: found', look(word('TITRATION'), SIM_NOINDEX='1') == look(word('TITRATION')) and none not in look(word('TITRATION')))
-        check('no memory for the names: the row opens Database', sim(word('TITRATION') + ['OK'], SIM_NOINDEX='9999')[0].stdout == sim(word('DATABASE') + ['OK'])[0].stdout)
-        for w in ('Titration', 'Kc'):
-            k = path(form(w)) + ['1', 'EXE', '2', 'EXE', 'HOME', 'SQRT']
-            p, q = sim(k, SIM_NOINDEX='9999')[0], sim(k)[0]
-            check('no memory for the names: %s opens, and what was typed stays' % w, p.returncode == 0 and p.stdout == q.stdout)
+        off = dict(SIM_NOPART='lab,phys')
+        with_, without = look(word('TITRATION')), look(word('TITRATION'), **off)
+        check('not installed: the search has none of their forms', len(with_) > 1 and not any('Chemistry' in r or 'Biology' in r or 'Physics' in r for r in without), '-> %s' % without)
+        check('not installed: the maths is found as before', look(word('NORMAL'), **off) == look(word('NORMAL')))
+        rows = lambda **e: [plain(m) for m in re.findall(r'TEXT \d+ \d+ (.*)', (lambda s: s[s.rfind('\nKEY '):])(sim(['SQRT'] + ['UP'], **e)[1]))]
+        check('not installed: Database has no row for them', any('Physics' in r for r in rows()) and not any(s in r for r in rows(**off) for s in ('Chemistry', 'Biology', 'Physics')), '-> %s' % rows(**off))
+        check('not installed: its other rows open as before', sim(['SQRT', 'OK'], **off)[0].stdout == sim(['SQRT', 'OK'])[0].stdout)
+        for w in ('KC', 'WORK FUNCTION'):
+            r = look(word(w.replace(' ', '')) if ' ' not in w else ['CATALOG'] + ['DOT' if c == ' ' else LET[c] for c in w], **off)
+            check('not installed: %s finds none of them' % w, not any(s in x for x in r for s in ('Chemistry', 'Biology', 'Physics')), '-> %s' % r)
         side = path(form('Hess: Formation Data')) + ['LEFT']
         check('Hess: 2 typed on Side is Product', sim(side + ['2'])[0].stdout == sim(side + ['OK'])[0].stdout)
         check('+ off: Database has its two rows only', a == b and len(a) > 1000)
@@ -154,5 +159,5 @@ with ThreadPoolExecutor(int(os.environ.get('SIM_JOBS', '4'))) as ex:
             if not f['page']: continue
             p, log = sim(sciplay.path(f))
             last = plain(log[log.rfind('\nKEY '):])
-            check('%s > %s opens' % (s, n), p.returncode == 0 and re.search(r'\d-\d', last))
+            check('%s > %s opens' % (s, n), p.returncode == 0 and len(re.findall(r'TEXT ', last)) > 5)
 print('passed %d of %d' % (passed, total))

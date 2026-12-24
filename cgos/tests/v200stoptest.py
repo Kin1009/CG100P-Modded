@@ -220,6 +220,7 @@ def emu():
         p = subprocess.run([WORK + '/drv', E.FLASH] + list(steps), capture_output=True, timeout=3600, cwd=WORK)
         return p.stdout.decode('latin1') + p.stderr.decode('latin1')
 
+    import partfiles
     def installed(name, g3a, theme, full):
         """that CG100+ at its HOME: a state"""
         d = bytearray(open(seen_cfg(), 'rb').read()[:96])
@@ -233,9 +234,9 @@ def emu():
         open(c, 'wb').write(d)
         open(lst, 'w').write(CSV)
         b = E.base()
-        key = E.sha(b, g3a, c, lst, WORK + '/drv')
+        key = E.sha(b, g3a, c, lst, WORK + '/drv', *partfiles.paths(g3a))
         if not os.path.exists(st) or not os.path.exists(kf) or open(kf).read() != key:
-            o = drv('load=' + b, 'put=%s:CG100P.CFG' % c, 'put=%s:LONG.CSV' % lst, 'put=%s:CGOS.g3a' % g3a, 'launch=CGOS.g3a', 'wait=9000', 'save=' + st)
+            o = drv('load=' + b, 'put=%s:CG100P.CFG' % c, 'put=%s:LONG.CSV' % lst, *partfiles.puts(g3a), 'put=%s:CGOS.g3a' % g3a, 'launch=CGOS.g3a', 'wait=9000', 'save=' + st)
             if 'launch CGOS.g3a settled true' in o: open(kf, 'w').write(key)
             else: print('not installed: %s: %s' % (name, o[-300:]))
         return st

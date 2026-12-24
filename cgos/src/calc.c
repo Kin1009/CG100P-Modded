@@ -1210,6 +1210,39 @@ static int calc_popup_at(char const *title, popitem_t const *items, int n, int s
 }
 static int calc_popup(char const *title, popitem_t const *items, int n) { return calc_popup_at(title, items, n, 0); }
 
+/* FORMAT > Standard Form (3.42x10^07, written as Casio's Sci does), Ordinary Number (0.000074, 34200000): GCSE asks for both.
+   10 figures, as Calculate shows; an ordinary number too long for the line stays in standard form */
+static void gcse_form(double v, bool ordinary, expr_t *out)
+{
+    char t[64], *x;
+    int n = snprintf(t, sizeof t, "%.9e", fabs(v));
+    x = strchr(t, 'e');
+    if(!x) return;
+    int e = atoi(x + 1);
+    if(ordinary && e < 18 && e > -14) {
+        double r = strtod(t, NULL);                 /* 10 figures */
+        char f[8];
+        int dp = 9 - e;
+        snprintf(f, sizeof f, "%%.%df", dp > 0 ? dp : 0);
+        n = snprintf(t, sizeof t, f, r);
+        x = NULL;
+    }
+    else { *x = 0; n = (int)(x - t); }
+    if(strchr(t, '.')) { while(t[n - 1] == '0') t[--n] = 0; if(t[n - 1] == '.') t[--n] = 0; }
+    m2_clear(out);
+    cursor_t c = { out, 0 };
+    if(v < 0) m2_insert_char(&c, 0x87);
+    if(x) {
+        t[n++] = (char)0xE6; t[n++] = (char)0xFC;
+        t[n++] = (char)0xE6; t[n++] = (char)(e < 0 ? 0xFE : 0xFD);
+        char d[8];
+        int k = snprintf(d, sizeof d, "%02d", abs(e));
+        for(int i = 0; i < k; i++) { t[n++] = (char)0xE5; t[n++] = (char)(0xC0 + d[i] - '0'); }
+        t[n] = 0;
+    }
+    m2_insert_string(&c, t);
+}
+
 //--- KEYS1: the clipboard: SHIFT 0 (CLIP) and SHIFT . (PASTE) -----------------------
 /* Software User's Guide v2.10 p.11 "Copying, Cutting, and Pasting Expressions", measured
    on Casio's emulator of OS 02.20 (8 Dec 2026):
@@ -1700,7 +1733,7 @@ static void do_action(action_t const *a)
     switch(a->kind) {
     case A_TEXT:
         /* EDXSTATS: a template's own comma: with nothing typed after it, the key steps over it (a second one was a Syntax ERROR) */
-        if(board()->edx && !strcmp(a->text, ",") && cur.pos + 1 < cur.e->n && cur.e->it[cur.pos].kind == IT_CHAR && cur.e->it[cur.pos].code == ','
+        if(board_fixes() && !strcmp(a->text, ",") && cur.pos + 1 < cur.e->n && cur.e->it[cur.pos].kind == IT_CHAR && cur.e->it[cur.pos].code == ','
            && cur.e->it[cur.pos + 1].kind == IT_CHAR && (cur.e->it[cur.pos + 1].code == ',' || cur.e->it[cur.pos + 1].code == ')')
            && cur.pos > 0 && !(cur.e->it[cur.pos - 1].kind == IT_CHAR && (cur.e->it[cur.pos - 1].code == ',' || cur.e->it[cur.pos - 1].code == '('))) { cur.pos++; break; }
         m2_insert_string(&cur, a->text);
@@ -1862,7 +1895,7 @@ static bool exact_calc(char const *ascii, expr_t *res, double want, double *val)
 {
     if(!os_extras || strstr(ascii, "Ans") || strstr(ascii, "->") || !isfinite(want)) return false;
     if(!strstr(ascii, "integ(") && !strstr(ascii, "deriv(") && !strstr(ascii, "(`d2(")) return false;
-    if(!cas_init(0, 0, 0)) return false;
+    if(!cas_here()) return false;
     cas_reset();
     int unit = ev_angle == ANGLE_DEG ? 1 : ev_angle == ANGLE_GRA ? 2 : 0;
     char line[300], plain[300];
@@ -1964,7 +1997,7 @@ static bool has_ln(cx a)
 static bool exact_log(char const *ascii, expr_t *res, double want)
 {
     if(!strstr(ascii, "ln(") && !strstr(ascii, "log") && !strstr(ascii, "e^")) return false;
-    if(strstr(ascii, "Ans") || !isfinite(want) || !cas_init(0, 0, 0)) return false;
+    if(strstr(ascii, "Ans") || !isfinite(want) || !cas_here()) return false;
     cas_reset();
     cx a = cas_parse(ascii);
     if(!a || cas_error) return false;
@@ -2007,7 +2040,7 @@ static bool exact_solve(expr_t const *line_e, expr_t *res, value_t v)
         nv = m->rows * m->cols;
         vals = m->v;
     }
-    if(nv < 1 || nv > 8 || !cas_init(0, 0, 0)) return false;
+    if(nv < 1 || nv > 8 || !cas_here()) return false;
     cas_reset();
     cx a = cas_parse(fs);
     if(!a || cas_error) return false;
@@ -2198,7 +2231,7 @@ static void deriv_tangent(entry_t *h, char const *ascii)
     if(nf <= 0 || nf >= (int)sizeof fs || na <= 0 || na >= (int)sizeof as) return;
     memcpy(fs, f0, nf); fs[nf] = 0;          /* (no %.*s here) */
     memcpy(as, comma + 1, na); as[na] = 0;
-    if(!cas_init(0, 0, 0)) return;
+    if(!cas_here()) return;
     cas_reset();
     cas_work_reset();
     cx f = cas_parse(fs), a = cas_parse(as);
@@ -2278,7 +2311,7 @@ static void fmin_working(entry_t *h, char const *ascii)
     double xv = mat_of(h->val)->v[0].d, yv = mat_of(h->val)->v[1].d;
     char nm[2] = { fn_var_used == 26 ? 'x' : (char)('A' + fn_var_used), 0 }, t[96], xs[32], ys[32];
     char const *vn = fn_value_name ? (char[]){ fn_value_name, 0 } : "value";
-    if(!cas_init(0, 0, 0)) return;
+    if(!cas_here()) return;
     cas_reset();
     cas_work_reset();
     cx f = cas_parse(ft);
@@ -2543,7 +2576,7 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
     h->expr = e_line;
     h->res = res;
     h->val = matres ? matval : ev_ans;
-    if(!symbolic) cas_set_ans(0);           /* Ans is a number again */
+    if(!symbolic) cas_ans_number();         /* Ans is a number again */
     {
         /* is the result shown as a decimal? (it has no fraction, root or π) */
         bool dec = true;
@@ -3250,7 +3283,7 @@ os_next_t calc_run(void)
                 else if(!h->symbolic) ev_show(h->val, 2, h->res);
                 else {
                     expr_t *keep = m2_copy(h->res, NULL, 0);        /* UX4: FORMAT goes back to it */
-                    if(!cas_line_decimal(h->res)) { h->decimal = false; if(keep) m2_free(keep); }
+                    if(!cas_here() || !cas_line_decimal(h->res)) { h->decimal = false; if(keep) m2_free(keep); }
                     else { if(h->exact) m2_free(h->exact); h->exact = keep; }
                 }
             }
@@ -3287,7 +3320,7 @@ os_next_t calc_run(void)
                 }
                 else {
                     expr_t *d = m2_new(NULL, 0, false);
-                    if(d && cas_expr_decimal(h->res, d)) { h->exact = h->res; h->res = d; h->decimal = true; h->rscroll = 0; }
+                    if(d && cas_here() && cas_expr_decimal(h->res, d)) { h->exact = h->res; h->res = d; h->decimal = true; h->rscroll = 0; }
                     else if(d) m2_free(d);          /* (no number in it to turn) */
                     h->area_alt = true;             /* PFIX3: the area's decimals too */
                 }
@@ -3302,9 +3335,11 @@ os_next_t calc_run(void)
                 continue;
             }
             if(fmt_menu) {
-                static popitem_t const fm[5] = { { "\x02" "0", NULL, 0 }, { "\x02" "1", NULL, 0 },
-                    { "Sexagesimal", NULL, 0 }, { "ENG Notation", NULL, 0 }, { "Reverse ENG Notation", NULL, 0 } };
-                int f = calc_popup("Format", fm, 5);
+                static popitem_t const fm[7] = { { "\x02" "0", NULL, 0 }, { "\x02" "1", NULL, 0 },
+                    { "Sexagesimal", NULL, 0 }, { "ENG Notation", NULL, 0 }, { "Reverse ENG Notation", NULL, 0 },
+                    { "Standard Form", NULL, 0 }, { "Ordinary Number", NULL, 0 } };      /* GCSE's two, under Casio's (board.h) */
+                int f = calc_popup("Format", fm, board_gcse() && !h->val.kind && !h->val.im ? 7 : 5);
+                if(f >= 5) { gcse_form(h->val.d, f == 6, h->res); continue; }
                 if(f == 0) { h->decimal = !h->decimal; ev_show(h->val, h->decimal ? 2 : 1, h->res); h->area_alt = !h->area_alt; }
                 if(f == 1) { h->mixed = !h->mixed; ev_show(h->val, h->mixed ? 3 : 1, h->res); }
                 if(f >= 2 && !h->eng) m2_clear(h->res);         /* V110KEYS: ENG and Reverse ENG go on from the last one */

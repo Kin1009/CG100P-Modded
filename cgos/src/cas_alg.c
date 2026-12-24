@@ -1110,26 +1110,35 @@ static cx snap_root(cx f, int s, double x)
    (close steps near 0, wider further out), each exact where p/q or a square
    root fits exactly, else a decimal (cas_solve_approx() then says so).
    0 when eq has another letter. */
+enum { NSCAN = 4000 };
+static double scan_lo, scan_hi;
+static double scan_x(int i) { return scan_hi > scan_lo ? scan_lo + (scan_hi - scan_lo) * i / NSCAN : i == NSCAN / 2 ? 0 : sinh(-8.0 + 16.0 * i / NSCAN); }
+/* EDXFIX7: its roots from lo to hi; angles in radians */
+cx cas_solve_between(cx eq, int s, double lo, double hi)
+{
+    scan_lo = lo; scan_hi = hi;
+    cx r = cas_solve_numeric(eq, s);
+    scan_hi = scan_lo;
+    return r;
+}
 cx cas_solve_numeric(cx eq, int s)
 {
     cx f = eq;
     if(c_type(eq) == C_REL) f = c_sub(c_arg(eq, 0), c_arg(eq, 1));
     for(int q = 0; q < S_PI; q++) if(q != s && !c_free_of(f, q)) return 0;
     if(c_free_of(f, s)) return 0;
-    cx g = cas_trig_radians(f);
+    cx g = scan_hi > scan_lo ? f : cas_trig_radians(f);
     cx out[MAXSOL];
     int no = 0;
-    enum { N = 4000 };
     double px = 0, pv = NAN, ppx = 0, ppv = NAN;
     approx_used = false;
-    for(int i = 0; i <= N && no < MAXSOL && (i & 15 || !cas_stopped()); i++) {
-        double t = -8.0 + 16.0 * i / N, x = sinh(t), v = nval(g, s, x);
-        if(i == N / 2) x = 0, v = nval(g, s, 0);
+    for(int i = 0; i <= NSCAN && no < MAXSOL && (i & 15 || !cas_stopped()); i++) {
+        double x = scan_x(i), v = nval(g, s, x);
         bool hit = false;
         double root = 0;
         if(v == 0) {
             /* UX3: exactly 0 here, but not in a run of zeros (e^x underflows to 0 below about -745) */
-            double nx = i < N ? nval(g, s, sinh(-8.0 + 16.0 * (i + 1) / N)) : 1;
+            double nx = i < NSCAN ? nval(g, s, scan_x(i + 1)) : 1;
             hit = (i == 0 || pv != 0) && nx != 0;
             root = x;
         }

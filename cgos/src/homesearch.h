@@ -50,13 +50,14 @@ void hs_files_forget(void);             /* the search is closed: the list is rea
 /* AQA's words a student types for a thing the index calls otherwise: the words to search for instead */
 char const *hs_synonym(char const *w);
 
-/* Edexcel only: a question's words and the rows that come first for them (homesearch.c: how each is read).
-   words: each entry's, each ending in a new line (a \0 inside would keep the text out of the packed strings); its rows:
-   a type of Solve a Question, from HS_EDX_LABEL the row hs_edx_label[] names, or HS_EDX_NONE */
-enum { HS_EDX_LABEL = 160, HS_EDX_NONE = 255 };
-extern char const *const hs_edx_words;
-extern uint8_t const hs_edx_rows[][3];
-extern char const *const hs_edx_label[];
+/* Edexcel and GCSE: a question's words and the rows that come first for them (homesearch.c: how each is read).
+   words: each entry's, after its board's number and ending in a new line (a \0 inside would keep the text out of the packed strings);
+   its rows: a type of Solve a Question, or on GCSE's lines hs_board_form[]'s form; from HS_LABEL the row hs_board_label[] names; or HS_NONE */
+enum { HS_LABEL = 160, HS_NONE = 255 };
+extern char const *const hs_board_words;
+extern uint8_t const hs_board_rows[][3];
+extern char const *const hs_board_label[];
+extern char const *const hs_board_form[];
 
 /* open: 0 back to the list, 1 HOME was pressed, 2 CG100+ is to close (System's exit) */
 enum { HS_BACK, HS_HOME, HS_QUIT };

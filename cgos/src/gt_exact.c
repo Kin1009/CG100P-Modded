@@ -194,7 +194,7 @@ bool gt_point_working(int kind, int fi, int fb, double x, double y)
     npc = -1;
     work_begin();               /* V200STOP */
     cas_work_reset();
-    if(cas_init(0, 0, 0)) {
+    if(cas_here()) {
         cas_reset();
         cx f = cas_parse(txt), g = 0, xe = 0, ye = 0;
         if(f && !cas_error) {
@@ -311,7 +311,7 @@ void gt_exact_point(int kind, int fi, int fb, double x, double y, char *xs, char
     if(fb >= 0) m2_to_ascii(gt_fn[fb].e, txt + 256, 256);
     ex_trig = has_trig(txt) || has_trig(txt + 256);
     cas_work_reset();
-    if(cas_init(0, 0, 0)) {
+    if(cas_here()) {
         if(ex_keep) { cas_error = 0; cas_why = NULL; }      /* PERF2: the session of the points before (gt_exact_points) */
         else cas_reset();
         cx f = cas_parse(txt), g = 0, xe = 0, ye = 0;
@@ -404,7 +404,7 @@ static cx asym_f(int fi)
     m2_to_ascii(gt_fn[fi].e, txt, sizeof txt);
     txt[255] = 0;
     ex_trig = has_trig(txt);
-    if(!cas_init(0, 0, 0)) return 0;
+    if(!cas_here()) return 0;
     cas_reset();
     cx f = cas_parse(txt);
     if(!f || cas_error) return 0;

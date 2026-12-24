@@ -5,6 +5,7 @@ the real CPU's pace: the calculator check is in DEVICE-TODO.md) from a key to th
 (cu-loader v1release) on the 15 MB storage OS. A panel every 10 ms after the key until it stops changing; the time is
 the first frame equal to the last.   python3 tests/v101tlbmeasure.py [OLD.g3a]   (default ~/dev/cg100-addins/cgos/CGOS.g3a)"""
 import hashlib, os, subprocess, sys
+import partfiles
 HERE = os.path.dirname(os.path.abspath(__file__))
 VG = os.path.expanduser('~/dev/cg100/v1giac')
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -29,7 +30,7 @@ def measure(g3a, tag, pre, key):
     states = os.path.join(OUT, 'states-' + tag)
     subprocess.run(['rm', '-rf', states]); os.makedirs(states)
     subprocess.run([os.path.join(VG, 'cgemu'), '-flash', os.path.join(VG, 'flash-storage.bin'), '-states', states,
-                    '--os', '--raw', '--key-ms', '20', '--file', MPM + ':mpm.bin', '--g3a', g3a] + steps,
+                    '--os', '--raw', '--key-ms', '20', '--file', MPM + ':mpm.bin', *partfiles.files(g3a), '--g3a', g3a] + steps,
                    capture_output=True, text=True, timeout=3600)
     h = [hashlib.sha256(open(s, 'rb').read()).hexdigest() if os.path.exists(s) else '' for s in shots]
     first = next(i for i in range(N) if h[i:] == [h[-1]] * (N - i))

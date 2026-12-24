@@ -239,7 +239,7 @@ def ms(cfg, key, step, n, setup):       # from the key to the first and the last
         for i in range(n): st += ['shot=%s/%d.png' % (d, i), 'wait=%d' % step]
         p = subprocess.run([VG + '/cgemu', '-flash', VG + '/flash-storage.bin', '-states', VG + '/states', '--file',
                             os.path.expanduser('~/dev/cu-loader-flash3/build/mpm.bin') + ':mpm.bin', '--file', cfg + ':CG100P.CFG',
-                            '--g3a', '../CGOS.g3a', '--raw', '--key-ms', '20'] + st, capture_output=True, text=True, timeout=900)
+                            *partfiles.files('../CGOS.g3a'), '--g3a', '../CGOS.g3a', '--raw', '--key-ms', '20'] + st, capture_output=True, text=True, timeout=900)
         if p.returncode: return (99999, 99999)
         f = [Image.open('%s/%s.png' % (d, i)).convert('RGB').crop((0, 24, 384, 216)).tobytes() for i in ['s'] + list(range(n))]
         ch = [i for i in range(n) if f[i + 1] != f[i]]
@@ -248,6 +248,7 @@ def ms(cfg, key, step, n, setup):       # from the key to the first and the last
 
 
 if 'times' in PARTS:
+    import partfiles
     from onbcfg import seen_cfg
     CFG = seen_cfg(), seen_cfg(SI_LINES=1)
     J = [(n + ' drawn', 'OK', 10, 70, '5 ' + CURVES[n][0] + ' EXE NEXTTAB') for n in ('sin X', 'X squared', '1/X', 'tan X')]

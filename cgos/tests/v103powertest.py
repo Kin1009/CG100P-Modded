@@ -25,6 +25,7 @@ from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
 sys.path.insert(0, HERE)
+import partfiles
 import v101emu as E
 V = '-v' in sys.argv
 passed = total = 0
@@ -265,8 +266,8 @@ def base():
 def installed(name, tour, flash=None):
     b = base()
     fl = os.path.join(WORK, name + '.flash')
-    return cached(name, E.sha(b, G3A, ' '.join(tour), flash or E.FLASH),
-                  lambda st: drv('load=' + b, 'put=%s:CGOS.g3a' % G3A, 'launch=CGOS.g3a', 'wait=2000', *tour,
+    return cached(name, E.sha(b, G3A, ' '.join(tour), flash or E.FLASH, *partfiles.paths(G3A)),
+                  lambda st: drv('load=' + b, *partfiles.puts(G3A), 'put=%s:CGOS.g3a' % G3A, 'launch=CGOS.g3a', 'wait=2000', *tour,
                                  'wait=7000', 'save=' + st, 'saveflash=' + fl, flash=flash)), fl
 
 
@@ -430,9 +431,9 @@ check('emu: ... CG100+\'s HOME at %s ms, %s after the black (main before V103POW
       t is not None and tb is not None and t - tb <= 280 + SIZE and t <= 2440 + SIZE)
 t, _ = settle(segs(R['cold-off'])[0] if segs(R['cold-off']) else [])
 TIMES['cold-off'] = t
-# Casio's own start, before any of CG100+'s code, but the storage it reads has CGOS.g3a in it: bytes added to the end of one
+# Casio's own start, before any of CG100+'s code, but the storage it reads has CGOS.g3a and its parts in it: bytes added to the end of one
 # file move it 2130 to 2145 ms by where its blocks end (V200ANIM), and a longer file a third of the copy's time
-check('emu: cold start, Start Off: Casio\'s HOME at %s ms (the OS\'s own start)' % t, t is not None and t <= 2140 + SIZE // 3)
+check('emu: cold start, Start Off: Casio\'s HOME at %s ms (the OS\'s own start)' % t, t is not None and t <= 2140 + (SIZE + sum(os.path.getsize(p) for p in partfiles.paths(G3A)) // 5500) // 3)
 
 for k, what, limit_off, limit_on in (('in', 'in CG100+ (Power-off Effect CG100+)', 1075, 40),
                                      ('in-none', 'in CG100+, Power-off Effect Off', 20, 40),

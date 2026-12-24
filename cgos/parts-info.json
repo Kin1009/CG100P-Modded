@@ -1,0 +1,42 @@
+{
+ "version": "2.0.0",
+ "parts": {
+  "CGMATHS.CGP": {
+   "title": "A-level Maths",
+   "about": "Solve a Question, its tools in Equation, Distribution, Calculate and Graph&Table, and the formula forms",
+   "default": true,
+   "required": true,
+   "needs": []
+  },
+  "CGPYTHON.CGP": {
+   "title": "Python",
+   "about": "The Python app: Casio's MicroPython 1.9.4, and 1.29 with CG100+ extras on",
+   "default": true,
+   "required": false,
+   "needs": []
+  },
+  "CGSCI.CGP": {
+   "title": "Sciences",
+   "about": "Database > Chemistry, Biology and Physics",
+   "default": true,
+   "required": false,
+   "needs": []
+  },
+  "CGGCSE.CGP": {
+   "title": "GCSE Maths",
+   "about": "Exam Board: GCSE, with Database > GCSE Maths (AQA 8300 and Edexcel 1MA1, Higher)",
+   "default": true,
+   "required": false,
+   "needs": [
+    "CGMATHS.CGP"
+   ]
+  },
+  "CGCS.CGP": {
+   "title": "Computer Science",
+   "about": "Database > Computer Science (AQA 7517), and Base-N's TOOLS",
+   "default": true,
+   "required": false,
+   "needs": []
+  }
+ }
+}

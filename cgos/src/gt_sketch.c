@@ -469,7 +469,7 @@ static bool exact_at_now(int kind, int fi, double at, double yn, double mn, bool
     ex.fi = fi; ex.kind = kind; ex.at = at; ex.y = yn; ex.normal = normal; ex.ok = false;
     ex_free();
     int64_t p, q;
-    if(!os_extras || fi < 0 || !gt_fn[fi].e || !short_frac(at, &p, &q) || !cas_init(0, 0, 0)) return false;
+    if(!os_extras || fi < 0 || !gt_fn[fi].e || !short_frac(at, &p, &q) || !cas_here()) return false;
     cas_reset();
     cas_work_reset();
     char t[256];

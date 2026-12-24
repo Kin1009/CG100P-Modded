@@ -6,6 +6,7 @@ The real chain as on Sayer's calculator: Casio's OS 02.20 with the storage unloc
 build put in the storage and started from the loader's list as on the calculator. The driver
 (tests/v101boot_emu/main.go) is built into WORK (mode 700: Casio's frames and states stay there)."""
 import hashlib, os, shutil, subprocess
+import partfiles
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOMED = os.path.expanduser('~')
@@ -91,8 +92,8 @@ def installed(g3a, name, tour):
     """g3a put in the storage as CGOS.g3a and started from the loader's list; the welcome tour done with tour's keys:
     CG100+'s HOME"""
     b = base()
-    return cached(name, sha(b, g3a, ' '.join(tour)),
-                  lambda st: drv('load=' + b, 'put=%s:CGOS.g3a' % g3a, 'launch=CGOS.g3a', 'wait=2000', *tour, 'save=' + st))
+    return cached(name, sha(b, g3a, ' '.join(tour), *partfiles.paths(g3a)),
+                  lambda st: drv('load=' + b, *partfiles.puts(g3a), 'put=%s:CGOS.g3a' % g3a, 'launch=CGOS.g3a', 'wait=2000', *tour, 'save=' + st))
 
 
 def shot(name):

@@ -535,3 +535,4 @@ static cs_tool_t const tools[] = {
       "MAP |FILTER |FOLD |+|-|*|>|<|>=|<=|=|SQUARE|EVEN|ODD|MOD |DIV " },
 };
 cs_topic_t const cs_theory = { "Theory of Computation", N_(tools), tools };
+CS_KEEP(cs_theory);

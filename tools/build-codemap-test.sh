@@ -11,8 +11,11 @@ stage=$root/build-cmtest
 mkdir -p "$stage/cgos"
 rsync -a --delete --exclude build-cg/ --exclude '*.g3a' "$root/lib/" "$stage/lib/"
 for d in src assets tools mpy mpy129; do rsync -a --delete "$root/cgos/$d/" "$stage/cgos/$d/"; done
-cp "$root/cgos/CMakeLists.txt" "$stage/cgos/"
+cp "$root/cgos/CMakeLists.txt" "$root/cgos/parts-info.json" "$stage/cgos/"
 cp "$root/build.sh" "$stage/"
 "$stage/build.sh" cgos
 cp "$stage/cgos/CGOS.g3a" "$root/cgos/CGOS-cmtest.g3a"
+mkdir -p "$root/cgos/parts-cmtest"
+rm -f "$root"/cgos/parts-cmtest/*
+cp "$stage"/cgos/*.CGP "$root/cgos/parts-cmtest/"
 ls -la "$root/cgos/CGOS-cmtest.g3a"

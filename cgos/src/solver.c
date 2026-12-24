@@ -259,7 +259,7 @@ static void exact_root_now(void)
     memcpy(for_text, all, sizeof all);
     for_target = target; for_x = res_x; for_extras = os_extras;
     if(res_exact) { m2_free(res_exact); res_exact = NULL; }
-    if(!os_extras || !eqn || !converged || !isfinite(res_x) || !cas_init(0, 0, 0)) return;
+    if(!os_extras || !eqn || !converged || !isfinite(res_x) || !cas_here()) return;
     cas_reset();
     cx a = cas_parse(all);
     int v = vars[target];
@@ -333,7 +333,7 @@ static void work_extras_now(void)
     var_name(vars[target], name);
     int v = vars[target];
     cx a = 0;
-    if(cas_init(0, 0, 0)) {
+    if(cas_here()) {
         cas_reset();
         a = cas_parse(all);
         if(!a || cas_error || v >= S_PI || c_type(a) != C_REL || c_kind(a) != R_EQ) a = 0;

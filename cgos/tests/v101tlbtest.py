@@ -93,8 +93,8 @@ check('source: sys.c sets codemap up at start, before the clock and the USB link
 dt = sy[sy.find('__attribute__((destructor))'):]
 check('source: sys.c\'s destructor (every way out, abort() too) undoes it', 'cg_codemap_quit();' in dt[:400])
 cc = code_only(read('lib', 'codemap.c'))
-check('source: codemap does nothing when the loader runs the add-in from flash (it maps the pages itself)',
-      'if(gint_cu_flash_pages) return true;' in cc and cc.index('if(gint_cu_flash_pages) return true;') < cc.index('kmalloc('))
+check('source: codemap only adds the parts\' pages when the loader runs the add-in from flash (it maps the others itself)',
+      re.search(r'if\(gint_cu_flash_pages\) \{\s*flash_parts\(\);\s*return true;\s*\}', cc) and cc.index('flash_parts();\n') < cc.index('code_phys(image_size)'))
 check('source: a safe start (DEL) keeps the OS\'s own exception table, the table still in gint\'s world',
       'if(safe || !s)' in cc and cc.index('gint_cu_flash_pages = (uint32_t)pages;') < cc.index('if(safe || !s)'))
 ch = code_only(read('lib', 'cg.h'))
@@ -130,6 +130,7 @@ check('build: the giac build has none of lib/tlb', ' _giac_mem' in gs and not re
       'no ELF (tools/build-giac.sh)' if not gs else '')
 
 # --- 3. emulator -------------------------------------------------------------------------------------
+import partfiles
 from onbcfg import seen_cfg
 SEEN = seen_cfg()
 def emu(name, keys, g3a=NORMAL, mpm=REL, flash=F15):
@@ -140,7 +141,7 @@ def emu(name, keys, g3a=NORMAL, mpm=REL, flash=F15):
     shot = os.path.join(OUT, name + '.png')
     if os.path.exists(shot): os.remove(shot)
     p = subprocess.run([CGEMU, '-flash', flash, '-states', states, '--file', mpm + ':mpm.bin', '--file', SEEN + ':CG100P.CFG',
-                        '--g3a', g3a] + keys.split() + ['panel=' + shot], capture_output=True, text=True, timeout=3600)
+                        *partfiles.files(g3a), '--g3a', g3a] + keys.split() + ['panel=' + shot], capture_output=True, text=True, timeout=3600)
     peeks = [[int(w, 16) for w in m.split()] for m in re.findall(r'peek 0x[0-9a-f]+:((?: [0-9a-f]{8})+)', p.stdout)]
     return shot, peeks, p.stdout + p.stderr
 def emu_os(name, keys, g3a=NORMAL):
@@ -149,7 +150,7 @@ def emu_os(name, keys, g3a=NORMAL):
     shot = os.path.join(OUT, name + '.png')
     if os.path.exists(shot): os.remove(shot)
     p = subprocess.run([CGEMU, '-flash', F15, '-states', states, '--os', '--raw', '--key-ms', '20', '--file', REL + ':mpm.bin',
-                        '--file', SEEN + ':CG100P.CFG', '--g3a', g3a] + keys.split() + ['panel=' + shot],
+                        '--file', SEEN + ':CG100P.CFG', *partfiles.files(g3a), '--g3a', g3a] + keys.split() + ['panel=' + shot],
                        capture_output=True, text=True, timeout=3600)
     peeks = [[int(w, 16) for w in m.split()] for m in re.findall(r'peek 0x[0-9a-f]+:((?: [0-9a-f]{8})+)', p.stdout)]
     return shot, peeks, p.stdout + p.stderr
@@ -246,7 +247,7 @@ else:
     # the normal build, the 1.0.0 loader. In RAM the OS world runs under codemap.S; from flash the loader maps the pages and codemap stays out
     def mode_ok(d):
         if not IN_RAM: return d == {'g_os_side': 0, 'g_blob': 0, 'g_pages': 0}
-        return d.get('g_os_side') == 1 and d.get('g_blob', 0) & 0xE0000000 == 0xA0000000 and 896 < d.get('g_pages', 0) <= 1152    # 4 KiB pages: the image's place (0x380000 bytes) and the LATE text's after it (1 MiB at most)
+        return d.get('g_os_side') == 1 and d.get('g_blob', 0) & 0xE0000000 == 0xA0000000 and 896 < d.get('g_pages', 0) <= 2048    # 4 KiB pages: the image's place (0x380000 bytes), the LATE text's after it, then the parts'
     how = 'the OS world runs under codemap.S' if IN_RAM else 'it runs from flash, codemap stays out of it'
     for name, what in (('rel-15', '15 MB storage OS'), ('rel-47', '4.7 MB storage (Sayer\'s 9 Dec dump)')):
         shot, peeks, out = res[name]
@@ -290,12 +291,12 @@ else:
                 out = 'running %08x, after %08x' % (running, after)
     check('emulator: the OS world\'s VBR is codemap.S\'s while CG100+ runs and the OS\'s own (0x%08X) after Exit' % OS_VBR,
           ok and ref(shot, 'exit-list'), out[-300:])
-    # the giac build from flash: codemap does nothing (the loader maps the pages)
+    # the giac build from flash: codemap maps the parts only (the loader the rest)
     if 'giac-flash' in fut:
         shot, peeks, out = fut['giac-flash'].result()
         d = state(peeks[-1], gorder) if peeks else {}
-        check('emulator: the giac build runs from flash and codemap stays out of it (%s)' % d,
-              d == {'g_os_side': 0, 'g_blob': 0, 'g_pages': 0} and ref(shot, 'giac-calc'), out[-300:])
+        check('emulator: the giac build runs from flash and codemap has nothing in the OS world (%s)' % d,
+              d.get('g_os_side') == 0 and d.get('g_blob') == 0 and 2048 < d.get('g_pages', 0) <= 0x4000 and ref(shot, 'giac-calc'), out[-300:])
     else:
         check('emulator: the giac build runs from flash and codemap stays out of it', False, 'no giac build')
 

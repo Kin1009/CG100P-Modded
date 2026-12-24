@@ -371,8 +371,6 @@ static void stay_on(bool dark)
     off_done();
     if(dark) os_hw_dim(false);
     dupdate();
-    late_back();                /* (the frames were drawn where the open app's tables lie: offfx.c) */
-    late_rest();
     vars_resume = -1;
     activity();                 /* (the idle time starts again; the backlight back; the rest saved in the next pause) */
     key_wait_release();
@@ -407,9 +405,6 @@ static void power_off(bool autooff)
         os_hw_dark();
         off_dark = false;
         e.v[1] = tlog_ms((int32_t)(cg_ms() - t0));
-        late_back();            /* (the frames were drawn where the open app's tables lie, offfx.c. Now, in the dark: at ON the
-                                   first key would wait for it) */
-        late_rest();
     }
     on_note_now();
     on_log_end();

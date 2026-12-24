@@ -200,6 +200,7 @@ MEM = None
 for l in syms.splitlines():
     if l.endswith(' _giac_mem'): MEM = int(l.split()[0], 16)
 ready = all(os.path.exists(p) for p in (CGEMU, FLASH, MPM_HW, MPM_F3, GIAC, NORMAL, BIG, BIGF)) and MEM
+import partfiles
 from onbcfg import seen_cfg
 SEEN = seen_cfg()
 def emu(name, keys, mpm, g3a, peek=True):
@@ -212,7 +213,7 @@ def emu(name, keys, mpm, g3a, peek=True):
     steps = keys.split() + ['panel=' + shot] + (['peek=0x%x:17' % MEM] if peek else [])
     # V1ONB: CG100+'s welcome tour counted as shown (tests/onbcfg.py): HwBig ignores the file
     p = subprocess.run([CGEMU, '-flash', FLASH, '-states', states, '--file', mpm + ':mpm.bin', '--file', SEEN + ':CG100P.CFG',
-                        '--g3a', g] + steps,
+                        *partfiles.files(g3a), '--g3a', g] + steps,
                        capture_output=True, text=True, timeout=900)
     mem = None
     mm = re.search(r'peek 0x[0-9a-f]+:((?: [0-9a-f]{8})+)', p.stdout)
@@ -289,7 +290,7 @@ else:
         check('emulator: RAM for the add-in: %d B with v1hw, %d B before (+%d B)' % (tot_hw, tot_f3, tot_hw - tot_f3),
               tot_hw - tot_f3 > 56 * 1024)
         check('emulator: CG100+ uses the same RAM under both (%d B / %d B)' % (sum(u for _, u in areas(hw)), sum(u for _, u in areas(f3))),
-              abs(sum(u for _, u in areas(hw)) - sum(u for _, u in areas(f3))) < 4096)
+              abs(sum(u for _, u in areas(hw)) - sum(u for _, u in areas(f3))) < 4096 + 8192)        # (the parts' page entries, 6 KB, come from _ld2 where there is one)
         if VERB:
             print('     v1hw:   _uram %s _ld1 %s _ld2 %s _ld3 %s (free, used)' % tuple(areas(hw)))
             print('     flash3: _uram %s _ld1 %s _ld2 %s _ld3 %s' % tuple(areas(f3)))
