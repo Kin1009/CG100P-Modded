@@ -87,7 +87,7 @@ static int fill_a = 24;
 static node_t *node;
 static int nnode, capnode;
 static uint16_t *head;
-#define BAND 24
+#define BAND 48
 static int bw, by0, by1, bx0, bx1;      /* its rows and columns, ends included */
 static bool full;
 static int32_t *side_l, *side_r;        /* a piece's ends in each row, while a frame is drawn */
@@ -161,6 +161,23 @@ static void worked(int n)
     if(work_done < work_all) stopped = !step_(work_done, work_all);
 }
 
+/* put_at for a row of an area: most of a full picture's time goes here. inside: the depth is known to stay between lo and hi */
+static inline __attribute__((always_inline)) void area(uint16_t *at, int count, int w, int wx, bool inside, int lo, int hi, uint16_t col)
+{
+    node_t *all = node;
+    int n = nnode, a = fill_a;
+    if(count > capnode - n) { count = capnode - n; full = true; }
+    for(; count > 0; count--, w += wx) {
+        int d = inside ? w : w < lo ? lo : w > hi ? hi : w;
+        uint16_t *to = at++;
+        unsigned next;
+        while((next = *to) && all[next].w <= d) to = &all[next].next;
+        all[n].w = d; all[n].c = col; all[n].next = next; all[n].a = a;
+        *to = n++;
+    }
+    nnode = n;
+}
+
 /* a convex piece, three or four corners in order: each side gives a row its end, so two pieces that share a side
    leave no gap and paint no pixel twice. turn: more than 0 when they go round clockwise, so the sides going down are its
    right ones. wx, wy: how its depth goes, 16 to a unit */
@@ -200,7 +217,10 @@ HOT static void piece(s3_t const *const *v, int n, int turn, int wx, int wy, uin
         if(x0 < row0[r]) row0[r] = x0;
         if(x1 - 1 > row1[r]) row1[r] = x1 - 1;
         uint16_t *at = &head[r * bw + x0 - bx0];
-        for(int x = x0; x < x1; x++, w += wx) put_at(at++, w < lo ? lo : w > hi ? hi : w, col, fill_a);
+        int n = x1 - x0, last = w + wx * (n - 1);
+        if(fill_a >= 256) { for(; n; n--, w += wx) put_at(at++, w < lo ? lo : w > hi ? hi : w, col, fill_a); }
+        else if(w >= lo && w <= hi && last >= lo && last <= hi) area(at, n, w, wx, true, lo, hi, col);
+        else area(at, n, w, wx, false, lo, hi, col);
     }
 }
 /* the way the depth goes along two lines across a piece; false: it is seen from its side */
@@ -422,10 +442,21 @@ static inline int next_(int i, int s, int n) { return i + s < n - 1 || i == n - 
 static inline int prev_(int i, int s) { return i ? nth(i - 1, s) * s : 0; }
 
 static void cell_rows(patch_t *q);
+/* a new view (or a new size of the frame): no point is in its place any more */
+static void new_view(void)
+{
+    static double was[5];
+    double now[5] = { g3_theta, g3_phi, g3_zoom, cx_, cy_ };
+    if(!memcmp(was, now, sizeof was)) return;
+    memcpy(was, now, sizeof was);
+    for(int k = 0; k < g3_npa; k++) g3_pa[k].placed = false;
+}
 /* the points' places, and which side is seen at each; only every su-th and sv-th for a quick picture of the mesh */
 HOT static void prepare(patch_t *q, int su, int sv)
 {
     int nv = q->nv;
+    if(q->placed) { if(!quickly) cell_rows(q); return; }
+    q->placed = su == 1 && sv == 1 && g3_points_stage() > G3_POINTS;
     for(int i = 0; i < q->nu; i = next_(i, su, q->nu)) for(int j = 0; j < nv; j = next_(j, sv, nv)) {
         s3_t *s = &q->s[i * nv + j];
         p3_t const *p = &q->p[i * nv + j];
@@ -911,6 +942,7 @@ bool g3_render(uint16_t *to, bool quick, bool (*step)(int, int))
 {
     page = to; quickly = quick; step_ = step; stopped = false;
     aim();
+    new_view();
     bx0 = PX0; bx1 = PX1; bw = bx1 - bx0 + 1;
     fine = 48 / g3_zoom / 5 + 1;        /* (a step of the grid is about 4 pixels at Zoom Original / 2) */
     if(fine > KMAX) fine = KMAX;
@@ -931,7 +963,7 @@ bool g3_render(uint16_t *to, bool quick, bool (*step)(int, int))
     if(quick) { by0 = PY0; by1 = PY1; quick_picture(); free(fp); return true; }
     if(!g3_frame_only) for(int k = 0; k < g3_npa; k++) prepare(&g3_pa[k], 1, 1);
     head = calloc(BAND * bw, sizeof *head);
-    for(capnode = 32000; capnode >= 4000 && !(node = malloc(capnode * sizeof *node)); capnode /= 2) ;
+    for(capnode = 64000; capnode >= 4000 && !(node = malloc(capnode * sizeof *node)); capnode /= 2) ;
     count_work();
     if(head && node) for(int y = PY0; y <= PY1 && !stopped; y += BAND) bands(y, y + BAND - 1 > PY1 ? PY1 : y + BAND - 1);
     free(head); free(node); free(fp);

@@ -297,7 +297,8 @@ def emu():
         fr = [q9(Image.open(p).convert('RGB').crop(RING)) for t, p in frames(G.result())]
         art = [q9(ring.crop((30 * k, 0, 30 * k + 30, 22))) for k in range(4)]
         first = next((k for k, f in enumerate(fr) if f in art), len(fr))
-        check('emu: a 3D graph: the ring stays while the bar grows', len(fr) - first >= 8 and all(f in art for f in fr[first:]), (first, len(fr), [f in art for f in fr]))
+        end = next((k for k in range(first, len(fr)) if fr[k] not in art), len(fr))       # (the picture: no ring any more)
+        check('emu: a 3D graph: the ring stays while the bar grows', end - first >= 8 and not any(f in art for f in fr[end:]), (first, len(fr), [f in art for f in fr]))
         for st in S:
             fr = [(t, Image.open(p).convert('RGB')) for t, p in frames(T[st].result())]
             bare = next(im for t, im in reversed(fr) if t < 100).crop(BOX)

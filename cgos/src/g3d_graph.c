@@ -293,15 +293,24 @@ static void behind_tool(void)
 static bool key_due(void) { return key_fresh_down() || key_repeat_left() == 0; }
 static bool no_key(int done, int of) { (void)done; (void)of; return !key_due(); }
 static bool finer(void) { return g3_in_steps() && kept && !settled && (kept_is != PLOT_FULL || kept_stage != G3_DONE); }
-static int look(void (*scr)(void))
+/* scr on the display; same: it is there already, only the graph's rows change */
+static void show(void (*scr)(void), bool same)
 {
-    static void (*shown)(void);
-    again = key_held_ms() > 0 && scr == shown;
-    shown = scr;
+    again = same;
     scr();
     if(again) os_update_rows(FR_Y + 23, FR_Y + FR_H - 1, FR_X, FR_X + FR_W - 1);
     else dupdate();
     again = false;
+}
+/* a key while the picture gets finer: AC stops that, and the picture stays as it is until it is turned */
+static int taken(int k) { if(k == K_AC) settled = true; return k; }
+static bool turned_only;                /* the screen is as it was but for the view */
+static int look(void (*scr)(void))
+{
+    static void (*shown)(void);
+    show(scr, (key_held_ms() > 0 || turned_only) && scr == shown);
+    shown = scr;
+    turned_only = false;
 #ifdef M2_HOST
     extern char *getenv(char const *);
     char const *q = getenv("SIM_G3QUICK");
@@ -318,7 +327,7 @@ static int look(void (*scr)(void))
         int left = key_repeat_left();
         if(held && left >= 0) {         /* it goes on: the next quick picture, not the full one */
             int k = key_wait_timeout(left + 20);
-            if(k >= 0) return k;
+            if(k >= 0) return taken(k);
             continue;
         }
         if(g3_points_stage() != G3_DONE && (g3_points_stage() > G3_POINTS || kept_is == PLOT_FULL || !g3_points_slow() || kept_stage == g3_points_stage())) {
@@ -336,11 +345,11 @@ static int look(void (*scr)(void))
         }
         if(draw && !key_due()) {
             draw_plot(kept, false, no_key);
-            if(kept_is == PLOT_FULL) { scr(); dupdate(); }
+            if(kept_is == PLOT_FULL) show(scr, true);
         }
         if(key_due()) {
-            int k = key_wait_timeout(30);
-            if(k >= 0) return k;
+            int k = key_wait_timeout(200);          /* (it is there: no wait) */
+            if(k >= 0) return taken(k);
         }
     }
     return key_wait();
@@ -906,10 +915,13 @@ static void range_check(void)
 
 void g3_graph_tab(void)
 {
+    bool plain = false;                 /* the last screen had no tab bar and no S or A in the status bar */
     if(check) { check = false; range_check(); }
     while(!g3_go_home && g3_is_live()) {
         int k = look(screen);
         if(k == K_SHIFT && os_shift_unused) tabs = false;
+        bool was = plain;
+        plain = false;
         if(k == K_SHIFT || k == K_ALPHA) { keypad_type(&(cursor_t){ NULL, 0 }, k); continue; }
         keypad_mod_clear();
         if(k == K_HOME) g3_go_home = true;
@@ -920,7 +932,7 @@ void g3_graph_tab(void)
         }
         else if(k == K_TOOLS) tools();
         else if(k == K_PGUP) tabs = true;
-        else { tabs = false; if(!turn_key(k)) zoom_key(k); }
+        else { turned_only = was; plain = true; tabs = false; if(!turn_key(k)) zoom_key(k); }
     }
     free(kept);
     kept = NULL;

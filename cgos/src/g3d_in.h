@@ -25,6 +25,7 @@ typedef struct {
     uint8_t flags, obj, end_;           /* end_: a cylinder's end, 1 or 2 */
     int16_t nu, nv, su, sv;             /* points each way, and how many steps a cell of the mesh has */
     int16_t ru, rv;                     /* ... a cell of the rough stage */
+    bool placed;                        /* s and J are every point's in this view: the full picture after a quick one of them all */
     uint16_t line, edge, *fill;         /* edge: Draw Cross Section's line */
     p3_t *p;
     s3_t *s;

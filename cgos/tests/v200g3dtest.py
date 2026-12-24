@@ -113,6 +113,8 @@ def emu():
         # AC while the full picture is on its way: it stays the quick one, and turns; then out of the app, six times
         GO = P(START('three graphs'))
         T = run('light', *GO, 'press=OK', 'wait=3500', *P('LEFT', 60), 'press=AC', 'wait=1500', 't0', 'down=LEFT', 'trace=5:22', 'up=LEFT', 'trace=5:400')
+        # ... and that AC is the last thing that changes the picture
+        Q = run('light', *GO, 'press=OK', 'wait=3500', 'down=LEFT', 'wait=60', 'up=LEFT', 'wait=60', 't0', 'down=AC', 'trace=5:22', 'up=AC', 'trace=5:1500')
         at = next(v for k, v in ((k, A.sym(k)) for k in ['arenas'] if k in A._sym[A.ELF]))
         ptr = re.search(r'^peek \S+ ((?:[0-9a-f]{2} ?)+)', A.drv('load=' + S['light'], 'peek=%08x:32' % at), re.M).group(1).replace(' ', '')
         heaps = ['peek=%08x:20' % (int(x, 16) + 36) for x in re.findall('.{8}', ptr) if int(x, 16)]
@@ -145,6 +147,8 @@ def emu():
             check('bar: %s: ... full as the picture comes' % n, v and len([t for t in fr if b[-1][0] <= t]) >= 1 and after <= 60, (b[-1:], fr[-6:]))
         o = T.result()
         check('stop: AC, then an arrow: it turns', len({h for _, h in frames(o)}) >= 2 and 'FAULT' not in o, o[-300:])
+        t = [t for t, _ in frames(Q.result())]
+        check('stop: AC while the picture gets finer: nothing moves 0.2 s later', t and t[-1] <= 200, t)
         b = re.findall(r'^peek \S+ ((?:[0-9a-f]{2} ?)+)', M.result(), re.M)
         live = [int(x.replace(' ', '')[:8], 16) for x in b]
         h = len(live) // 2
