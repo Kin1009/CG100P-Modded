@@ -93,7 +93,7 @@ A record in `CG100P.LOG` says "normal" or "giac" as before. There is one build n
 ## What a test lost and got back
 
 `v200usbtest` used the giac build as its add-in that runs from flash. CG100+ is never one now, but the guard for such add-ins stays in `lib/`. The test uses the small test add-in
-HwBigF for it (EXE there opens the USB screen), and has five new checks for giac's file. Four frames of `v1hwtest` were recorded again: one digit in each, the start of the free static RAM, 16 bytes further.
+HwBigF for it (EXE there opens the USB screen), and has five new checks for giac's file.
 
 ## Left
 
