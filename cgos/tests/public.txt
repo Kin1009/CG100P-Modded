@@ -218,6 +218,7 @@ v200cstest 1933 0 4
 v200disctest 1550 0 15
 v200edgestest 669 86 224 image
 v200fmoptstest 156 0 13
+v200g3dboxtest 168 0 9
 v200g3dtest 142 0 6 emulator
 v200geomboxtest 161 0 33
 v200holdtest 162 28 21 image counter
