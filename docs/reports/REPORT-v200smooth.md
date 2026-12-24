@@ -87,17 +87,17 @@ From the key to the last change on the screen, in the emulator, on the finished 
 
 An arrow held in 3D Graph gave 10.8 to 16.4 pictures a second (11.8 to 17.9 without smooth lines, 2 to 5 before v200g3d); measured before the last merge.
 
-**Memory:** fixed memory is 480 bytes more than main's, for this job and the two merged into it together (v200g3d, v200stop); the brief asked for none. The working space comes from the heap while a line is drawn; without it, the line is drawn as Casio's.
+**Memory:** fixed memory is 480 bytes more than main's, for this job and the two merged into it together (v200g3d, v200stop); the brief asked for none. The working memory for the longest session through all the parts (`partscachetest`) was too small for a time, with v200caret and this job together; Geometry and Financial's own part (v200kin173) makes room for both. The working space comes from the heap while a line is drawn; without it, the line is drawn as Casio's.
 
 **Size:** the core is 1,815,868 bytes of 2,097,152, 22 KB more than main's (1,794,136).
 
 ## 5. Checks
 
-- **New suite `v200smoothtest`, 348 checks:**
+- **New suite `v200smoothtest`, 354 checks:**
   - 144 lines (every slope, three widths) against the exact area worked out apart from the code: within 0.07 of a pixel along the line, 0.16 at the round ends.
   - 40 short pieces look as one line; a crossing is the larger of the two; the same line twice is the line once; bends; a circle against the exact ring.
   - Each branch of ten curves is in one piece, reaches the edge, and asymptotes are not joined. Widths and gaps of the five styles.
-  - In all 29 themes every edge lies between the line's colour and what is behind it.
+  - In all the themes every edge lies between the line's colour and what is behind it.
   - Casio is what the + off draws, and the + off never changes. The rows, the search words, the setting kept after an exit. The times above.
 - **All other suites run on Casio** (`SIM_LINES=1` in run.sh), against the frames there were.
 - **A simulator with address and undefined-behaviour checks** over 306 graph, conic, geometry and 3D key lists, some in dark themes, Large Text and Full Screen: nothing found.
@@ -118,4 +118,7 @@ An arrow held in 3D Graph gave 10.8 to 16.4 pictures a second (11.8 to 17.9 with
   close parts that were only open. `part_malloc()` (parts.h) does. The line drawer, the themes' edge colours and 3D Graph's points use it (or `parts_make_room`) too. `partscachetest` failed on it every time, and passes now.
 - **The crash hunt's faults (v200crash) in the new code:** a point that is no number is taken as far away (`ln_256`, `ln_arc_to`), not turned into a whole number. `v200crashtest` draws with Smooth.
 - **Inbox:** one note came, at the end: main is the shared public one now. Done as it says: merged without a lock, and the suites run with `CG100_OS`. Main then took in v200g3d, v200stop, v200crash, v200kinfix, v200caret and the part for Geometry and Financial; it is merged again, and where both had changed the same line, main's stands. No other repository was touched.
+- **A fault of main's, found here and not mended: a digit typed fast can be lost in OLED with Full Screen.** In the emulator, 9 typed four times into a sum's upper limit,
+  each held for 80 ms with 330 ms between: in 22 of 100 moments to start only 999 is there. With 220 ms between it is 4 %, the same on main without this job; with 30 ms down, or 420 ms
+  between, none, and none in Light without Full Screen. Nobody has looked at a real calculator. `v200stoptest` types slower because of it.
 - **For Criftal:** nothing found.

@@ -234,7 +234,8 @@ def emu():
             else: print('not installed: %s: %s' % (name, o[-300:]))
         return st
 
-    P = lambda keys: [x for k in keys.split() for x in ('press=' + k, 'wait=300')]
+    # (slowly: in OLED with Full Screen a key now and then is lost when typed faster, docs/reports/REPORT-v200smooth.md, 6)
+    P = lambda keys: [x for k in keys.split() for x in ('down=' + k, 'wait=80', 'up=' + k, 'wait=420')]
     with ThreadPoolExecutor(int(os.environ.get('CG_V200STOP_JOBS', '10'))) as pool:
         S = {n: pool.submit(installed, n, g, t, f) for n, g, t, f in (('normal', E.NORMAL, 0, 0), ('giac', E.GIAC, 0, 0), ('amber', E.NORMAL, 19, 0), ('oledfull', E.NORMAL, 22, 1))}
         S = {n: s.result() for n, s in S.items()}
