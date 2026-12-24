@@ -125,8 +125,12 @@ enum {
     SI_ANIMSPEED,
     /* V200ANIM: System > Display Settings > Power-off. SI_OFFANIM is its Style (offfx.h OS_*: 0 Off, 1 CG100+, 2 Casio as
        before, 3 Your Screen, 4 Theme, 5 Minimal, 6 Name, 7 Your Own), SI_OFFFX its Effect (FX_*: 0 CRT, as before).
-       Start-up Animation: 0 None, the default, 1 CG100+, 2 Fade, 3 CRT, 4 Your Own. Appended */
+       Start-up Animation: 0 Your Screen (it was called None), the default, 1 CG100+, 2 Fade, 3 CRT, 4 Your Own. Appended */
     SI_OFFFX, SI_STARTANIM,
+    /* V200CARET: System > Display Settings > Cursor (caret.h): Smooth Cursor: 0 Off, 1 Slow, 2 Medium (the default), 3 Fast; Blink: 0 Casio,
+       1 Fade (the default), 2 Pulse, 3 Solid; Shape: 0 Casio, 1 Thin, 2 Block, 3 Outline, 4 Underline. + on only. Past the 80th value:
+       in the file's second part (settings.c, cfg2_t). Appended */
+    SI_CARET, SI_CARETBLINK, SI_CARETSHAPE,
     SI_COUNT
 };
 
