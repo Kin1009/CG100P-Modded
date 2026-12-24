@@ -1529,7 +1529,7 @@ static bool t_funif(A, uint8_t const *ch)
     S->value(plab("E(X)="), M);
     S->value(plab("Var(X)="), V);
     next_part();
-    if(!num && CG_FM) {                     /* letters: "prove that the mean and variance are" */
+    if(!num) {                  /* letters: "prove that the mean and variance are" */
         head("Prove them");
         if(disc && c_is(ca, 1)) {
             fw("E(X) = sum of xP(X=x) = " FRA("1", "n") "(1+2+...+n)");

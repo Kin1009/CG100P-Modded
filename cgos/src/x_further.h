@@ -682,7 +682,7 @@ static bool t_fpgon(A)
             if(!one) answer_text(plab(b));
         }
     }
-    if(CG_FM && at0) {                      /* the same corners as re^(i theta) */
+    if(at0) {                      /* the same corners as re^(i theta) */
         cx th = cz_arg(d);
         next_part();
         head("In the form re" SUP(IU THETA));
