@@ -80,10 +80,10 @@ def python_path():
 def suites_in(tests, names, tmp):
     """runs them in that tests folder; {suite: what came out}"""
     env = {k: v for k, v in os.environ.items() if not k.startswith(('CG', 'SIM_', 'GIT_', 'SCORE_', 'PYTHON'))}
-    for d in ('home', 'tmp'): os.makedirs(tmp + '/' + d, exist_ok=True)
+    for d in ('home', 't'): os.makedirs(tmp + '/' + d, exist_ok=True)
     out = tests + '/out-public'
     os.makedirs(out, exist_ok=True)
-    env.update(HOME=tmp + '/home', TMPDIR=tmp + '/tmp', SCORE_OUT='out-public', SIM_VANILLA='1', SIM_RAD='1', SIM_LOWER='0', SIM_NOPERF='1', PYTHONPATH=python_path(),
+    env.update(HOME=tmp + '/home', TMPDIR=tmp + '/t', SCORE_OUT='out-public', SIM_VANILLA='1', SIM_RAD='1', SIM_LOWER='0', SIM_NOPERF='1', PYTHONPATH=python_path(),
                CG100_OS=os.path.join(tests, '../sim/build/standin.bin'), SUITE_TIMEOUT=os.environ.get('SUITE_TIMEOUT', '900'),
                CG_QUICK_JOBS=os.environ.get('CG_QUICK_JOBS') or str(os.cpu_count()))
     subprocess.run([sys.executable, HERE + '/../sim/standin.py', env['CG100_OS']], check=True)        # (the base's checkout may not have it yet)

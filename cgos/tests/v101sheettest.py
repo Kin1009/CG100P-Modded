@@ -25,7 +25,7 @@ words = [w for w in words if w != '-v']
 
 entries = [x for x in json.load(open('ref/scrape/index.json')) if x['path'].startswith('Spreadsheet/')]
 X3 = '1 3 SHIFT XTT XTT EXE HOME'.split()           # x = 3 (Calculate), as on the scraped calculator
-WF1 = [x for x in entries if x['path'] == 'Spreadsheet/wf1/b1-exe'][0]['keys']
+WF1 = next((x['keys'] for x in entries if x['path'] == 'Spreadsheet/wf1/b1-exe'), [])
 
 def sim_keys(x):
     wf = x['path'].split('/')[1]

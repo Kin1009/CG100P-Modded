@@ -63,14 +63,11 @@ def src(*p):
 
 
 # bin/batlog as a module
-pc = None
-if os.path.exists(BIN):
-    ld = importlib.machinery.SourceFileLoader('batlog_pc', BIN)
-    spec = importlib.util.spec_from_loader('batlog_pc', ld)
-    pc = importlib.util.module_from_spec(spec)
-    ld.exec_module(pc)
-case('pc: ~/dev/cg100/bin/batlog is there and loads', pc is not None, BIN)
 TOOL = os.path.join(ROOT, 'cgos', 'tools', 'batlog.py')
+ld = importlib.machinery.SourceFileLoader('batlog_pc', BIN if os.path.exists(BIN) else TOOL)       # (the same program)
+pc = importlib.util.module_from_spec(importlib.util.spec_from_loader('batlog_pc', ld))
+ld.exec_module(pc)
+case('pc: ~/dev/cg100/bin/batlog is there and loads', os.path.exists(BIN), BIN)
 case('pc: ... the same file as the repo\'s cgos/tools/batlog.py (cp it to ~/dev/cg100/bin/batlog after a change)',
      os.path.exists(BIN) and os.path.exists(TOOL) and open(BIN, 'rb').read() == open(TOOL, 'rb').read())
 

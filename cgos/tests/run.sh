@@ -76,6 +76,8 @@ CPU=$(awk '{s += $2} END {printf "%d", s}' out/cpu.txt)
 [ $r != 0 ] || [ $KIND = named ] || python3 tested.py note $SUITES || true
 if [ -n "$CG_TESTED_DIR" ]; then mkdir -p "$CG_TESTED_DIR"
     echo "$(date '+%Y-%m-%d %H:%M') $KIND $(basename "$(cd ../.. && pwd)") suites $(echo $SUITES | wc -w) cpu $CPU clock $(($(date +%s) - T0)) exit $r$SECOND" >> "$CG_TESTED_DIR/runs.log"; fi
+# what the suites this change edited say without the OS image, as GitHub will: only told, it fails nothing here (public.py)
+[ $KIND != touched ] || [ -n "$CG_ONCE" ] || nice python3 public.py touched $2 6>&- 8>&- || true
 # the suites' work folders in out/ (1.4 GB after a full run). A named run leaves them: others may be going on in this folder. CG_KEEP=1: they stay
 [ $KIND = named ] || [ -n "$CG_KEEP" ] || find out -mindepth 1 -maxdepth 1 -type d -exec rm -rf {} +
 echo "$KIND run: $(echo $SUITES | wc -w) suites, $CPU CPU seconds (out/cpu.txt)"

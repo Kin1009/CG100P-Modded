@@ -141,6 +141,7 @@ for name, k in (('a sphere', SPHERE % '2'), ('a saddle', SADDLE)):
 VG = os.path.expanduser('~/dev/cg100/v1giac')
 def ms(key, step, n, setup):
     """from the key to the last change of the frame under the status bar"""
+    if not os.path.exists(emustore.CGEMU): return 99997
     from onbcfg import seen_cfg
     d = tempfile.mkdtemp()
     try:
