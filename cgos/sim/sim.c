@@ -237,9 +237,9 @@ static long cost_px, cost_img, cost_frames, cost_write;   /* (cost_write: bytes 
 static int cost_on, cost_fd = -1;
 static char const *cost_key = "(open)";
 static uint16_t cost_prev[DWIDTH * DHEIGHT];
-static int perf_open(struct perf_event_attr *a)          /* SIM_NOPERF: as on a machine that doesn't allow it (tests/public.py) */
+static int perf_open(struct perf_event_attr *a)          /* HOST_NO_COUNTER: as on a machine that doesn't allow it (tests/public.py) */
 {
-    return getenv("SIM_NOPERF") ? -1 : (int)syscall(SYS_perf_event_open, a, 0, -1, -1, 0);
+    return getenv("HOST_NO_COUNTER") ? -1 : (int)syscall(SYS_perf_event_open, a, 0, -1, -1, 0);
 }
 static void cost_start(void)
 {

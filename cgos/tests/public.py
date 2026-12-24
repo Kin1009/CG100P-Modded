@@ -64,7 +64,7 @@ def copy(to):
     subprocess.run(git + ['commit', '-qm', 'copy'], check=True)
     for p in ['sim/build', 'CGOS.g3a', 'parts.json'] + [os.path.relpath(p, ROOT + '/cgos') for p in glob.glob(ROOT + '/cgos/CG*.CGP')]:
         a, b = ROOT + '/cgos/' + p, to + '/cgos/' + p
-        if os.path.isdir(a): shutil.copytree(a, b, symlinks=True)
+        if os.path.isdir(a): shutil.copytree(a, b, symlinks=True, ignore=shutil.ignore_patterns('sim-giac', 'giac_host.o', 'objg'))      # (GitHub has no giac)
         elif os.path.exists(a): shutil.copy2(a, b)
     if os.path.isdir(ROOT + '/cgos/build-cg'):
         shutil.copytree(ROOT + '/cgos/build-cg', to + '/cgos/build-cg', ignore=lambda d, n: {'lto', 'CMakeFiles'} & set(n))
@@ -83,7 +83,7 @@ def suites_in(tests, names, tmp):
     for d in ('home', 't'): os.makedirs(tmp + '/' + d, exist_ok=True)
     out = tests + '/out-public'
     os.makedirs(out, exist_ok=True)
-    env.update(HOME=tmp + '/home', TMPDIR=tmp + '/t', SCORE_OUT='out-public', SIM_VANILLA='1', SIM_RAD='1', SIM_LOWER='0', SIM_NOPERF='1', PYTHONPATH=python_path(),
+    env.update(HOME=tmp + '/home', TMPDIR=tmp + '/t', SCORE_OUT='out-public', SIM_VANILLA='1', SIM_RAD='1', SIM_LOWER='0', HOST_NO_COUNTER='1', PYTHONPATH=python_path(),
                CG100_OS=os.path.join(tests, '../sim/build/standin.bin'), SUITE_TIMEOUT=os.environ.get('SUITE_TIMEOUT', '900'),
                CG_QUICK_JOBS=os.environ.get('CG_QUICK_JOBS') or str(os.cpu_count()))
     subprocess.run([sys.executable, HERE + '/../sim/standin.py', env['CG100_OS']], check=True)        # (the base's checkout may not have it yet)
