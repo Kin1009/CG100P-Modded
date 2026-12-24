@@ -287,8 +287,12 @@ if want('file'):
     def start(d, keys=GLIDE):
         s2 = tempfile.mkdtemp()
         put(s2, d)
-        r = run(keys, store=s2, **SV)
-        return r, cfg(s2)
+        env = dict(SV, SIM_THEME=None)          # (the file's own theme)
+        r = run(keys, store=s2, **env)
+        # a change, so that all of it is written again: what is there then is what was read
+        run(CURSOR + 'DOWN DOWN OK DOWN OK HOME IDLE', store=s2, **env)
+        v, d = cfg(s2)
+        return r, (v, d) if v['SI_CARETSHAPE'] == 1 and len(d) == 128 else ({k: None for k in SI}, d)
     first = bytearray(d0[:92]); first[12 + SI.index('SI_THEME')] = 19
     first = bytes(first) + csum(first)
     r, (v, d) = start(first)
@@ -302,8 +306,8 @@ if want('file'):
         check('the second part %s: the first 80 stay' % what, r.rc == 0 and v['SI_THEME'] == 19, v)
     # V200STOP's files, before this: one count for both parts, the second one's last byte 0
     d = bytearray(first); d[5] = 81; more = bytearray(28); more[0] = 1
-    r, (v, d) = start(bytes(d[:92]) + csum(d[:92]) + bytes(more) + csum(more), CURSOR + 'DOWN DOWN OK DOWN OK HOME IDLE')       # (a change: it is written again)
-    check('a file with 81 in its count: all 81 are read, the cursor is a new one\'s', r.rc == 0 and v['SI_THEME'] == 19 and v['SI_OLDEXE'] == 1 and v['SI_CARET'] == 2 and d[5] == 80, v)
+    r, (v, d) = start(bytes(d[:92]) + csum(d[:92]) + bytes(more) + csum(more))
+    check('a file with 81 in its count: all 81 are read, the cursor is a new one\'s', r.rc == 0 and v['SI_THEME'] == 19 and v['SI_OLDEXE'] == 1 and v['SI_CARET'] == 2 and d[5] == 80, (v, d[5]))
     # an older build: it reads 96 bytes, wants its own checksum and at most 80 values
     check('an older build can read the file: the first 96 bytes are its own', d0[5] <= 80 and csum(d0[:92]) == d0[92:96])
 
