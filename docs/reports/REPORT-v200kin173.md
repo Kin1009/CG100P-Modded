@@ -4,8 +4,8 @@ Kin1009's pull request #173 is large. This job took six things from it by hand o
 Pictures: `docs/shots/v200kin173/` (before and after in Light, Dark and Femboy Dark; the two new themes on 24 screens each).
 
 **In short:** with the + on, Geometry has a toolbox and Financial has cards, the full-screen menus have numbers, and there are two themes, Gay and Gay Dark.
-With the + off nothing changed. Geometry and Financial are a part of their own now, so the core is 129,760 bytes smaller although it does more.
-**Nothing here has run on a real calculator yet**; the checks for one are at the end.
+With the + off nothing changed. Geometry and Financial are a part of their own now, so the core is 129,352 bytes smaller although it does more.
+**Nothing here has run on a real calculator yet**, only in the simulator and, the parts, in the emulator with the real OS; the checks for one are at the end.
 
 ## What was taken, what was not
 
@@ -34,6 +34,9 @@ and to `noexamtest.py`, lowered baselines.
 - **Gay Dark.** As it came it was 22 from Midnight in our measure of how different two themes are (40 is the least), once its bar was dark enough for grey text.
   A mint accent mended that but the accent is also the graphs' Blue, and it was then too near their Green. Now: a deep green page, mint text,
   a blue accent, violet lit rows: 40.4 from the nearest theme, graph colours 35 apart, and its colour-blind-safe set made for it.
+- **The numbers are the core's.** At first the code that draws a menu's number was in the apps' part too: Database and the sciences opened that file for their
+  numbers and would have had none without it. `latetest` found it (its score was above the baseline all the same, so read the failed lines, not only the score).
+  `partstest` looks for it on the emulated calculator now.
 - **A digit in a menu used to do nothing**, so nothing that was typed before is lost. Menus where a digit types something have no numbers.
 
 ## Checked
@@ -48,16 +51,19 @@ and to `noexamtest.py`, lowered baselines.
   screen of the theme suites.
 - **Without the real OS's frames** (a copy of the repository that can't see them, with an OS image): the suites say "skipped N" and none crashes for want of a frame. What still can't
   run there needs a build, SymPy, giac, the installer, git or notes that only the maintainer has.
+- **Speed:** `costtest`, 579 keys: the same 18 are over its old baseline here and on main, none more.
 - **Warnings:** the build of this branch has none that main's doesn't.
 
 ## Size
 
 | bytes | main | this |
 |---|---|---|
-| core `CGOS.g3a` | 1,844,972 | **1,715,212** (381,940 left of 2 MiB) |
-| `CGAPPS.CGP` | | 139,028 |
-| the other six parts | 2,431,136 | 2,431,380 |
-| all | 4,276,108 | 4,285,620 (+9,512) |
+| core `CGOS.g3a` | 1,901,692 | **1,772,340** (324,812 left of 2 MiB) |
+| `CGAPPS.CGP` | | 138,660 |
+| the other six parts | 2,431,076 | 2,430,824 |
+| all | 4,332,768 | 4,341,824 (+9,056) |
+
+Main is the one with v200join in it, which this branch has too.
 
 ## Tests
 
