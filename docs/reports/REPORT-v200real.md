@@ -10,6 +10,8 @@
   (C), and fixed it on a branch. That is a candidate, not an answer.
 - **"Memory ERROR" in Python: explained and fixed.** After a while in several apps most of the memory was held by parts of CG100+ nobody used
   any more. Python then said Memory ERROR, and 3D Graph and Spreadsheet did not open.
+- **Another crash found on the way, and fixed: Graph&Table.** Delete a function, then open View Window (or Equation > Solver > Tools > Recall): CG100+
+  could stop with its own error screen. View Window has had it since 23 December, so your build has it.
 - **If it freezes again, it now says so.** After 20 seconds: "CG100+ is not answering / AC: leave CG100+". AC takes you out, and the next start
   keeps a record: the app, what 3D Graph was doing, the kinds of the last keys (never what you typed), the memory.
 - **Not one line of this has run on a real calculator.** Everything is from the simulator and from Casio's OS in an emulator.
@@ -40,7 +42,7 @@ before one goes on a calculator or in a release. The next build in each folder s
 ### A better path
 
 The link opens by itself and is closed again for every storage call. That is why a cable alone puts CG100+ on and off the bus all day. v200cable has
-that structure in hand. What it needs from here is under D.
+that structure in hand. What it needs from here is under "For other lanes".
 
 ## What was wrong
 
@@ -50,6 +52,7 @@ that structure in hand. What it needs from here is under D.
 | B USB, the freeze | a second SETUP while the first is being answered: the interrupt waited for a state that could not come any more, with everything else shut out | gint: a new SETUP drops the answer before it, nothing in the interrupt waits without an end, answers are no longer than asked for | a computer in the emulator that repeats each SETUP after 6, 20 and 45 µs: before, frozen for good; now it is answered, and so are the keys |
 | B USB, on and off the bus | the link was closed with the calculator still on the bus: the computer saw a device that did not answer, for minutes | closing takes it off the bus first (lib/remote.c, and in gint) | the computer's log: one reconnection, no errors |
 | C Loader | before each start the processor's data cache is dropped without being written back: 30 lines that Casio's OS had just written, among them its file tables and timers. So says the processor's manual; calculators have run this since 1.0 | everything is written back first | the emulator's cache model: 30 lines lost before, none after; the loader's own 8 checks |
+| D Graph&Table | a deleted function's row still pointed at its line, whose memory was given back. View Window (looking for a sine) and Solver's Recall look at all 16 rows | the row is emptied, wherever the list gets shorter; View Window looks at the rows in use | found by random keys; the memory-checked simulator reports it before and not after; two checks in v200crashtest |
 | E Code in the cache | gint copies its interrupt code and did not write it back before running it; by the manual the first interrupt could run old memory | written back (gint) | the cache model stops the released gint there, not the new one |
 
 C and E need the real processor to behave as its manual says. That it has not crashed at every start says it is kinder, or that the lines leave the cache
@@ -61,21 +64,23 @@ in time by luck.
   above the USB module's, so it also gets out of a hang there. It can't help inside Casio's OS or with all interrupts off. giac has its own AC.
 - **CG100P.LOG**: a "freeze" record, and in every record the last 12 keys' kinds, the stage of 3D Graph, the memory area by area, the open parts, the last
   request that got nothing, and calls in the parts too. A missing folder is no error any more.
+- With the released gint the address and the kind of a crash can be wrong in the record: showing the crash screen can overwrite them. PC, PR and the calls are right. Fixed in gint's branch.
 - **The free memory without an error**: `cg100-remote LOG` now begins with the memory areas and says at each app how much is free.
 
 ## What was run
 
-- **v200realtest** (new, 46 checks, a minute): memory that runs short, a loop that never ends in 3D Graph and in the USB interrupt, no false alarm in half a
+- **v200realtest** (new, 45 checks, a minute): memory that runs short, a loop that never ends in 3D Graph and in the USB interrupt, no false alarm in half a
   minute without a key, a minute off and a long Python loop, a computer on the cable. With the released gint its cable part expects the message and AC, with
   the fixed one the answers.
-- Long random runs with the settings of Sayer's calculator, half of them with a computer on the cable: 30 runs of 20 rounds (about 40,000 keys: 3D Graph and
-  other apps, out to Casio's HOME and its own 3D Graph, back in), and SOAKRESULT. No crash, no freeze,
-  no broken memory, no new record, no false "not answering".
-- v101crashtest 54, v200crashtest 67, v110idletest 54, v200snaptest 52, v200usbtest 32, v200g3dtest 203, partstest 164, partscachetest 53: all pass.
+- Long random runs with the settings of Sayer's calculator. Leaving and coming back: 40 runs, about 45,000 keys, 3D Graph and other apps, out to Casio's
+  HOME and its own 3D Graph and in again, half of them with a computer on the cable: no crash, no freeze. Staying inside: 20 runs of 50 to 80 rounds, an app and random
+  keys each; one of them found D. Then 40 runs of 40 rounds with all freed memory overwritten, on the fixed build: no crash, no broken memory, no new record,
+  no false "not answering".
+- v101crashtest 54, v200crashtest 69, v110idletest 54, v200snaptest 52, v200usbtest 32, v200g3dtest 203, partstest 164, partscachetest 53: all pass.
 - The emulator learnt what it lacked: the data and instruction cache with write-back and one memory under two addresses, two TLB entries for one address,
-  misaligned access, RAM of the OS that we write to, and a computer on the cable. It is a test mode (branch below).
+  misaligned access, RAM of the OS that we write to, freed memory filled with a pattern, and a computer on the cable. It is a test mode (branch below).
 - **Not found, though looked for:** writes of ours into the OS's memory, two TLB entries for one address, misaligned access.
-- **Not done:** freed memory filled with a pattern, and DMA that takes time, in the emulator.
+- **Not done:** DMA that takes time, in the emulator.
 
 ## Inbox notes acted on
 
@@ -83,7 +88,7 @@ Python's Memory ERROR (cause, fix, message); records with the size asked for and
 the OS image and loader of 1.0.x, with CUHOOKS.BIN and CUSTART.BIN. The idea that the OS's stack area was full does not hold: this model's gint has no such
 area (`_ostk`), and all requests go to one of 4 MB. "op 1 took 1.2 s and 2.1 s" is Casio's own flash writing.
 
-## D. For other lanes
+## For other lanes
 
 - **v200cable**: the USB faults and fixes are in gint's docs/cu.md, section V200REAL. Left: an unknown request is not refused (STALL), so the computer waits 5 s for it.
 - **SDK**: lib/cg.h and lib/keys.c (`cg_key_looks`) and lib/remote.c (`link_close`) changed.
@@ -91,4 +96,4 @@ area (`_ostk`), and all requests go to one of 4 MB. "op 1 took 1.2 s and 2.1 s" 
 
 ## Branches
 
-All named `v200real`, none merged or pushed: this one; gint-cu (954c280); the emulator, casio-cg100 (9c7c9ca), which v200realtest needs; cu-loader (2aee3c2, from bf7f76a).
+All named `v200real`, none merged or pushed: this one; gint-cu (954c280); the emulator, casio-cg100 (8d8ba3c), which v200realtest needs; cu-loader (2aee3c2, from bf7f76a).

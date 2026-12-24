@@ -43,7 +43,7 @@ gcsecardtest 121 0 23
 gcsestattest 61 4 4 image
 giac1test 0 1 0 image giac
 gint1test 36 51 0 image private
-groupstest 72 0 16
+groupstest 73 0 11
 gt4test 35 74 6 image
 gt5test 9 19 2 image
 gttest2 2 97 11 image
@@ -136,7 +136,7 @@ uxtest 496 20 15 image
 v101apptest 93 0 3
 v101boottest 0 15 0 image emulator
 v101conictest 0 1058 102 image
-v101crashtest 38 16 6 image emulator
+v101crashtest 38 16 4 image emulator
 v101darktest 0 16 0 image emulator
 v101filestest 100 10 10 image
 v101geom3test 25 0 3
@@ -226,6 +226,7 @@ v200langtest 16 11 6 image
 v200notefindtest 48 0 5
 v200paperstest 97 0 6
 v200qpicstest 412 0 12
+v200realtest 0 45 0 image
 v200snaptest 26 26 7 image emulator
 v200stoptest 230 17 11 image emulator
 v200timetest 90 0 4

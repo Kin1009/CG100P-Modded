@@ -32,7 +32,7 @@ ELF = os.path.join(HERE, '..', 'build-cg', 'cgos')
 TC = os.environ.get('CG_TOOLCHAIN', os.path.join(H, 'dev/cgdoom-cg100/toolchain'))
 VERB = '-v' in sys.argv
 ONLY = [a for a in sys.argv[1:] if not a.startswith('-')]
-TOTAL = 46
+TOTAL = 45
 passed = total = 0
 
 
@@ -163,7 +163,7 @@ def stuck(ex):
             ('stuck-usb', [*cone, *draw, 'wait=3000', 'poke=%X:%s' % (sym('_usb_interrupt_handler'), LOOP), 'usb=0:1', 'wait=22000'])]        # (its link opens, closes for the pause save, and opens again after 21 s)
     for (tag, _), o in zip(jobs, ex.map(go, jobs)):
         t = log_text(tag)
-        case(tag + ': not a message too early', not told(tag + '-early'))
+        if tag == 'stuck-3d': case(tag + ': not a message too early', not told(tag + '-early'))      # (when the other one hangs is up to the computer)
         case(tag + ': after 20 s the screen says it', told(tag + '-told'), o)
         case(tag + ': AC leaves CG100+', not told(tag + '-left') and same(tag + '-left', 'stuck-3d-left'), o)
         case(tag + ': it starts and works again', same(tag + '-again', 'stuck-3d-again') and not told(tag + '-again') and not told(tag + '-home'), o)

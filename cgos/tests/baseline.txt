@@ -217,7 +217,7 @@ noparttest 96 96
 v200cstest 1933 1933
 latecalltest 13 13
 partscachetest 53 53
-v200crashtest 67 67
+v200crashtest 69 69
 v200kinfixtest 105 105
 memfilestest 262 262
 v200usbtest 32 32
@@ -230,7 +230,7 @@ v200notefindtest 48 48
 groupstest 72 72
 v200carettest 307 307
 v200caretemutest 14 14
-v200realtest 46 46
+v200realtest 45 45
 menunumtest 147 147
 v200geomboxtest 161 161
 v200kin173test 225 225
