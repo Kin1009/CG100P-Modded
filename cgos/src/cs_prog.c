@@ -107,9 +107,9 @@ static char const *vtext(uint32_t v, int how)
 {
     static char t[40];
     v = cutv(v);
-    if(how == 1) {                                      /* binary without the 0s in front */
-        int n = 31, k = 0;
-        while(n > 0 && !(v >> n & 1)) n--;
+    if(how == 1) {                                      /* binary: every bit of the register, as a question's boxes have it */
+        int n = bitsn - 1, k = 0;
+        if(bitsn > 8) while(n > 7 && !(v >> n & 1)) n--;
         for(; n >= 0 && k < 33; n--) t[k++] = (char)('0' + (v >> n & 1));
         t[k] = 0;
     }
@@ -297,7 +297,9 @@ static bool run_asm(void)
         cs_say("At the end: %s", e);
         for(int i = 0; i < nram; i++) if(ram[i].set) cs_say("Memory %ld: %s", ram[i].at, vtext(ram[i].v, how));
     }
-    cs_note("CMP and the branches change no register: nothing is written for them");
+    bool compares = false;
+    for(int i = 0; i < np; i++) compares |= pr[i].op == A_CMP;
+    if(compares) cs_note("CMP and the branches change no register: nothing is written for them");
     return true;
 }
 
@@ -336,7 +338,7 @@ static char const *vshow(val_t v)
     if(v.t == 4) return "[..]";
     if(!v.t) return "";
     if(v.n == floor(v.n) && fabs(v.n) < 1e9) snprintf(t, sizeof t, "%ld", (long)v.n);
-    else snprintf(t, sizeof t, "%.6g", v.n);
+    else cs_num(t, sizeof t, v.n);
     return t;
 }
 static int find_var(char const *n, bool make)
@@ -356,6 +358,54 @@ static bool kw(char const *k)                            /* the word k is next: 
     if(!word(&s, w, sizeof w) || strcmp(w, k)) return false;
     q = s;
     return true;
+}
+/* Recursive Function: F(...) in its own body calls it again */
+#define RF 60
+typedef struct { char arg[40], val[20]; } call_t;
+static call_t *rf_calls;                                 /* NULL: another tool is running */
+static bool rf_list;
+static int rf_n, rf_at, rf_deep;
+static double rf_stop;
+static val_t recur(int at, double x)                     /* on the list from item at on, or on the number x */
+{
+    if(rf_n == RF || rf_deep == 30) return bad("It goes on calling itself: check where it stops");
+    call_t *c = &rf_calls[rf_n++];
+    bool base = rf_list ? at >= nin : x <= rf_stop;
+    int k = 0;
+    if(rf_list) {
+        CS_APP(c->arg, k, "[");
+        for(int i = at; i < nin; i++) CS_APP(c->arg, k, "%s%s", i > at ? ", " : "", inputs[i]);
+        CS_APP(c->arg, k, "]");
+    }
+    else snprintf(c->arg, sizeof c->arg, "%s", vshow(num(x)));
+    int v = find_var(rf_list ? "X" : "N", true);
+    if(v < 0) return num(0);
+    val_t old = var[v].v;
+    char const *was = q;
+    int from = rf_at;
+    if(!rf_list) var[v].v = num(x);
+    else if(!base) var[v].v = num(strtod(inputs[at], NULL));
+    rf_at = at;
+    q = cs_txt(base ? 3 : 4);
+    rf_deep++;
+    val_t r = ex(0);
+    rf_deep--;
+    while(*q == ' ') q++;
+    if(!msg && *q) bad("Something is left over at the end");
+    if(!msg) snprintf(c->val, sizeof c->val, "%s", vshow(r));
+    q = was;
+    rf_at = from;
+    var[v].v = old;
+    return r;
+}
+static val_t again(void)                                 /* behind the F: (XS) is the rest of the list, whatever it is called */
+{
+    if(rf_list) { if(sign(&q, '(')) { while(*q && *q != ')') q++; if(*q) q++; } return recur(rf_at + 1, 0); }
+    if(!sign(&q, '(')) return bad("F(N-1): F needs a bracket");
+    val_t v = ex(0);
+    if(!sign(&q, ')')) return bad("A bracket is not closed");
+    if(!msg && v.t != 1) return bad("F needs a number");
+    return msg ? v : recur(0, v.n);
 }
 static val_t primary(void)
 {
@@ -411,6 +461,7 @@ static val_t primary(void)
         if(w[0] == 'I') return v.t == 1 ? num(floor(v.n)) : bad("INT needs a number");
         return v.t == 2 || v.t == 4 ? num(v.len) : bad("LEN needs text or a list");
     }
+    if(rf_calls && !strcmp(w, "F")) return again();
     int i = find_var(w, false);
     if(i < 0) { q = was; static char no[40]; snprintf(no, sizeof no, "%s has no value yet", w); return bad(no); }
     val_t v = var[i].v;
@@ -693,6 +744,42 @@ static bool run_pse(void)
     return true;
 }
 
+static cs_field_t const f_rec[] = { { "Argument", CF_CHOICE, "A List (X:XS)|A Number N", "0" }, { "Called With:", CF_WORD, NULL, "" }, { "Stops at N=", CF_NUM, NULL, "0" }, { "", CF_WORD, NULL, "0" }, { "", CF_WORD, NULL, "" } };
+static bool s_rec(int i) { return i != 2 || cs_opt(0); }
+static char const *l_rec(int i) { return i == 3 ? cs_opt(0) ? "There F=" : "F([ ])=" : i == 4 ? cs_opt(0) ? "F(N)=" : "F(X:XS)=" : NULL; }
+static bool run_rec(void)
+{
+    rf_list = !cs_opt(0);
+    var = cs_mem(NVAR * (int)sizeof *var);
+    cellv = var ? cs_mem(NCELLS * (int)sizeof *cellv) : NULL;
+    str = cellv ? cs_mem(NSTR) : NULL;
+    call_t *c = str ? cs_mem(RF * (int)sizeof *c) : NULL;
+    if(!c) return false;
+    nin = atin = nvar = ncells = nstr = rf_n = rf_at = rf_deep = 0;
+    msg = NULL;
+    long a = 0, z = 0;
+    if(rf_list) {
+        nin = cs_list(cs_txt(1), inputs, 12);
+        if(nin < 0) return cs_err("Called With: a list", "at most 12 numbers: 4,1,3");
+        for(int i = 0; i < nin; i++) { char *e; strtod(inputs[i], &e); if(!inputs[i][0] || *e) return cs_err("Called With: numbers", "with commas between"); }
+    }
+    else if(!cs_int(cs_txt(1), &a) || !cs_int(cs_txt(2), &z)) return cs_err("Called With, Stops at N:", "whole numbers");
+    if(!cs_txt(3)[0] || !cs_txt(4)[0]) return cs_err("Type what F gives", rf_list ? "for [ ], and for (X:XS)" : "where it stops, and for N");
+    rf_stop = (double)z;
+    rf_calls = c;
+    val_t v = recur(0, (double)a);
+    rf_calls = NULL;                                     /* F is a name like any other in Pseudocode */
+    if(msg) return cs_err(msg, NULL);
+    cs_answer("F(%s) = %s", c[0].arg, vshow(v));
+    cs_tab(3);
+    cs_cell("Call"); cs_cell("Argument"); cs_cell("Value Returned");
+    for(int i = 0; i < rf_n; i++) { cs_cell("%d", i + 1); cs_cell("%s", c[i].arg); cs_cell("%s", c[i].val); }
+    cs_tab_end();
+    cs_note("Down the table each call waits for the next one. The last call is the base case; then the values are worked out from the bottom row up");
+    if(rf_list) cs_note("X is the head, the first item; XS is the tail, the list of the others");
+    return true;
+}
+
 static cs_tool_t const tools[] = {
     { "Assembly Language", "Assembly Language", "trace table assembly language instruction set registers memory ldr str add sub mov cmp branch lsl lsr halt low level program", N_(f_asm), f_asm, run_asm, NULL, NULL,
       "100=6,101=7;;0;0;1;LDR R1,100\nLDR R2,101\nMOV R0,#0\nLOOP:\nADD R0,R0,R1\nSUB R2,R2,#1\nCMP R2,#0\nBNE LOOP\nSTR R0,102\nHALT",
@@ -702,5 +789,7 @@ static cs_tool_t const tools[] = {
       ";X <- 13\nR <- \"\"\nWHILE X > 0\nIF X MOD 2 = 1 THEN\nR <- \"1\" + R\nELSE\nR <- \"0\" + R\nENDIF\nX <- X DIV 2\nENDWHILE\nOUTPUT R",
       "<- (gets a value)\t<- |WHILE |ENDWHILE|REPEAT|UNTIL |FOR | TO |ENDFOR|IF | THEN|ELSE|ELSE IF |ENDIF|OUTPUT |USERINPUT|MOD\t MOD |DIV\t DIV |AND\t AND |OR\t OR |NOT |=|<>|<|>|<=|>=|[|]|\"|TRUE|FALSE|LEN(",
       "X", " <- ", "OK: words  \xbb: <-" },
+    { "Recursive Function", "Recursive Function", "recursion recursive call functional programming head tail x:xs base case argument value returned factorial fibonacci", N_(f_rec), f_rec, run_rec, s_rec, l_rec,
+      "0;3,1,6;0;0;X * X + F(XS)", "X|N|F(XS)|F(N-1)|F(N-2)|+|-|*|/|MOD\t MOD |DIV\t DIV |(|)", "X", "F(XS)", "OK: words  \xbb: F(XS)" },
 };
 cs_topic_t const cs_trace = { "Trace Tables", N_(tools), tools };

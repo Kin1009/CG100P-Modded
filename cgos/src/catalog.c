@@ -2508,6 +2508,15 @@ static __attribute__((noinline)) int home_sci(char const *raw, uint16_t *found, 
     if(low == 255 || low / MISS * 2 > wq.n) return n;
     for(int s = low / MISS * MISS, e = s + MISS; s < e; s++)
         for(int i = 0; i < all; i++) if(sc[i] == s && at < NSCI) { found[n++] = (uint16_t)(SCI0 + (i < sci_count() ? i : SCISUB + i - sci_count())); at++; }
+    if(at && low < MISS && cs_term(q)) {                 /* a term of Computer Science: its tools before what maths has with some of its letters */
+        int to = 0;
+        for(int i = n - at; i < n; i++) {
+            uint16_t f = found[i];
+            if(f < SCI0 + SCISUB + sci_subjects()) continue;
+            memmove(found + to + 1, found + to, (size_t)(i - to) * sizeof *found);
+            found[to++] = f;
+        }
+    }
 #ifdef M2_HOST
     extern char *getenv(char const *);
     if(getenv("SIM_SEARCHLOG")) {

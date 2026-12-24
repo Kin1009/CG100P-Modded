@@ -1476,6 +1476,8 @@ static bool run_bits(void)
         double all = ldexp(1, (int)a) * (double)b;
         num_text(all / 8, s);
         cs_answer("%s bytes", s);
+        static char const *const un[] = { "KiB", "MiB", "GiB", "TiB" };
+        for(int i = 3; i >= 0; i--) if(all / 8 >= ldexp(1, 10 * (i + 1))) { num_text(ldexp(all / 8, -10 * (i + 1)), s); cs_answer("%s %s", s, un[i]); break; }
         cs_working();
         cs_say("Addresses: 2^%d = %s", (int)a, t);
         cs_say("Each location holds %d bits", (int)b);

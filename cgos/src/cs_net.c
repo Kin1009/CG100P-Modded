@@ -111,16 +111,20 @@ static bool run_rate(void)
     double all = a * m[cs_opt(3)];
     if(cs_opt(0) == 1) {
         double r = b * pow(1000, cs_opt(4));
-        cs_answer("%.6g seconds", all / r);
+        char t[24];
+        cs_num(t, sizeof t, all / r);
+        cs_answer("%s seconds", t);
         cs_working();
         cs_say("File: %.15g bits", all);
         cs_say("Rate: %.15g bit/s", r);
-        cs_say("Time = bits \xb9 bit rate = %.6g s", all / r);
+        cs_say("Time = bits \xb9 bit rate = %s s", t);
         if(all / r > 120) cs_say("= %.4g minutes", all / r / 60);
         cs_note("Latency, the delay before the first bit arrives, is added to it");
         return true;
     }
-    cs_answer("%.6g Mbit/s", all / b / 1e6);
+    char t[24];
+    cs_num(t, sizeof t, all / b / 1e6);
+    cs_answer("%s Mbit/s", t);
     cs_working();
     cs_say("File: %.15g bits", all);
     cs_say("Bit rate = bits \xb9 seconds = %.10g bit/s", all / b);
@@ -235,16 +239,56 @@ static cs_field_t const f_comp[] = { { "Data:", CF_WORD, NULL, "" }, { "More:", 
 static bool s_comp(int i) { return i != 4 || !cs_opt(2); }
 static bool run_comp(void)
 {
-    static char d[2 * CS_VLEN];
+    static char d[2 * CS_VLEN + 1];
     long vb, rb;
-    snprintf(d, sizeof d, "%s%s", cs_txt(0), cs_txt(1));
+    char const *a0 = cs_txt(0), *a1 = cs_txt(1);
+    /* (the numbers go on in More: with a comma between, unless Data was filled to its end, where a number may be cut in two) */
+    bool sep = a1[0] && strchr(a0, ',') && strlen(a0) < CS_VLEN - 1 && a0[strlen(a0) - 1] != ',' && a1[0] != ',';
+    snprintf(d, sizeof d, "%s%s%s", a0, sep ? "," : "", a1);
     int n = (int)strlen(d);
-    if(!n) return cs_err("Type the data", cs_opt(2) ? "words with spaces: ALPHA, then the . key" : "e.g. AAABBBBBC or 1110000");
+    if(!n) return cs_err("Type the data", cs_opt(2) ? "words with spaces: ALPHA, then the . key" : "AAABBBBBC, or 24,24,253,7,7");
     if(!cs_int(cs_txt(3), &vb) || vb < 1 || vb > 64) return cs_err("Bits for a Value: 1 to 64", "(a character: 8)");
     char t[500] = "", u[500] = "";
     int k = 0, k2 = 0;
     if(!cs_opt(2)) {
         if(!cs_int(cs_txt(4), &rb) || rb < 1 || rb > 32) return cs_err("Bits for a Run: 1 to 32", NULL);
+        if(strchr(d, ',')) {                             /* values with commas between: the colours of pixels */
+            char const *v[2 * CS_VLEN];
+            int vl[2 * CS_VLEN], nv = 0, runs = 0;
+            for(char const *p = d; *p; ) {
+                while(*p == ' ' || *p == ',') p++;
+                if(!*p) break;
+                v[nv] = p;
+                vl[nv] = (int)strcspn(p, ", ");
+                p += vl[nv++];
+            }
+            if(!nv) return cs_err("Type the data", "e.g. 24,24,24,253,7,7");
+            char w[1000] = "";
+            for(int i = 0; i < nv; ) {
+                int j = i;
+                while(j < nv && vl[j] == vl[i] && !strncmp(v[j], v[i], vl[i])) j++;
+                for(int left = j - i; left > 0; runs++) {
+                    int most = rb >= 16 ? 65535 : (1 << rb) - 1, one = left > most ? most : left;
+                    char x[CS_VLEN * 2 + 1];
+                    memcpy(x, v[i], vl[i]);
+                    x[vl[i]] = 0;
+                    CS_APP(w, k, "%s%d, %s", k ? ", " : "", one, x);
+                    left -= one;
+                }
+                i = j;
+            }
+            long was = nv * vb, now = runs * (vb + rb);
+            if(vb % 8 == 0 && rb % 8 == 0) cs_answer("Before %ld bytes, after %ld bytes", was / 8, now / 8);
+            cs_answer("%s", w);
+            cs_working();
+            cs_say("%d runs: how many times it comes in a row, then the value", runs);
+            cs_say("Before: %d values \xa9 %ld = %ld bits", nv, vb, was);
+            cs_say("After: %d \xa9 (%ld + %ld) = %ld bits", runs, rb, vb, now);
+            if(now < was) cs_say("Saved %ld bits, %.3g%%", was - now, 100.0 * (was - now) / was);
+            else cs_say("Not smaller: most runs are too short, a run of 1 takes twice the room");
+            cs_note("Lossless: the data comes back exactly. Good for long runs of one value (a drawing), bad for photos and text");
+            return true;
+        }
         int runs = 0, longest = 0;
         for(int i = 0; i < n; ) {
             int j = i;

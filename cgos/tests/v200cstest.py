@@ -245,6 +245,33 @@ def pseudocode():
             [a + b * c - (a + 20 - b) % 7, str(a + b * c - (a + 20 - b) % 7 > a and a + b * c - (a + 20 - b) % 7 != b)])
     cases('Pseudocode', l)
 
+@test
+def recursion():
+    l = []
+    for i in range(60):
+        a, b, c = R.randrange(-3, 4), R.randrange(1, 4), R.randrange(0, 5)
+        rows = []
+        if i & 1:
+            L = [R.randrange(10) for _ in range(R.randrange(0, 7))]
+            def f(x):
+                k = len(rows); rows.append(None)
+                r = c if not x else x[0] * a + b * f(x[1:])
+                rows[k] = [str(k + 1), str(x), str(r)]
+                return r
+            f(L)
+            spec = 'Recursive Function;0;%s;0;%d;X*(%d)+%d*F(XS)' % (','.join(map(str, L)), c, a, b)
+        else:
+            def f(n):
+                k = len(rows); rows.append(None)
+                r = c + n if n <= 1 else n * a + b * f(n - 1) - (f(n - 2) if i % 4 else 0)
+                rows[k] = [str(k + 1), str(n), str(r)]
+                return r
+            n = R.randrange(0, 7)
+            f(n)
+            spec = 'Recursive Function;1;%d;1;%d+N;N*(%d)+%d*F(N-1)%s' % (n, c, a, b, '-F(N-2)' if i % 4 else '')
+        l.append((spec, lambda o, rows=rows: eq(o.rows[1:], rows)))
+    cases('Recursive Function', l)
+
 # ---- algorithms
 @test
 def sort():
@@ -381,7 +408,7 @@ def rpn():
         k = len(l) % 3
         p = post(t)
         if k == 0: l.append(('Reverse Polish (RPN);0;' + inf(t), lambda o, p=p: eq(dv(o.ans[0]).split(), p)))
-        elif k == 1: l.append(('Reverse Polish (RPN);1;' + ','.join(p), lambda o, v=v: None if abs(float(re.findall(r'-?[\d.]+$', o.ans[0].replace('\x10', ''))[0]) - v) <= 1e-4 * max(1, abs(v)) else 'wanted %r' % v))
+        elif k == 1: l.append(('Reverse Polish (RPN);1;' + ','.join(p), lambda o, v=v: None if abs(float(re.findall(r'-?[\d.]+(?:e-?\d+)?$', re.sub(r'[\xa9\xd7]10\^', 'e', o.ans[0]))[0]) - v) <= 1e-4 * max(1, abs(v)) else 'wanted %r' % v))
         else: l.append(('Reverse Polish (RPN);2;' + ','.join(p), lambda o, v=v, p=p: None if abs(eval(dv(o.ans[0])) - v) < 1e-6 * max(1, abs(v)) else 'wanted the value %r' % v))
     cases('Reverse Polish', l)
 
@@ -539,6 +566,11 @@ def compress():
             W = R.choices(['THE', 'CAT', 'DOG', 'AND', 'SAT', 'ON'], k=R.randrange(2, 8))
             o_ = list(dict.fromkeys(W))
             l.append(('Compression;%s;;1;8;8' % ' '.join(W), lambda o, w=[str(o_.index(x) + 1) for x in W]: eq(o.ans[0].split(), w)))
+    for i in range(30):                       # the colours of a row of pixels
+        s = [x for _ in range(R.randrange(1, 8)) for x in [R.choice((0, 7, 24, 255))] * R.randrange(1, 4)]
+        g = [(len(list(v)), k) for k, v in itertools.groupby(s)]
+        l.append(('Compression;%s;;0;8;8' % ','.join(map(str, s)), lambda o, g=g, n=len(s):
+                  None if n == 1 else eq(o.ans, ['Before %d bytes, after %d bytes' % (n, 2 * len(g)), ', '.join('%d, %d' % x for x in g)])))
     cases('Compression', l)
 @test
 def rates():
@@ -568,6 +600,8 @@ def mistakes():
           ('IP Address, Subnet;300.1.1.1;24;', err()), ('IP Address, Subnet;10.0.0.1;255.0.255.0;', err()), ('IP Address, Subnet;10.0.0.1;33;', err()),
           ('Turing Machine;1;S0;1;SH;S0,1,S0,1,R\nS0,_,S0,_,R', has('step')), ('Turing Machine;0;S0;1;SH;S0,1,S0,1,R', has('S0')), ('Finite State Machine;0;S0;S0;S0,1,S0', lambda o: None if o.raw else 'nothing'),
           ('Regular Expression;(a|b;a', err('bracket')), ('Regular Expression;*a;a', err()), ('Regular Expression;(a*)*b;aab', has('Yes')), ('BNF;11;INT;<INT>::=<INT><INT>|1', has('Yes')), ('BNF;1;INT;<INT>::=<NO>', err('NO')),
+          ('Recursive Function;1;5;0;1;N*F(N)', err('stops')), ('Recursive Function;0;4,x;0;0;X', err('numbers')), ('Recursive Function;1;25;1;N;F(N-1)+F(N-2)', err('stops')),
+          ('Truth Table;-(A+B)*C;0', has('1. OR: A, B', '2. NOT: A+B', '3. AND: ~(A+B), C')), ('Bits, Buses, Opcodes;2;36;16;', has('= 128 GiB')),
           ('Vernam Cipher;HELLO;0;AB;0;0', err()), ('Caesar Cipher;KHOOR;2;', has('HELLO'))]
     cases('Mistakes, sizes', l)
 
@@ -591,6 +625,25 @@ def ways():
         miss = [w for w in want if w not in t]
         if miss: bad += 1; print('ways/%s: not on the screen: %s' % (name, miss))
         else: good += 1
+    LET = dict(zip('ABCDEFGHIJKLMNOPQRSTUVWXYZ ', 'XTT FRAC SQRT POW SQUARE EXP COMMA SIN COS TAN LPAR RPAR 7 8 9 4 5 6 MUL DIV 1 2 3 PLUS MINUS 0 DOT'.split()))
+    def found(w):
+        t = keys('CATALOG ' + ' '.join(LET[c] for c in w))
+        return [x.split(' ', 3)[3] for x in t[t.rfind('KEY '):].split('\n') if x.startswith('TEXT ') and x.count(' ') >= 3 and 'Search:' not in x]
+    # HOME search: the specification's words, the tool first; what is maths too has maths first
+    S = {'TRUTH TABLE': 'Truth Table', 'DE MORGAN': 'Simplify', 'BOOLEAN': 'Simplify', 'DIJKSTRA': 'Graphs', 'SHORTEST PATH': 'Graphs', 'HASH TABLE': 'Hash Table', 'BUBBLE SORT': 'Sort', 'BINARY SEARCH': 'Search a', 'TURING': 'Turing',
+         'REGULAR EXPRESSION': 'Regular Expression', 'BNF': 'BNF', 'TRACE TABLE': 'Assembly', 'SUBNET': 'IP Address', 'BAUD RATE': 'Bit Rate', 'CAESAR': 'Caesar', 'VERNAM': 'Vernam', 'RUN LENGTH': 'Compression', 'FLOATING POINT': 'Floating',
+         'STATE MACHINE': 'Finite State', 'CHECKSUM': 'Parity', 'SAMPLE RATE': 'File Size', 'REVERSE POLISH': 'Reverse', 'FETCH EXECUTE': 'Processor', 'SQL': 'SQL', 'INTERRUPT': 'Processor', 'BIG O': 'Big-O', 'COMPUTER SCIENCE': 'Computer Science'}
+    for w, name in S.items():
+        tot += 1
+        f = found(w)
+        if f and f[0].startswith(name): good += 1
+        else: bad += 1; print('search/%s: wanted %s first, got %s' % (w, name, f[:3]))
+    for w in ('VECTOR', 'GRAPH', 'SIMPLIFY', 'CONVEX', 'DOT PRODUCT', 'MATRIX', 'NETWORK DIAGRAM'):
+        tot += 1
+        f = found(w)
+        if f and 'Computer Science' not in f[0]: good += 1
+        else: bad += 1; print('search/%s: maths first, got %s' % (w, f[:3]))
+    l += [0] * (len(S) + 7)
     tot += 1
     t = keys('SQRT UP OK', SIM_VANILLA='1')
     if 'Computer Science' in t: bad += 1; print('ways/+ off: Computer Science is there')

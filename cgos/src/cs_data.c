@@ -107,7 +107,7 @@ static char const *nt(double v)
     static int k;
     k = (k + 1) % 6;
     if(fabs(v) < 5e-13) v = 0;
-    snprintf(t[k], sizeof t[0], "%.6g", v);
+    cs_num(t[k], sizeof t[0], v);
     return t[k];
 }
 static cs_field_t const f_vec[] = { { "u=", CF_WORD, NULL, "" }, { "v=", CF_WORD, NULL, "" }, { "Scalar=", CF_WORD, NULL, "" }, { "Combine: a=", CF_WORD, NULL, "" }, { "b=", CF_WORD, NULL, "" } };

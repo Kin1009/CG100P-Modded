@@ -868,6 +868,28 @@ char const *cs_name(int i, char const **keys)
     if(keys) *keys = t->keys ? t->keys : "";
     return t->name;
 }
+void cs_num(char *t, int size, double v)
+{
+    char s[24];
+    snprintf(s, sizeof s, "%.6g", v);
+    char *e = strchr(s, 'e');
+    if(!e) { snprintf(t, size, "%s", s); return; }
+    *e = 0;
+    snprintf(t, size, "%s\xa9" "10^%d", s, atoi(e + 1));
+}
+bool cs_term(char const *q)
+{
+    static char const *const terms[] = { "truth table", "hash table", "trace table", "baud rate", "bit rate", "sample rate", "bit depth", "colour depth", "state machine", "finite state", "state transition", "floating point",
+        "shortest path", "binary search", "linear search", "merge sort", "bubble sort", "run length", "turing", "interrupt", "fetch execute", "de morgan", "half adder", "full adder", "flip flop", "big o", "big data", "time complexity",
+        "logic gate", "logic circuit", "regular expression", "regular language", "reverse polish", "subnet", "public key", "private key", "computer science", "relative error", "absolute error", "context free", "halting", "boolean" };
+    int n = (int)strlen(q);
+    while(n && q[n - 1] == ' ') n--;
+    for(int i = 0; i < (int)(sizeof terms / sizeof *terms); i++) {
+        int w = (int)strcspn(terms[i], " "), l = (int)strlen(terms[i]);
+        if(l == w ? n >= 5 && n <= l && !strncmp(q, terms[i], n) : n >= w + 2 && !strncmp(q, terms[i], n < l ? n : l)) return true;   /* (one more letter may follow: gates, circuits) */
+    }
+    return false;
+}
 bool cs_open_tool(int i)
 {
     return enter_tool(tool_at(i)) && run_form();

@@ -618,6 +618,19 @@ static bool run_table(void)
     if(!cs_opt(1) && nparts > 1) table(part, nparts, NULL);
     else table(&part[nparts - 1], 1, "Q");
     cs_say("Q = %s", text_of(e, t, sizeof t));
+    if(!cs_opt(1) && nparts > 1) {                       /* the same parts are the gates of the circuit */
+        cs_note("As a circuit: a gate for each column, in this order, the last one goes to Q");
+        for(int i = 0; i < nparts; i++) {
+            uint8_t const *p = part[i], *c = p + (*p == '&' || *p == '|' ? 2 : 1);
+            int n = *p == '!' ? 1 : *p == '^' ? 2 : p[1], k = 0;
+            char l[200] = "", one[80];
+            for(int j = 0; j < n; j++, c += len(c)) CS_APP(l, k, "%s%s", j ? ", " : "", text_of(c, one, sizeof one));
+            cs_say("%d. %s: %s", i + 1, *p == '!' ? "NOT" : *p == '&' ? "AND" : *p == '|' ? "OR" : "XOR", l);
+        }
+        bool nand = false;
+        for(int i = 0; i < nparts; i++) nand |= part[i][0] == '!' && (part[i][1] == '&' || part[i][1] == '|');
+        if(nand) cs_note("AND or OR, then NOT on it: one NAND or NOR gate does both");
+    }
     uint64_t v = values(e);
     if(v == full()) cs_note("Always 1");
     if(!v) cs_note("Always 0");

@@ -449,7 +449,7 @@ static bool run_tree(void)
 
 //--- Reverse Polish -----------------------------------------------------------------------------------
 
-typedef char tok_t[12];
+typedef char tok_t[20];
 #define NTOK 48
 static bool is_op(char const *t) { return t[0] && !t[1] && strchr("+-*/^", t[0]); }
 static int toks(char const *s, tok_t *o)                /* -1: not an expression's sign, too long */
@@ -475,7 +475,7 @@ static char const *stack_text(tok_t *s, int n)
     for(int i = 0; i < n; i++) CS_APP(t, k, "%s%s", i ? " " : "", s[i]);
     return t;
 }
-static void dtext(double v, char *t) { if(v == floor(v) && fabs(v) < 1e9) snprintf(t, 12, "%ld", (long)v); else snprintf(t, 12, "%.6g", v); }
+static void dtext(double v, char *t) { if(v == floor(v) && fabs(v) < 1e9) snprintf(t, 20, "%ld", (long)v); else cs_num(t, 20, v); }
 /* the value of n tokens with the stack after each; false: an error said */
 static bool rpn_value(tok_t *k, int n)
 {

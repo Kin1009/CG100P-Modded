@@ -66,6 +66,7 @@ int cs_list(char const *s, char (*out)[20], int max);   /* "7, 3,12" to its item
 #define CS_CAP "\xe6\xc4"
 #define CS_IN "\xe6\xbd"
 #define CS_AND "\xe6\xcf"
+void cs_num(char *t, int size, double v);                /* six figures; 1.2x10^-5, not 1.2e-05 */
 void cs_say(char const *fmt, ...) __attribute__((format(printf, 1, 2)));
 void cs_note(char const *fmt, ...) __attribute__((format(printf, 1, 2)));      /* blue */
 void cs_answer(char const *fmt, ...) __attribute__((format(printf, 1, 2)));
@@ -92,6 +93,7 @@ bool cs_run(void);                                      /* Database > Computer S
 bool cs_open_tool(int i);                               /* HOME's search: the i-th of all the tools */
 int cs_count(void);
 char const *cs_name(int i, char const **keys);
+bool cs_term(char const *q);                              /* HOME's search: words that mean nothing in A-level Maths (small letters): the tools go first */
 bool cs_popup(cs_topic_t const *t, void (*behind)(void));   /* Base-N > TOOLS: a topic as a popup */
 bool cs_harness(void);                                  /* tests: SIM_CSTOOL="name" or "name;value;value..." */
 #endif
