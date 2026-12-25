@@ -8,7 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 os.environ.setdefault('CG_V200ANIM_WORK', os.path.join(HERE, 'out', 'v200power'))
 import v200animemu as A                                 # noqa: E402
 
-NAMES = {'steps': 'os_idle_step', 'battery': 'cg_battery_level', 'cable': 'cg_usb_cable', 'files': 'gint_world_switch', 'waits': 'cu_wait_ms', 'box': 'cg_usb_flash'}
+NAMES = {'steps': 'os_idle_step', 'battery': 'cg_battery_level', 'cable': 'cg_usb_cable', 'files': 'gint_world_switch', 'waits': 'cu_wait_ms', 'box': 'popup_ask'}
 
 
 def build():

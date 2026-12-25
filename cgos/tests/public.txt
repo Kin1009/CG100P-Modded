@@ -1,7 +1,7 @@
 # What each suite can do in a public checkout, without CASIO's OS image (tests/public.py; README.md, "Without the OS image"):
 #   suite, checks that pass there, checks that don't, CPU seconds, what the rest needs (public.py NEEDS)
 # 0 passing: it isn't started there. Written by  cgos/tests/run.sh --public --update suite...  Never let a number of passing checks go down.
-apps1test 61 50 7 image
+apps1test 62 50 7 image
 arrtest 2 20 1 image
 as2test 43 0 2
 basen1test 104 101 10 image
@@ -9,11 +9,11 @@ bat1test 103 7 3 image
 bat2test 86 18 94 image loader
 batlogtest 84 15 2 image loader
 boot1test 63 0 8
-boot2test 17 1 3 image loader
+boot2test 17 1 2 image loader
 calctest 15 93 9 image
 catalogtest 19 294 18 image
 cleartest 28 0 2
-clk1test 64 4 2 image loader private
+clk1test 64 4 1 image loader private
 cplxtest 2526 52 5 image
 cqtest 398 0 57
 disttest 269 52 4 image
@@ -116,7 +116,7 @@ seriestest 372 0 24
 sertest 16 0 75
 settingstest 54 11 3 image
 simtest 0 0 0 image
-sizetest 4 0 7
+sizetest 4 0 8
 solveidtest 132 0 9
 stattest 0 0 0 image
 stattest2 6 144 9 image
@@ -140,7 +140,7 @@ v101boottest 0 15 0 image emulator
 v101conictest 0 1058 102 image
 v101crashtest 38 16 4 image emulator
 v101darktest 0 16 0 image emulator
-v101filestest 100 10 10 image
+v101filestest 102 10 11 image
 v101geom3test 25 0 3
 v101geomtest 10 649 31 image
 v101indextest 451 98 9 image
@@ -152,7 +152,7 @@ v101probsimtest 22 299 15 image
 v101pythontest 641 1052 79 image
 v101settest 48 50 4 image emulator
 v101sheettest 30 221 13 image
-v101tlbtest 20 28 1 image emulator
+v101tlbtest 20 28 0 image emulator
 v101worktest 273 0 7 giac
 v103powertest 19 24 1 image emulator
 v103theme2test 468 0 30
@@ -174,14 +174,14 @@ v110idletest 0 54 0 image emulator
 v110implicittest 72 8 46 image
 v110keystest 54 1430 116 image
 v110learntest 116 5 17 image
-v110linktest 32 0 2
+v110linktest 46 0 16
 v110maths1test 118 0 8
 v110maths2test 119 0 9
 v110maths3test 80 0 7
 v110merge2test 48 8 21 image
 v110mergetest 35 1 4 image
 v110mythemetest 157 0 150
-v110ontest 20 5 7 image
+v110ontest 20 5 5 image
 v110polishtest 1361 63 120 image
 v110searchtest 337 31 5 image
 v110slidertest 82 8 4 image counter
@@ -205,6 +205,7 @@ v1smalltest 45 2 708 image
 v1solve2test 79 0 3
 v1solvetest 127 0 4
 v1trigtest 142 0 3
+v200animalltest 66 0 90
 v200animtest 165 2 96 image emulator
 v200aqafmtest 208 0 7
 v200aqamathstest 79 0 3
@@ -224,7 +225,7 @@ v200geomboxtest 161 0 33
 v200holdtest 162 28 21 image counter
 v200kin173test 225 0 19
 v200kinbigtest 7248 0 4
-v200kinfixtest 97 0 4 image
+v200kinfixtest 132 0 5 image
 v200langtest 16 11 6 image
 v200notefindtest 48 0 5
 v200paperstest 97 0 6
@@ -236,7 +237,7 @@ v200snaptest 26 26 7 image emulator
 v200stoptest 230 17 11 image emulator
 v200timetest 90 0 4
 v200triangletest 76 0 5
-v200usbtest 0 32 0 emulator
+v200usbtest 0 158 0 emulator
 vartest 122 31 31 image
 wa1test 614 0 59
 wk1test 39 0 1

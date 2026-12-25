@@ -416,6 +416,7 @@ extern void (*popup_art)(int i, int y, bool sel);
 #define POP_TOP  0x2000         /* ... and the list scrolls to have it first */
 extern int (*popup_key)(int k);
 extern bool popup_ask_letters;  /* popup_ask: the number keys do nothing */
+extern bool (*popup_ask_off)(void);     /* V200CABLE: popup_ask closes by itself (-1) once this says so; NULL: never */
 extern int popup_exit_also;     /* another key that closes popup_list, as BACK (0: none) */
 /* ... and popup_filename with the app's own letters: its status bar's icon, the character a key types (0: none, -1:
    SHIFT or ALPHA, taken), and where the name's line starts (0: as always) */

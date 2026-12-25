@@ -19,7 +19,7 @@
 **Before the next build goes on a calculator:** the USB fix is in gint, on its branch `v200real`, and the loader's fix on a branch too. The job v200gint
 merges both right after this one. Until `GINT_COMMIT` in tools/get-toolchain.sh is raised and the toolchain is made again, a build has only the message and AC.
 
-**What to try:** 3D Graph for ten minutes with the cable in, then without, going to HOME and other apps in between. The short list is in DEVICE-TODO.
+**What to try:** Link > When plugged in > Remote, then 3D Graph for ten minutes with the cable in, then without, going to HOME and other apps in between. The short list is in DEVICE-TODO.
 
 ![the message, and after AC](../shots/v200real/not-answering.png)
 
@@ -38,8 +38,9 @@ before a release; a build in one of those four folders starts from nothing by it
 
 ### A better path
 
-The link opens by itself and is closed again for every storage call. That is why a cable alone puts CG100+ on and off the bus all day. v200cable has
-that structure in hand. What it needs from here is under "For other lanes".
+The link opened by itself and was closed again for every storage call. That is why a cable alone put CG100+ on and off the bus all day. v200cable has ended that
+since: `lib/cable.c` alone owns the cable, and CG100+'s own link is off until someone chooses HOME > Link > When plugged in > Remote. So with the settings as they
+come, the freeze of B can no longer start. With Remote on, it needs gint's fix as well.
 
 ## What was wrong
 
@@ -47,7 +48,7 @@ that structure in hand. What it needs from here is under "For other lanes".
 |---|---|---|---|
 | A Memory | a part stays in memory after its app was left. Only opening another part gave it back, an ordinary request did not | a request that would fail closes the parts nothing runs in, and asks again (src/memroom.c) | the emulator with 50 KB left in one piece: the build of 24 Dec fails in Python, 3D Graph twice and Spreadsheet, this one shows the same screens as with plenty. Also with every idle part closed at every request |
 | B USB, the freeze | a second SETUP while the first is being answered: the interrupt waited for a state that could not come any more, with everything else shut out | gint: a new SETUP drops the answer before it, nothing in the interrupt waits without an end, answers are no longer than asked for | a computer in the emulator that repeats each SETUP after 6, 20 and 45 µs: before, frozen for good; now it is answered, and so are the keys |
-| B USB, on and off the bus | the link was closed with the calculator still on the bus: the computer saw a device that did not answer, for minutes | closing takes it off the bus first (lib/remote.c, and in gint) | the computer's log: one reconnection, no errors |
+| B USB, on and off the bus | the link was closed with the calculator still on the bus: the computer saw a device that did not answer, for minutes | closing takes it off the bus first (now in v200cable's lib/cable.c, and in gint) | the computer's log: one reconnection, no errors |
 | C Loader | before each start the processor's data cache is dropped without being written back: 30 lines that Casio's OS had just written, among them its file tables and timers. So says the processor's manual; calculators have run this since 1.0 | everything is written back first | the emulator's cache model: 30 lines lost before, none after; the loader's own 8 checks |
 | D Graph&Table | a deleted function's row still pointed at its line, whose memory was given back. View Window (looking for a sine) and Solver's Recall look at all 16 rows | the row is emptied, wherever the list gets shorter; View Window looks at the rows in use | found by random keys; the memory-checked simulator reports it before and not after; two checks in v200crashtest |
 | E Code in the cache | gint copies its interrupt code and did not write it back before running it; by the manual the first interrupt could run old memory | written back (gint) | the cache model stops the released gint there, not the new one |
@@ -74,7 +75,7 @@ in time by luck.
   HOME and its own 3D Graph and in again, half of them with a computer on the cable: no crash, no freeze. Staying inside: 20 runs of 50 to 80 rounds, an app and random
   keys each; one of them found D. Then 40 runs of 40 rounds with all freed memory overwritten, on the fixed build: no crash, no broken memory, no new record,
   no false "not answering".
-- v101crashtest 54, v200crashtest 69, v110idletest 54, v200snaptest 52, v200usbtest 32, v200g3dtest 203, partstest 183, partscachetest 53, v200powertest 139, v200timetest 90, v110linktest 32 (one more: every close of the link takes the calculator off the bus first): all pass.
+- v101crashtest 54, v200crashtest 69, v110idletest 54, v200snaptest 52, v200usbtest 32, v200g3dtest 203, partstest 183, partscachetest 53, v200powertest 139, v200timetest 90: all pass.
 - The emulator learnt what it lacked: the data and instruction cache with write-back and one memory under two addresses, two TLB entries for one address,
   misaligned access, RAM of the OS that we write to, freed memory filled with a pattern, and a computer on the cable. It is a test mode (branch below).
 - **Not found, though looked for:** writes of ours into the OS's memory, two TLB entries for one address, misaligned access.
@@ -91,7 +92,7 @@ area (`_ostk`), and all requests go to one of 4 MB. "op 1 took 1.2 s and 2.1 s" 
 ## For other lanes
 
 - **v200cable**: the USB faults and fixes are in gint's docs/cu.md, section V200REAL. Left: an unknown request is not refused (STALL), so the computer waits 5 s for it.
-- **SDK**: lib/cg.h, lib/keys.c (`cg_key_looks`), lib/sys.c (`cg_idle_hook`) and lib/remote.c (`link_close`) changed.
+- **SDK**: lib/cg.h, lib/keys.c (`cg_key_looks`) and lib/sys.c (`cg_idle_hook`) changed.
 - **v200smooth**: its `part_malloc` asks the parts for room where the symbolic maths and the line drawer need it. Now every request does; both stay, neither harms the other.
 - **v200gint**: v200realtest looks at what is in the build. With the new gint in it, its cable part expects answers instead of the message, and has to pass as well (it did, 45 of 45).
 - **v200direct**: the loader's fix is one function, `cache_invalidate_all`.

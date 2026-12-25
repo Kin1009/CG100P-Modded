@@ -92,6 +92,10 @@ def sym(name):
     return ((0x8C7F0000 - (os.path.getsize(G3A) - 0x7000)) & ~0xFFFF) + a - 0x00300000
 
 
+# CG100+'s own link is off until HOME > Link > When plugged in > Remote (V200CABLE)
+REMOTE = keys('CATALOG RPAR COS 8 LPAR', 300) + ['wait=500'] + keys('EXE', 1000) + keys('3', 800) + keys('3', 800) + keys('BACK BACK', 1000)
+
+
 # ---------------------------------------------------------------- memory
 
 # the symbolic maths: a part of 1.5 MB, open and used by nobody afterwards
@@ -160,7 +164,7 @@ def stuck(ex):
         return drv('load=' + st, *steps, *[log_of(tag) if x is None else x.replace('%s', tag) for x in end])
     # (the wait: the pause save, or the next start is the welcome tour)
     jobs = [('stuck-3d', ['wait=15000', *cone, 'poke=%X:%s' % (sym('_sample_row'), LOOP), *draw]),
-            ('stuck-usb', ['wait=15000', *cone, *draw, 'wait=3000', 'poke=%X:%s' % (sym('_usb_interrupt_handler'), LOOP), 'usb=0:1', 'wait=22000'])]        # (its link opens, closes for the pause save, and opens again after 21 s)
+            ('stuck-usb', [*REMOTE, 'wait=15000', *cone, *draw, 'wait=3000', 'poke=%X:%s' % (sym('_usb_interrupt_handler'), LOOP), 'usb=0:1', 'wait=22000'])]        # (its link opens, closes for the pause save, and opens again after 21 s)
     for (tag, _), o in zip(jobs, ex.map(go, jobs)):
         t = log_text(tag)
         if tag == 'stuck-3d': case(tag + ': not a message too early', not told(tag + '-early'))      # (when the other one hangs is up to the computer)
@@ -201,7 +205,7 @@ def cable(ex):
     def go(us):
         # plugged in with a 3D graph on the screen. Then the link is held for a storage call (the pause save) again and again
         t = 'cable-%d' % us
-        return drv('load=' + st, *keys('9', 2500), *PARABOLA, *DRAW, 'wait=4000', 'usb=%d:1' % us, 'wait=%d' % (36000 if fixed or not us else 60000),
+        return drv('load=' + st, *REMOTE, *keys('9', 2500), *PARABOLA, *DRAW, 'wait=4000', 'usb=%d:1' % us, 'wait=%d' % (36000 if fixed or not us else 60000),
                    'usblog', 'panel=%s-a.png' % t, *(keys('AC', 4000) if us and not fixed else []), *keys('HOME', 1500), *keys('1', 2000), *keys('1 PLUS 2'), *keys('EXE', 1000), 'panel=%s-b.png' % t,
                    *keys('HOME', 9000), *keys('1', 9000), 'usb=off', 'wait=500', 'usblog')
     for us, o in zip((0, 6, 20, 45), ex.map(go, (0, 6, 20, 45))):

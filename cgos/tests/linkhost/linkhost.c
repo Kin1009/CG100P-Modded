@@ -1,13 +1,19 @@
-/* V110FIXES: lib/remote.c and lib/remotefs.c on a computer that enumerates (v110linktest.py).
+/* V110FIXES: lib/cable.c, lib/remote.c and lib/remotefs.c on a computer that enumerates (v110linktest.py).
    The clock is simulated: a tick of 16 ms is one cg_idle(). The host configures the device ENUM ms after the
    module goes on with a cable in; the OS (a file save, the battery reading) runs through a world
    switch, and one with the module on is what froze the calculator: counted as BAD. usb_close() with a transfer
-   that never ended waits for ever in gint: HANG. One with the calculator still on the bus: ONBUS (the computer
-   sees a device that does not answer, V200REAL).
+   that never ended waits for ever in gint: HANG.
+   V200CABLE: the module as gint leaves it: usb_close() keeps SYSCFG as it is, and a world switch powers the module and puts
+   that back. A pull-up with our link closed is a device nobody answers: GHOST. The computer may be slow (its -110: seconds),
+   reset the device in between, or give up until it is plugged in again.
      linkhost SCENARIO        prints "opens N host N bad N hang N ..."
      linkhost pipe DIR        messages on stdin ("app type hex"), answers on stdout: cg100-remote's end */
 #include "../../../lib/cg.h"
 #include "../../../lib/usbflash.h"
+#include "../../../lib/cable.h"
+#include "../../../lib/linkplan.h"
+#include <gint/gint.h>
+#include <gint/drivers.h>
 #include <gint/usb.h>
 #include <gint/usb-ff-bulk.h>
 #include <gint/mpu/usb.h>
@@ -23,11 +29,18 @@
 void cg_remote_idle(void);
 void cg_remote_poll(void);
 
-static uint32_t now = 1000, on_at, conf_at;
+static uint32_t now = 1000, on_at;
 static bool cable, computer, module_on, pending, reading = true, pipe_mode;
-static int opens, hosts, bad, hang, onbus, sent, max_gap_open;
+static int opens, hosts, bad, hang, sent, max_gap_open;
 static bool counted;
 fake_usb_t SH7305_USB;
+static uint16_t kept;                           /* gint's copy of SYSCFG */
+static bool powered, wanted = true, casio, seen_up;
+static int ghosts, quick, unasked, two;         /* pull-ups nobody answers; back within CG_LINK_GAP_MS; not wanted; beside Casio's */
+static uint32_t down_at;
+/* this computer: ms to configure, a reset on the way (0: none), never */
+static uint32_t slow = ENUM, reset_at, reset_for;
+static bool gives_up;
 usb_interface_t const usb_ff_bulk;
 uint16_t gint_vram[DWIDTH * DHEIGHT];
 uint32_t key_last_at;
@@ -48,22 +61,58 @@ void put_chunk(uint32_t n) { (void)n; }
 void put_version(void) { }
 int put_save(char *t, int n) { (void)t; (void)n; return 0; }
 
-static bool configured(void) { return module_on && cable && computer && now - on_at >= ENUM; }
+static bool pulled(void) { return powered && SH7305_USB.SYSCFG.DPRPU && SH7305_USB.SYSCFG.USBE; }
+/* what the computer's end sees, at every step */
+static void look(void)
+{
+    bool up = pulled();         /* (not "and the cable": a plug that bounces is not ours to count) */
+    if(pulled() && !module_on) ghosts++;
+    if(pulled() && !wanted) unasked++;
+    if(pulled() && casio) two++;
+    if(up && !seen_up && down_at && now - down_at < CG_LINK_GAP_MS) quick++;
+    if(!up && seen_up) down_at = now;
+    seen_up = up;
+}
+static bool configured(void)
+{
+    uint32_t t = now - on_at;
+    if(!module_on || !cable || !computer || gives_up || t < slow) return false;
+    return !(reset_at && t >= reset_at && t < reset_at + reset_for);
+}
+bool cg_link_wanted(void) { return wanted; }
+static bool hpowered(void) { return powered; }
+static void hpoweron(void) { powered = true; }
+static void hpoweroff(void) { powered = false; look(); }
+gint_driver_t drv_usb = { hpowered, hpoweron, hpoweroff };
+/* the OS: the module's registers kept before it and put back after it, the module powered for that */
+int gint_world_switch(gint_call_t ms)
+{
+    if(module_on) bad++;
+    if(powered) kept = SH7305_USB.SYSCFG.word;
+    now += ms ? (uint32_t)ms : 40;
+    powered = true;
+    SH7305_USB.SYSCFG.word = kept;
+    /* (as it was before V200CABLE, look() here saw the pull-up of the last link) */
+    return 0;
+}
 int usb_open(usb_interface_t const **i, int cb)
 {
     (void)i; (void)cb;
-    module_on = true; on_at = now; opens++; counted = false; pending = false;
+    module_on = powered = true; on_at = now; opens++; counted = false; pending = false;
+    SH7305_USB.SYSCFG.word = 0x491;
+    look();
     SH7305_USB.INTSTS0.VBSTS = cable;
-    SH7305_USB.SYSCFG.DPRPU = SH7305_USB.SYSCFG.USBE = 1;
-    SH7305_USB.INTENB0.word = 0x9000;
     return 0;
 }
 void usb_pipe_init_transfers(void) { pending = false; }
 void usb_close(void)
 {
     if(pending) { hang++; pending = false; }
-    if(SH7305_USB.SYSCFG.DPRPU || SH7305_USB.INTENB0.word) onbus++;
+    look();                     /* (rule 2: the pull-up is off before it) */
     module_on = false;
+    kept = SH7305_USB.SYSCFG.word;
+    powered = false;
+    look();
 }
 bool usb_is_open(void) { return configured(); }
 static void out_bytes(void const *d, int n)
@@ -118,11 +167,11 @@ static void message(char const *type, char const *text)
 }
 
 /* lib/files.c's and lib/battery.c's way in (their source: v110linktest.py reads it) */
-static void world_switch(void) { if(module_on) bad++; now += 40; }
 #ifndef OLD
-static void os_file(void) { cg_remote_hold(); world_switch(); cg_remote_release(); }
-static void os_battery(void) { if(!cg_remote_open()) world_switch(); }
+static void os_file(void) { cg_os_run(0); look(); }
+static void os_battery(void) { if(!cg_remote_open()) { cg_os_run(0); look(); } }
 #else       /* as it was to 1.0.4 (built against that remote.c by hand: REPORT-v110fixes.md has the counts) */
+static void world_switch(void) { gint_world_switch(0); look(); }
 static void os_file(void) { bool u = usb_is_open(); if(u) cg_remote_stop(); world_switch(); if(u) cg_remote_start(); }
 static void os_battery(void) { if(!usb_is_open()) world_switch(); }
 bool fs_ask(char const *r) { (void)r; return false; }
@@ -186,6 +235,7 @@ static void run(uint32_t ms, uint32_t key, uint32_t save, uint32_t batt, uint32_
         if(configured() && !counted) { counted = true; hosts++; }
         cg_remote_idle();
         cg_remote_poll();
+        look();
         if(key && now - k >= key) { k = now; key_last_at = now; }
         if(save && now - s >= save) { s = now; os_file(); }
         if(batt && now - b >= batt) { b = now; os_battery(); }
@@ -196,7 +246,56 @@ static void run(uint32_t ms, uint32_t key, uint32_t save, uint32_t batt, uint32_
 }
 static void say_all(void)
 {
-    printf("opens %d host %d bad %d hang %d onbus %d sent %d gap %d up %d\n", opens, hosts, bad, hang, onbus, sent, max_gap_open, configured());
+    printf("opens %d host %d bad %d hang %d sent %d gap %d up %d ghosts %d quick %d unasked %d two %d\n", opens, hosts, bad, hang, sent, max_gap_open,
+           configured(), ghosts, quick, unasked, two);
+}
+
+/* any order of a cable that bounces, keys, saves, battery readings, Casio's sessions, the setting, messages, a restart; a
+   computer that is slow, resets, gives up. Then quiet: a wanted link comes up, one that is not wanted leaves the bus alone */
+static uint32_t seed;
+static uint32_t rnd(uint32_t n) { seed = seed * 1103515245u + 12345u; return (seed >> 16) % n; }
+static void other_computer(void)
+{
+    slow = rnd(4) ? 200 + rnd(400) : 1000 + rnd(9000);
+    reset_at = rnd(3) ? 0 : slow + rnd(4000);
+    reset_for = 300 + rnd(5000);
+    gives_up = !rnd(6);
+}
+static void random_order(uint32_t s)
+{
+    seed = s;
+    wanted = rnd(3) != 0;
+    cable = rnd(2);
+    other_computer();
+    cg_remote_start(); look();
+    for(int i = 0; i < 400; i++) {
+        int was = opens;
+        switch(rnd(12)) {
+        case 0: cable = !cable; run(rnd(300), 0, 0, 0, 0); break;                                   /* in, out */
+        case 1: for(uint32_t n = rnd(6); n--; run(16 + rnd(60), 0, 0, 0, 0)) cable = !cable; break;  /* it bounces */
+        case 2: for(uint32_t n = 1 + rnd(8); n--; ) os_file(); break;
+        case 3: os_battery(); break;
+        case 4:                                 /* a session of Casio's, the cable pulled out in it or not */
+            cg_cable_casio(true);
+            casio = true; look(); casio = false;
+            cg_os_run((int)(5 + rnd(60000)));
+            if(!rnd(3)) cable = !cable;
+            cg_cable_casio(false); look();
+            break;
+        case 5: wanted = !wanted; cg_remote_idle(); look(); break;                                   /* Link > When plugged in */
+        case 6: cg_remote_stop(); look(); now += rnd(3000); cg_remote_start(); look(); break;       /* off and on, a restart */
+        case 7: if(configured()) message("ver", ""); run(500, 0, 0, 0, 0); break;
+        case 8: now += rnd(20000); look(); break;                                                   /* a long sum: nobody looks */
+        case 9: other_computer(); break;
+        default: run(rnd(30000), rnd(2) ? 700 : 0, rnd(3) ? 0 : 3000, 10000, 0);
+        }
+        (void)was;
+    }
+    /* the end: the cable put in again, a computer that answers */
+    cable = false; run(3000, 0, 0, 0, 0);
+    slow = ENUM; reset_at = 0; gives_up = false; computer = true;
+    cable = true; run(5000, 0, 0, 0, 0);
+    printf("wanted %d ", wanted);
 }
 
 int main(int argc, char **argv)
@@ -208,7 +307,7 @@ int main(int argc, char **argv)
     else if(!strcmp(w, "pauses"))       /* a burst of keys and its save, then a pause of 5 minutes, 12 times */
         for(int i = 0; i < 12; i++) { if(!i) cg_remote_start(); run(20000, 2000, 7000, 10000, 0); run(280000, 0, 0, 10000, 0); }
     else if(!strcmp(w, "enum"))         /* a save at every moment of an enumeration */
-        for(int i = 0; i < 400; i += 8) { cg_remote_start(); now += (uint32_t)i; os_battery(); os_file(); cg_remote_stop(); }
+        for(int i = 0; i < 400; i += 8) { cg_remote_start(); now += 200; cg_remote_idle(); now += (uint32_t)i; os_battery(); os_file(); cg_remote_stop(); }
     else if(!strcmp(w, "nocable")) { cable = false; cg_remote_start(); run(3600000, 0, 60000, 10000, 0); }
     else if(!strcmp(w, "charger")) { computer = false; cg_remote_start(); run(3600000, 0, 0, 10000, 0); }
     else if(!strcmp(w, "used")) { cg_remote_start(); run(600000, 1000, 10000, 10000, 5000); }
@@ -223,6 +322,31 @@ int main(int argc, char **argv)
         reading = false; message("shot", ""); uint32_t t = now; run(16, 0, 0, 0, 0);
         printf("took %u ", (unsigned)(now - t));
         run(5000, 0, 1000, 0, 0);
+    }
+    /* V200CABLE */
+    else if(!strcmp(w, "asked")) {      /* Remote off, the default: an hour of keys, saves and readings with the cable in */
+        wanted = false; cg_remote_start(); run(3600000, 4000, 30000, 10000, 0);
+    }
+    else if(!strcmp(w, "slow")) { slow = 9000; cg_remote_start(); run(600000, 0, 60000, 10000, 0); }   /* a computer that takes 9 s */
+    else if(!strcmp(w, "resets")) { slow = 700; reset_at = 800; reset_for = 5000; cg_remote_start(); run(600000, 0, 0, 10000, 0); }
+    else if(!strcmp(w, "giveup")) { gives_up = true; cg_remote_start(); run(3600000, 0, 0, 10000, 0); }
+    else if(!strcmp(w, "session")) {    /* the link in use, then USB Flash, then left alone */
+        cg_remote_start(); run(10000, 0, 0, 0, 2000);
+        int o = opens;
+        cg_cable_casio(true); casio = true; look(); casio = false; cg_os_run(60000); cg_cable_casio(false);
+        run(10000, 0, 0, 0, 0);
+        printf("soon %d ", opens - o);
+        run(120000, 0, 0, 0, 0);
+    }
+    else if(!strcmp(w, "random")) random_order(argc > 2 ? (uint32_t)atoi(argv[2]) : 1);
+    else if(!strcmp(w, "notes")) {      /* what cg100-remote log prints */
+        static char t[CG_CABLE_NOTES * 72];
+        cg_remote_start(); run(5000, 0, 0, 0, 1000);
+        for(int i = 0; i < 100; i++) { os_file(); run(500, 0, 0, 0, 100); }
+        cg_cable_casio(true); cg_cable_note("Casio: USB Flash"); cg_os_run(5000); cg_cable_note("USB Flash ended"); cg_cable_casio(false);
+        int n = cg_cable_text(t, sizeof t), m = cg_cable_text(t + 3000, 100);
+        printf("%d %d\n%s", n == (int)strlen(t), m < 100, t);
+        return 0;
     }
     else if(!strcmp(w, "pipe")) {
         static char line[9000], app[16], type[16], hex[8200];

@@ -1486,10 +1486,11 @@ static void view_raw_pic(cudb_entry_t const *e)
 
 /* V101FILES: Add files (TOOLS, and [OK] on the empty list). Sayer, 18 Dec: "or
    you can go to the My files app inside the calc and it prompts you to plug
-   in". The cable going in opens the OS's own Select Connection Mode
-   (lib/usbflash.c): USB Flash there and the calculator is a USB drive until it
-   is ejected or unplugged; then straight back to the list, read again. On an
-   OS whose bytes are not known (cg_usb_cable() -1) the steps from HOME. */
+   in". The cable going in starts Casio's USB Flash (lib/usbflash.c; V200CABLE: with
+   no other question): the calculator is a USB drive until it is ejected or
+   unplugged; then straight back to the list, read again. A cable that is in
+   already: EXE, so that this can be read first. On an OS whose bytes are not known
+   (cg_usb_cable() -1) the steps from HOME. */
 static void add_files_draw(int cable)
 {
     os_clear();
@@ -1498,9 +1499,9 @@ static void add_files_draw(int cable)
     static char const *const now[] = {
         "1. Plug the USB cable into this",
         "    calculator and a computer.",
-        "2. Choose USB Flash.",
-        "3. On the computer, drag files into",
-        "    the \"My files\" folder, then eject.",
+        "2. On the computer, drag files into",
+        "    the \"My files\" folder.",
+        "3. Eject. The files are listed here.",
     };
     static char const *const home[] = {
         "1. Press HOME, then plug the USB",
@@ -1513,7 +1514,7 @@ static void add_files_draw(int cable)
     for(int i = 0; i < 5; i++)
         os_text(pxx(12), pxy(54 + 22 * i), OSF_MENU, OS_BLACK, t[i]);
     if(cable == 0) os_text(pxx(12), pxy(176), OSF_MENU, BLUE, "Waiting for the cable...");
-    if(cable == 1) os_text(pxx(12), pxy(176), OSF_MENU, BLUE, "Connecting...");
+    if(cable == 1) os_text(pxx(12), pxy(176), OSF_MENU, BLUE, "Plugged in. Press EXE to start");
 }
 
 static void add_files_screen(void)
