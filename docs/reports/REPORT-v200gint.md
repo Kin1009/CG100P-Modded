@@ -3,7 +3,8 @@
 ## For Sayer, in short
 
 - **The fix for the USB freeze is now in every build**, here and for anyone who builds CG100+ from GitHub. Until now it was only on a branch.
-- **A build for your calculator is ready:** `~/dev/cg100/calc-ready/`, with a README.txt in plain words. Copy the .g3a and all the .CGP files.
+- **A build for your calculator is ready:** `~/dev/cg100/calc-ready/`, with a README.txt in plain words. Copy the .g3a and all the .CGP files. giac is a file of its own since tonight
+  (3 MB, in `giac-optional/`): leave it out until the freeze is settled, so that there is one new thing less.
 - **It starts with one question, "What do you study?".** Your subjects are ticked already: Done.
 - **Your OS image and your loader can stay.** The new loader is in `loader-optional/`. It works with your OS image too, in the emulator.
 - **Tried in the emulator with your own settings files:** start, ten minutes of 3D Graph with a computer on the cable, a tour of the apps, then
@@ -57,10 +58,11 @@ lines for the error log in another order. It is merged here, main's order kept, 
 
 - With the new gint in a toolchain of its own: v200realtest 45, v200usbtest 158, v110linktest 46, v101crashtest 54, v200crashtest 69, v200snaptest 52, v110idletest 54, partstest 240. All
   pass. In v200realtest the computer that sends each question twice now gets its answers.
-- gint's own 96 start-up tests; all four CG100+ builds, no errors.
+- gint's own 96 start-up tests; CG100+, giac's file, the test build and HwBig: no errors.
+- All 246 suites on the commit before the last merge of main; once more, all of them, on the last one.
 - **The trial**, on the 1.0.x OS image, on this build: with the loader that is on the calculator, with the new one, with a computer that sends every fifth question twice, and that once more with
-  the emulator's strict cache. Ten calculator minutes in 3D Graph while turning it, the cable out and in three times, 3D Graph again, Spreadsheet, Memory, Statistics, Python, off
-  and on, out to Casio's HOME. The same screens in all four, 14 connections without an error, no new record.
+  the emulator's strict cache; and with giac's file beside it. Ten calculator minutes in 3D Graph while turning it, the cable out and in three times, 3D Graph again, Spreadsheet, Memory, Statistics, Python, off
+  and on, out to Casio's HOME. The same screens in all of them, 14 connections each, without an error, no new record.
 - A first try of it proved nothing: "What do you study?" took the keys, and the computer never got through. It was run again with that answered.
 
 ## Two results written down anew
@@ -68,6 +70,7 @@ lines for the error log in another order. It is merged here, main's order kept, 
 The first full run had 244 of 246 suites at baseline. The other two:
 
 - **v1hwtest, HwBig's four pictures:** the add-in prints memory addresses, and gint's own variables are 16 bytes more (`_uram 8C29ABC0` is `8C29ABD0`). Nothing else in the pictures differs.
+  (v200giac landed meanwhile and had written down two of them for the same reason; its two are the ones kept.)
 - **v200powertest, HOME before the first key:** awake for 4,629 µs a second; the limit was 4,584. The new gint is 9 of it: the same commit with the old one has 4,619. The rest came with last
   night's landings, each below the limit by itself: v200dim's build has 4,170, v200tear's 4,293 (a check for a lost key), v200real's 4,557 (the watchdog), and all of them together are over it. It
   is 7 µs more a tick, 0.05 % of the processor, and only until the first key after a start. So the number in the table is new, and nothing was
