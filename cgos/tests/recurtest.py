@@ -9,11 +9,13 @@ and bottom-right readouts, checked against exact arithmetic.
 The scrape did not restart the app between sections, so each entry's keys are
 replayed after the keys that build the state its section began in."""
 import json, sys, numpy as np, subprocess, io, os
+from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
+from ref_index import scrape
 from conform import cursor_mask, list_strip_mask
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
-entries = [x for x in json.load(open('ref/scrape/index.json')) if x['path'].startswith('Recursion/')]
+entries = [x for x in scrape('Recursion/') if x['path'].startswith('Recursion/')]
 env = dict(os.environ, SIM_APP='recur')
 words = sys.argv[1:]
 sheet = '-v' in words
@@ -44,6 +46,7 @@ def sim_keys(x):
     if 'png' in x: return x['keys']
     part = x['path'].split('/')
     wf, k = part[1], x['keys'][1:]
+    if k[:1] == ['BACK']: k = k[1:]      # (V110KEYS: it left the graph on show; on the table it goes to the Sequence tab, as the OS's)
     if wf == 'wf1':
         return FORM + k
     if wf == 'wf3':
@@ -64,10 +67,11 @@ for name, keys in MORE:
     entries.append({'path': 'Recursion/more/' + name, 'keys': keys.split(), 'png': 'recurref/' + name + '.png'})
 
 good = tot = pixels = 0
-for x in entries:
+if words: entries = [x for x in entries if any(w in x['path'] for w in words)]
+ex = ThreadPoolExecutor(4)         # (the simulator's runs, four at a time; compared in order)
+runs = ex.map(lambda x: subprocess.run(['sim/sim'] + sim_keys(x), capture_output=True, env=env, timeout=20), entries)
+for x, r in zip(entries, runs):
     p = x['path']
-    if words and not any(w in p for w in words): continue
-    r = subprocess.run(['sim/sim'] + sim_keys(x), capture_output=True, env=env, timeout=20)
     if r.returncode or not r.stdout:
         print('%-58s sim failed %s %s' % (p, r.returncode, r.stderr[:200])); tot += 1; continue
     imb = Image.open(io.BytesIO(r.stdout)).convert('RGB')

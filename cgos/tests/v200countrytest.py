@@ -14,6 +14,7 @@ import hashlib, io, os, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image
+from ref_index import skip
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
 SIM = os.path.abspath(os.environ.get('COST_SIM', '../sim/build/sim'))
@@ -64,8 +65,8 @@ if os.path.exists(REF + '/cases.txt'):
     with ThreadPoolExecutor(12) as ex:
         for (c, case), ok in zip(jobs, ex.map(lambda j: same(*j), jobs)):
             check('as the OS, %s: %s' % (c, case), ok)
-else:
-    print('no %s: the real OS\'s frames are not compared' % REF)
+elif not skip('v200country', 1456):
+    check('the real OS\'s frames: %s' % REF, False)
 
 # 2. HOME's keys: the app each opens
 KEYS = '1 2 3 4 5 6 7 8 9 XTT FRAC SQRT POW SQUARE EXP COMMA SIN COS TAN LPAR RPAR'.split()
@@ -125,7 +126,7 @@ with tempfile.TemporaryDirectory() as tmp:
     enum = [x.split('=')[0].strip() for x in enum[enum.rindex('{') + 1:].split(',')]
     st = tmp + '/old'; os.mkdir(st)
     run('1 SETTINGS 1 2 HOME', **store(st))
-    cfg = bytearray(open(st + '/CG100P.CFG', 'rb').read())
+    cfg = bytearray(open(st + '/CG100P.CFG', 'rb').read()[:96])       # (V200STOP: a second part since, for the 81st value on)
     n = enum.index('SI_LANG')               # as 1.x wrote it: the values before this one
     cfg[5] = n
     cfg[12 + n:-4] = bytes(len(cfg) - 4 - 12 - n)
@@ -191,6 +192,7 @@ with tempfile.TemporaryDirectory() as st:
 
 # 5. the real chain in the emulator
 sys.path.insert(0, HERE)
+import emustore
 import v101emu as E
 if E.missing() or not os.path.exists(E.NORMAL):
     print('not checked in the emulator: no %s' % ', '.join(E.missing() or [E.NORMAL]))
@@ -198,7 +200,7 @@ else:
     E.WORK += '-country'
     E.build()
     os.makedirs(E.WORK + '/shots', exist_ok=True)
-    first = E.cached('first', E.sha(E.FLASH, E.MPM), lambda s: E.drv('boot', 'wait=1500', 'put=%s:mpm.bin' % E.MPM, 'wait=500', 'save=' + s))
+    first = emustore.stored(E.NORMAL, uk=False)
     WORD = {'int': 0, 'pt': 7, 'uk': 2, 'us': 4}
     pick = lambda n, row=4: ['LPAR', 'wait=1500'] + ['DOWN', 'wait=300'] * row + ['OK', 'wait=800', str(n), 'wait=1000', 'HOME', 'wait=1500']
     peek = lambda o, a: [int(x.replace(' ', ''), 16) for x in re.findall(r'peek %s ((?:[0-9a-f]{2} ){4})' % a, o)]
@@ -206,7 +208,7 @@ else:
 
     def fresh(c):
         st, sh = '%s/%s.state' % (E.WORK, c), lambda n: E.shot('%s-%s' % (c, n))
-        o = E.drv('load=' + first, *(pick(CTRY.index(c) + 1) if c != 'int' else []), C, 'put=%s:CGOS.g3a' % E.NORMAL, 'launch=CGOS.g3a',
+        o = E.drv('load=' + first, *(pick(CTRY.index(c) + 1) if c != 'int' else []), C, 'launch=CGOS.g3a',
                   'wait=2000', *E.TOUR, 'OK', 'wait=3000', 'shot=' + sh('home'), 'save=' + st, C)
         return o, sh('home')
 

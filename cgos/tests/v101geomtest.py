@@ -13,10 +13,11 @@ References:
     sim's PAUSE=)."""
 import json, sys, numpy as np, subprocess, io, os
 from PIL import Image
+from ref_index import scrape
 from conform import cursor_mask, list_strip_mask
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = 'sim/sim'
-env = dict(os.environ, SIM_APP='os')
+env = dict(os.environ, SIM_APP='os', SIM_VANILLA='1')       # (the + has its own screens: v200geomboxtest)
 for k in ('SIM_STORE', 'SIM_THEME', 'SIM_FULL', 'SIM_SLOW', 'SIM_LOWER'):
     env.pop(k, None)
 words = sys.argv[1:]
@@ -27,7 +28,7 @@ def q(im):
     a = np.asarray(im, int)
     return np.stack([a[..., 0] >> 3, a[..., 1] >> 2, a[..., 2] >> 3], axis=2)
 
-entries = [x for x in json.load(open('ref/scrape/index.json')) if x['path'].startswith('Geometry/')]
+entries = [x for x in scrape('Geometry/') if x['path'].startswith('Geometry/')]
 BOX_FROM = 'survey/tab0/variable-no-popup'
 cases, box = [], False
 for x in entries:

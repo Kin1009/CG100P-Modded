@@ -14,6 +14,7 @@ package main
 //   seqname=P  seq=MS:N        a shot every MS for N slices, written as P-<ms>.png when the frame changed
 //   down=KEY / up=KEY          a key held / let go with nothing run (hold=KEY:MS does both)
 //   watch=ADDR:LEN             CPU writes to ADDR..+LEN logged with the writer and a call stack (debugging)
+//   until=ADDR  dump=ADDR:LEN:FILE   run to an address; memory into a file (V200DIRECT)
 //   saveflash=FILE             the flash with what put wrote (for a cold boot from it)
 import (
 	"cg50emu"
@@ -43,26 +44,31 @@ func run(e *cg50emu.Emulator, d time.Duration) {
 	for ; d > 0; d -= slice {
 		e.Step(int(float64(e.InstrPerSecond()) * min(d, slice).Seconds()))
 		clock += min(d, slice)
-		for {
-			s, ok := e.Stopped()
-			if !ok || s.Reason != cg50emu.StopWatchpoint {
-				break
-			}
-			if watchLog < 200 {
-				watchLog++
-				fmt.Printf("watch %s pr=%08x cyc=%d\n", s, e.Registers().PR, e.Cycles())
-				if watchLog <= 4 {
-					for _, f := range e.CallStack(40) {
-						fmt.Printf("    %08x\n", f.PC)
-					}
-				}
-			}
-			e.Continue()
-			e.Step(1000)
-		}
+		watched(e)
 		if e.Fault() != "" {
 			return
 		}
+	}
+}
+
+// the writes a watch stopped at, logged
+func watched(e *cg50emu.Emulator) {
+	for {
+		s, ok := e.Stopped()
+		if !ok || s.Reason != cg50emu.StopWatchpoint {
+			return
+		}
+		if watchLog < 200 {
+			watchLog++
+			fmt.Printf("watch %s pr=%08x cyc=%d\n", s, e.Registers().PR, e.Cycles())
+			if watchLog <= 4 {
+				for _, f := range e.CallStack(40) {
+					fmt.Printf("    %08x\n", f.PC)
+				}
+			}
+		}
+		e.Continue()
+		e.Step(1000)
 	}
 }
 
@@ -364,6 +370,34 @@ func main() {
 			if e != nil {
 				f(e)
 			}
+		case "until":
+			// V200DIRECT: run until ADDR is about to be run (at most 30 s), and stop there for dump/peek
+			a, _ := strconv.ParseUint(v, 16, 32)
+			id := e.AddBreakpoint(uint32(a))
+			hit := false
+			for i := 0; i < 30000 && !hit && e.Fault() == ""; i++ {
+				c0 := e.Cycles()
+				e.Step(int(e.InstrPerSecond() / 1000))
+				clock += time.Duration(float64(e.Cycles()-c0) / float64(e.InstrPerSecond()) * float64(time.Second))
+				watched(e)
+				s, ok := e.Stopped()
+				hit = ok && s.Reason == cg50emu.StopBreakpoint
+			}
+			r := e.Registers()
+			e.RemoveBreakpoint(id)
+			fmt.Printf("until %s %v at %.2f pc=%08x r15=%08x sr=%08x vbr=%08x pr=%08x\n", v, hit, ms(), r.PC, r.R[15], r.SR, r.VBR, r.PR)
+			e.Continue()
+		case "dump":
+			// V200DIRECT: ADDR:LEN:FILE, that much memory as it is (LEN in hex too)
+			p := strings.SplitN(v, ":", 3)
+			a, _ := strconv.ParseUint(p[0], 16, 32)
+			n, _ := strconv.ParseUint(p[1], 16, 32)
+			buf := make([]byte, n)
+			got, err := e.ReadMemory(uint32(a), buf, false)
+			if err != nil {
+				fmt.Println("dump", p[0], got, err)
+			}
+			os.WriteFile(p[2], buf[:got], 0o600)
 		case "seqname":
 			seqName = v
 		case "press":

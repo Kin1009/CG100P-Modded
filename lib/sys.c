@@ -6,9 +6,11 @@
 
 #include <gint/clock.h>
 #include <gint/cpu.h>
+#include <gint/dma.h>
 #include <gint/drivers/r61524.h>
 #include <gint/hardware.h>
 #include <gint/kmalloc.h>
+#include <gint/mpu/tmu.h>
 #include <gint/timer.h>
 #include <stdlib.h>
 #include <string.h>
@@ -141,6 +143,27 @@ uint32_t cg_ms(void)
     return g_ms;
 }
 
+/* V200G3D: between two ticks, from how far the tick's own timer has counted down */
+uint32_t cg_us(void)
+{
+#if defined(GINT_CU) && GINT_CU >= 1
+    if(g_cu)
+        return (uint32_t)cu_clock_us();
+#endif
+    uint32_t ms, all, left;
+    if(g_timer < 0)
+        return g_ms * 1000;
+    do {
+        ms = g_ms;
+        all = g_timer < 3 ? SH7305_TMU.TMU[g_timer].TCOR : SH7305_ETMU[g_timer - 3].TCOR;
+        left = g_timer < 3 ? SH7305_TMU.TMU[g_timer].TCNT : SH7305_ETMU[g_timer - 3].TCNT;
+    } while(ms != g_ms);
+    uint32_t us = g_tick * 1000;
+    if(!all || left > all)
+        return ms * 1000;
+    return ms * 1000 + (uint32_t)((uint64_t)us * (all - left) / all);
+}
+
 /* BATLOG1: how long the CPU has slept (the key waits' sleeps and cg_sleep_ms)
    since cg_init: the battery log's awake / asleep split (cg.h) */
 static uint32_t g_slept;
@@ -211,9 +234,13 @@ _Static_assert(CG_WAKE_TIMEOUT == CU_WAKE_TIMEOUT && CG_WAKE_KEY == CU_WAKE_KEY
     && CG_WAKE_OTHER == CU_WAKE_OTHER, "lib/idle.h's wake reasons are gint's");
 #endif
 
+void (*cg_idle_hook)(void);
+
 void cg_idle_for(int ms)
 {
 #if defined(GINT_CU) && GINT_CU >= 1
+    static bool looked;
+    if(!looked && (ms < 0 || ms >= 100) && !any_down()) { looked = true; cg_panel_learn(); }      /* V200TEAR */
     if(!g_cu || g_timer < 0) {
         idle_tick();
         return;
@@ -221,12 +248,15 @@ void cg_idle_for(int ms)
     cg_clock_wait();
     cg_remote_idle();
     bool down = any_down(), kw_ok = cu_keywake_available(), armed;
+    extern bool key_all_up;                 /* (keys.c) */
+    key_all_up = !down;
     /* V110FIXES: every tick only while a host talks; a link nobody uses sleeps as with no cable (a
        message's interrupt ends the sleep) */
     ms = cg_idle_plan(&g_kw, ms, down, kw_ok, cg_remote_busy(),
         cg_clock_level() == CG_CLOCK_HIGH, g_tick, CG_CLOCK_DROP_MS, &armed);
     if(ms <= 0)
         return;
+    if(cg_idle_hook) cg_idle_hook();
     uint32_t t0 = cg_ms();
     timer_pause(g_timer);
     int why = cu_wait_ms(ms, CU_WAIT_ANY | (armed ? CU_WAIT_KEY : 0));
@@ -240,6 +270,23 @@ void cg_idle_for(int ms)
     (void)ms;
     idle_tick();
 #endif
+}
+
+/* V200POWER: see cg.h */
+void cg_nap(int ms, int poll)
+{
+    if(ms <= 0) return;
+#if defined(GINT_CU) && GINT_CU >= 1
+    if(g_cu) {
+        bool armed = g_kw.kw == CG_KW_WORKS && !any_down() && cu_keywake_available();
+        if(!armed && ms > poll) ms = poll;
+        uint32_t t0 = cg_ms();
+        cu_wait_ms(ms, armed ? CU_WAIT_KEY : 0);        /* (the tick does not end it) */
+        g_slept += cg_ms() - t0;
+        return;
+    }
+#endif
+    cg_sleep_ms(ms > poll ? poll : ms);
 }
 
 void cg_idle(void)
@@ -263,6 +310,9 @@ void cg_update_rect(int x0, int y0, int x1, int y1)
     if(y1 > DHEIGHT - 1) y1 = DHEIGHT - 1;
     if(x1 < x0 || y1 < y0)
         return;
+    int w = x1 - x0 + 1;
+    dma_transfer_wait(0);
+    cg_panel_wait(y0, y1, 60 * w, 400 * w + 4000);      /* V200TEAR */
     r61524_display_rect(gint_vram, x0, x1, y0, y1);
 }
 

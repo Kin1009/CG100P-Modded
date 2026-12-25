@@ -22,6 +22,7 @@
 #include "numineq.h"
 #include "apps.h"
 #include "catalog.h"
+#include "conic.h"
 #include "eqapp.h"
 #include "settings.h"
 #include "vars.h"
@@ -315,10 +316,11 @@ static void draw_list(char const *title, char const *question, char const *curre
         int y = 96 + 24 * i;
         bool s = (i == sel);
         if(s) eq_bar(0, y, list_end(false), y + 23, OS_BLACK);       /* V101FIX */
+        menu_number(1, y + 5, i, s ? OS_WHITE : OS_BLACK);
         char label[64];
         char *p = form_label(label, n == 4 ? degree : i + 2);
         if(n == 4) { p = put(put(p, rel_text[i]), "0"); *p = 0; }
-        eq_put(18, y, OSF_MATH, s ? OS_WHITE : OS_BLACK, label);
+        eq_put(MENU_X, y, OSF_MATH, s ? OS_WHITE : OS_BLACK, label);
     }
 }
 
@@ -359,9 +361,8 @@ static void header(void)
 /* v in at most 6 characters, as the table cells show it: 10 significant
    digits, then cut (-1.414213562 is -1.414); an exponent below 0.01 and when
    the whole part does not fit (1.6E-4) */
-static void cell_text(double v, char *out, int size)
+static void cell_text(double v, int LEN, char *out, int size)
 {
-    enum { LEN = 6 };
     char t[48];
     double a = fabs(v);
     if(a >= 0.01 || a == 0) {
@@ -384,7 +385,7 @@ static void cell_text(double v, char *out, int size)
     double mant = v / pow(10, e);
     if(fabs(mant) >= 9.9999999995) { e++; mant /= 10; }
     char ex[12];
-    snprintf(ex, sizeof ex, "\x0f%c%d", e < 0 ? NEG : '+', e < 0 ? -e : e);
+    snprintf(ex, sizeof ex, e >= 0 && !os_extras ? "\x0f%d" : e < 0 ? "\x0f\x87%d" : "\x0f+%d", e < 0 ? -e : e);      /* V110KEYS (measured) */
     int room = LEN - (int)strlen(ex);
     ev_num_text(mant, 10, NEG, t, sizeof t);
     if(room < 1) room = 1;
@@ -425,7 +426,7 @@ static void draw_cell(int x0, int y, value_t const *v, bool show_plus, bool sel,
     uint16_t fg = sel ? OS_WHITE : OS_BLACK;
     if(sel) eq_bar(x0, y - 3, x0 + 81, y + 17, OS_BLACK);
     char s[24];
-    cell_text(fabs(v->d), s, sizeof s);
+    cell_text(fabs(v->d), v->d < 0 && !os_extras ? 5 : 6, s, sizeof s);       /* V110KEYS (measured): the sign is one of the six */
     if(v->d < 0) eq_put(x0, y, OSF_MENU, fg, "-");
     else if(show_plus) eq_put(x0, y, OSF_MENU, fg, "+");
     eq_put(x0 + 82 - os_text_width(OSF_MENU, s), y, OSF_MENU, fg, s);
@@ -452,11 +453,14 @@ static void draw_editor_with(expr_t const *typed, cursor_t const *cur)
         int w, up, down;
         m2_measure(typed, &w, &up, &down);
         eq_bar(0, at_bottom(189) - down - up - 1, FR_W - 1, at_bottom(192), OS_WHITE);
-        field_line(typed, cur, 0, at_right(377), at_bottom(189) - down, at_bottom(189) - down - up - 1, at_bottom(192));   /* PERF2: scrolls sideways */
+        m2_no_box = true;               /* V110KEYS (measured): empty, the cursor alone */
+        field_flat(typed, cur, 0, at_right(377), at_bottom(189) - down);
+        m2_no_box = false;
     }
     else {
         expr_t *e = m2_new(NULL, 0, false);
-        show_value(coef[col], false, e);
+        if(!os_extras) conic_cell_show(coef[col], false, e);
+        else show_value(coef[col], false, e);
         draw_value(e, plain(e) ? 378 : 371);
         m2_free(e);
     }
@@ -505,7 +509,7 @@ static void draw_result(void)
         eq_put(14, y, OSF_MENU, OS_BLACK, s);
         bool sel = (i == res_sel);
         if(sel) eq_bar(51, y - 3, 122, y + 17, OS_BLACK);
-        cell_text(res.x[i].d, s, sizeof s);
+        cell_text(res.x[i].d, 6, s, sizeof s);
         eq_put(123 - os_text_width(OSF_MENU, s), y, OSF_MENU, sel ? OS_WHITE : OS_BLACK, s);
     }
     bool first = res_top == 0, last = res_top + seen == res.n;
@@ -537,7 +541,7 @@ static void error(int rc, char const *why, void (*behind)(void))
 static int evaluate(expr_t const *e, value_t *out)
 {
     char ascii[200];
-    m2_to_ascii(e, ascii, sizeof ascii);
+    sh_ascii(e, ascii, sizeof ascii);
     value_t keep = ev_ans;
     expr_t *result = m2_new(NULL, 0, false);
     ev_reason = NULL;
@@ -545,6 +549,7 @@ static int evaluate(expr_t const *e, value_t *out)
     m2_free(result);
     if(rc == EV_OK) {
         *out = ev_ans;
+        out->dec = sh_decimal(e);
         if(out->im) { rc = EV_NONREAL; ev_reason = "A coefficient must be real"; }
         else if(out->kind) rc = EV_TYPE;
     }
@@ -575,6 +580,9 @@ static void open_menu(int k, cursor_t *c, void (*behind)(void))
     }
 }
 
+/* V110KEYS (measured): with + off a coefficient is typed on one line, as Equation's */
+static void cell_type(cursor_t *c, int k) { if(os_extras) keypad_type(c, k); else flat_type(c, k, NULL); }
+
 /* Type into the selected cell. first: the key already pressed, or -1 to
    edit the present value (Tools > Edit). VARIABLE and CATALOG open over the
    editor and a pick starts the line. */
@@ -590,11 +598,15 @@ static void edit_cell(int first)
         open_menu(first, &c, draw_editor);
         if(m2_empty(e)) { m2_free(e); return; }
     }
-    else if(first >= 0) keypad_type(&c, first);
+    else if(first >= 0) {
+        cell_type(&c, first);
+        if(!os_extras && m2_empty(e)) { m2_free(e); return; }       /* V110KEYS (measured) */
+    }
     else if(coef[col].d != 0) {
-        ev_show(coef[col], coef[col].exact ? 1 : 2, e);
-        c.pos = e->n;
-        m2_to_ascii(e, before, sizeof before);
+        if(!os_extras) conic_cell_show(coef[col], true, e);
+        else ev_show(coef[col], coef[col].exact ? 1 : 2, e);
+        c.pos = os_extras ? e->n : 0;
+        sh_ascii(e, before, sizeof before);
     }
     while(1) {
         draw_editor_with(e, &c);
@@ -603,9 +615,9 @@ static void edit_cell(int first)
         tools_next = k == K_TOOLS && os_extras;     /* APPFIX: TOOLS while typing: as EXE, then the TOOLS menu */
         if(tools_next) k = K_EXE;
         if(k == K_EXE || k == K_OK) {
-            if(m2_empty(e)) break;
+            if(m2_empty(e)) { if(!os_extras && col < degree) col++; break; }     /* V110KEYS (measured) */
             char now[200];
-            m2_to_ascii(e, now, sizeof now);
+            sh_ascii(e, now, sizeof now);
             if(!before[0] || strcmp(now, before)) {
                 value_t v;
                 int rc = evaluate(e, &v);
@@ -637,9 +649,9 @@ static void edit_cell(int first)
         }
         /* the tab keys, TOOLS, SETTINGS and FORMAT do nothing while typing;
            UP and DOWN only move inside a template */
-        if(k == K_NEXTTAB || k == K_PREVTAB || k == K_TOOLS || k == K_SETTINGS || k == K_FORMAT)
+        if(k == K_NEXTTAB || k == K_PREVTAB || k == K_TOOLS || k == K_SETTINGS || (k == K_FORMAT && keypad_mod() != 2 /* MOD_ALPHA: Ans */))
             continue;
-        keypad_type(&c, k);
+        cell_type(&c, k);
     }
     m2_free(e);
 }
@@ -656,9 +668,11 @@ static bool forward(int k) { return k == K_OK || k == K_EXE || k == K_NEXTTAB; }
 
 static void key_degree(int k)
 {
-    if(k == K_UP) dsel = (dsel + 2) % 3;
-    if(k == K_DOWN) dsel = (dsel + 1) % 3;
-    if(forward(k)) {
+    if(k == K_UP) dsel = list_step(k, dsel, 3);
+    if(k == K_DOWN) dsel = list_step(k, dsel, 3);
+    int at = menu_num_key(k, 3);
+    if(at >= 0) dsel = at;
+    if(at >= 0 || forward(k)) {
         /* a new degree starts again: no type, all zeros */
         if(degree != dsel + 2) {
             degree = dsel + 2;
@@ -673,15 +687,17 @@ static void key_degree(int k)
 
 static void key_type(int k)
 {
-    if(k == K_UP) tsel = (tsel + 3) % 4;
-    if(k == K_DOWN) tsel = (tsel + 1) % 4;
+    if(k == K_UP) tsel = list_step(k, tsel, 4);
+    if(k == K_DOWN) tsel = list_step(k, tsel, 4);
+    int at = menu_num_key(k, 4);
+    if(at >= 0) tsel = at;
     /* leaving the tab either way takes the row lit (measured) */
     if(k == K_BACK || k == K_PREVTAB) {
         rel = tsel;
         dsel = degree - 2;
         screen = SCR_DEGREE;
     }
-    if(forward(k)) {
+    if(at >= 0 || forward(k)) {
         rel = tsel;
         col = 0;
         screen = SCR_EDITOR;
@@ -691,7 +707,10 @@ static void key_type(int k)
 static void solve(void)
 {
     ni_result_t r;
-    if(ni_solve(coef, degree, rel, &r) == NI_MATH) {
+    work_begin();                       /* V200STOP */
+    int rc = ni_solve(coef, degree, rel, &r), how = work_end();
+    if(how) { work_break(how, draw_editor); return; }
+    if(rc == NI_MATH) {
         error(EV_MATH, coef[0].d == 0 ? "The first coefficient is 0" : "The numbers are too large",
             draw_editor);
         return;
@@ -776,8 +795,7 @@ static void key_result(int k)
     }
     if(res.kind != NI_LIST) return;
     int old = res_sel;
-    if(k == K_UP || k == K_LEFT) res_sel = (res_sel + res.n - 1) % res.n;
-    if(k == K_DOWN || k == K_RIGHT) res_sel = (res_sel + 1) % res.n;
+    if(k == K_UP || k == K_LEFT || k == K_DOWN || k == K_RIGHT) res_sel = list_step(k, res_sel, res.n);     /* V200HOLD */
     if(res_sel != old) res_decimal = false;
     if(k == K_FORMAT) res_decimal = !res_decimal;
 }

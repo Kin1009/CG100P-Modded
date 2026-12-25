@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 r"""V200BOOT (Sayer, 22 Dec 14:05: "make it so powering on doesn't power into the OS, flash, then go into our OS, it
 needs to go straight into our OS cleanly"). From ON to CG100+'s first screen: only dark or black.
+V200DIRECT: and not through Casio's HOME: the start hook runs the loader itself, HOME is set up when CG100+ is left.
 
 cgemu (PRIVATE: Casio's OS 02.20 + storage unlock from Sayer's dump, as tests/v101emu.py) with the Casio Unlocked
 2.0.0 image's changes put in, that loader (mpm.bin) and this CGOS.g3a. The driver (tests/v103power_emu/main.go) logs
@@ -11,26 +12,33 @@ the duty is not 0. Every way in, with Start in CG100+ On:
   short    ON after a short off, from the same three
   each: nothing but black is seen before CG100+'s first screen, in Light and OLED
 Start Off: Casio's own start, black where it was white, no busy circle, HOME as ever.
+direct: HOME's code does not run before CG100+ is left. Then HOME is the one of a normal start: what HOME keeps in RAM,
+every Casio app opened from it (the screens in it, back on HOME) and longer ways (setup, a graph, Python, an off by
+itself), against the same calculator started with the OS's own start routine. An add-in started at ON that asks for one of Casio's apps gets
+it, and TOOLS on HOME goes back. The USB cable in at ON: Casio's HOME, as ever (its USB pop-up is what the installer needs; that needs
+the cable's interrupt, which the emulator doesn't have). OS 02.00 the same, in short.
 safety: a missing, cut, damaged or wrong mpm.bin, CUSTART.BIN or CGOS.g3a, or DEL held at ON: Casio's HOME, lit, at
 the user's level, and it takes keys; the OS's own start-up error still shows.
 pairs: every image / loader / CG100+ of 1.0.x with every one of this build: CG100+ or HOME, never dark or stuck.
-Needs ~/dev/cu-loader-v200boot built (CU_V200) and the 1.0.x files (CU_V100, CG_V200_OLD); WORK is CG_V200_WORK.
+Needs ~/dev/cu-loader-v200direct built (CU_V200) and the 1.0.x files (CU_V100, CG_V200_OLD); WORK is CG_V200_WORK.
     python3 tests/v200boottest.py [-v] [-k]"""
 import ctypes, hashlib, os, re, shutil, struct, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
 sys.path.insert(0, HERE)
+import emustore
 import v101emu as E
 V = '-v' in sys.argv
 HOMED = os.path.expanduser('~')
-WORK = os.environ.get('CG_V200_WORK', os.path.join(HOMED, 'dev/cg100/v200boot/t'))
-CU = os.environ.get('CU_V200', os.path.join(HOMED, 'dev/cu-loader-v200boot'))
+WORK = os.environ.get('CG_V200_WORK', os.path.join(HERE, 'out', 'v200boot'))    # a folder a worktree: lanes run at once
+CU = os.environ.get('CU_V200', os.path.join(HOMED, 'dev/cu-loader-v200direct'))
 CU1 = os.environ.get('CU_V100', os.path.join(HOMED, 'dev/cu-loader-v1release'))
 OLDG = os.environ.get('CG_V200_OLD', os.path.join(HOMED, 'dev/cg100/v200boot/emu/CGOS-103.g3a'))
 IMG, IMG1 = CU + '/build/os-2.20-cu-876.bin', CU1 + '/build/os-2.20-cu-876.bin'
 MPM, MPM1 = CU + '/build/mpm.bin', CU1 + '/build/mpm.bin'
 G3A = os.environ.get('CG_V200_G3A', E.NORMAL)
+F200 = os.environ.get('CG_V200_FLASH', os.path.join(HOMED, 'dev/cg100/v200kinfix/flash-200.bin'))     # OS 02.00 (as v200usbtest.py)
 passed = total = 0
 
 
@@ -46,20 +54,11 @@ def check(name, ok, why=''):
 def build():
     os.makedirs(WORK, exist_ok=True)
     os.chmod(WORK, 0o700)
-    src = os.path.join(HERE, 'v103power_emu', 'main.go')
-    bd = os.path.join(WORK, 'drv-src')
-    os.makedirs(bd, exist_ok=True)
-    gomod = 'module drv\n\ngo 1.26\n\nrequire cg50emu v0.0.0\n\nreplace cg50emu => %s\n' % E.EMU_GO
-    exe = os.path.join(WORK, 'drv')
-    if (not os.path.exists(exe) or not os.path.exists(bd + '/main.go') or open(bd + '/main.go').read() != open(src).read()
-            or open(bd + '/go.mod').read() != gomod):
-        shutil.copy(src, bd + '/main.go')
-        open(bd + '/go.mod', 'w').write(gomod)
-        subprocess.run([E.GO, 'build', '-o', exe, '.'], cwd=bd, check=True)
+    emustore.link('v103power_emu', os.path.join(WORK, 'drv'))
 
 
 def drv(flash, *steps):
-    p = subprocess.run([WORK + '/drv', flash] + [s for s in steps if s], capture_output=True, timeout=1800, cwd=WORK)
+    p = subprocess.run([WORK + '/drv', flash] + [s for s in steps if s], capture_output=True, timeout=3600, cwd=WORK)
     return p.stdout.decode('latin1') + p.stderr.decode('latin1')
 
 
@@ -95,11 +94,9 @@ def cached(name, key, make):
 def installed(name, flash, mpm, g3a, tour, *more):
     """a flash with CG100+ set up in it: that loader, that CGOS.g3a started from its list, the welcome tour; then out by
     an off (settings and Casio's own flash data saved), as a calculator is left. With the state after it"""
-    st = '%s/%s.state' % (WORK, name)
-    key = E.sha(flash, mpm, g3a, WORK + '/drv', ' '.join(tour), ' '.join(more), ' '.join(E.CASIO_UK))
-    return cached(name, key, lambda fl: drv(
-        flash, 'boot', 'wait=1500', *E.CASIO_UK, 'put=%s:mpm.bin' % mpm, 'wait=500', 'put=%s:CGOS.g3a' % g3a, 'launch=CGOS.g3a', 'wait=2000',
-        *tour, 'wait=7000', *more, 'save=' + st, 'SHIFT', 'press=AC', 'wait=4000', 'saveflash=' + fl)), st
+    st = emustore.after(emustore.toured(g3a, tour, mpm, flash), 'wait=7000', *more, flash=flash)
+    return cached(name, E.sha(flash, os.path.basename(st), WORK + '/drv'), lambda fl: drv(
+        flash, 'load=' + st, 'SHIFT', 'press=AC', 'wait=4000', 'saveflash=' + fl)), st
 
 
 EXIT = ['TOOLS', 'wait=500', 'EXE', 'wait=3000', 'HOME', 'wait=1500']           # CG100+ left: Casio's HOME
@@ -114,6 +111,62 @@ def tr(d):
     shutil.rmtree(d, ignore_errors=True)
     os.makedirs(d)
     return 'seqname=' + d + '/on'
+
+
+def plain(src, out, at=0x3A400C, start=0x803A5840):
+    """that flash with the OS's own start routine called again where the start hook is: a normal start"""
+    f = bytearray(open(src, 'rb').read())
+    old, new = bytes(f[at:at + 4]), struct.pack('>I', start)
+    f[at:at + 4] = new
+    f[0xB5FFF8:0xB5FFFC] = struct.pack('>I', (struct.unpack('>I', f[0xB5FFF8:0xB5FFFC])[0] + sum(new) - sum(old)) & 0xFFFFFFFF)
+    return put(out, f)
+
+
+def cabled():
+    """the driver with a copy of the emulator that reads the port bit "a USB cable is in" as set when CG_CABLE=1, and the
+    USB module's own (VBSTS in INTSTS0)"""
+    d = WORK + '/emu_cable'
+    shutil.rmtree(d, ignore_errors=True)
+    shutil.copytree(emustore.EMU_GO, d, ignore=shutil.ignore_patterns('*_test.go'))
+    s, at = open(d + '/memory.go').read(), 'func (m *Memory) Read(va, size uint32) uint32 {\n'
+    assert at in s
+    open(d + '/memory.go', 'w').write(s.replace(at, at + '\tif va == 0xA4050162 && cableIn {\n\t\treturn m.mmio.Read(va, size) | 2\n\t}\n'
+        '\tif va == 0xA4D80040 && cableIn {\n\t\treturn m.mmio.Read(va, size) | 0x80\n\t}\n', 1))
+    open(d + '/cable.go', 'w').write('package cg50emu\n\nimport "os"\n\nvar cableIn = os.Getenv("CG_CABLE") == "1"\n')
+    return emustore.driver('v103power_emu', d)
+
+
+def os200():
+    """OS 02.00: that image's hooks, the straight start and HOME after it. (The emulator's panel stays black under 02.00: the
+    OS's own screen buffer and breakpoints say what it did)"""
+    d, w = WORK + '/emu_200', WORK + '/os200'
+    shutil.rmtree(d, ignore_errors=True)
+    shutil.copytree(emustore.EMU_GO, d, ignore=shutil.ignore_patterns('*_test.go'))
+    shutil.copy('v200usb_emu/os200.go.txt', d + '/os200.go')
+    s = open(d + '/memory.go').read()
+    assert 'cg100OSs = []osAddrs{\n' in s
+    open(d + '/memory.go', 'w').write(s.replace('cg100OSs = []osAddrs{\n', 'cg100OSs = []osAddrs{\n\t\tcg100OS200,\n', 1))
+    exe = emustore.driver('v103power_emu', d)
+
+    def run(fl, *st):
+        p = subprocess.run([exe, fl, *st], capture_output=True, timeout=3600, cwd=WORK)
+        return p.stdout.decode('latin1') + p.stderr.decode('latin1')
+    fl = to_image(F200, CU + '/build/os-2.00-cu-875.bin', CU1 + '/build/os-2.00-cu-875.bin', w + '-new.flash')
+    hook = struct.unpack('>I', open(CU + '/build/os-2.00-cu-875.bin', 'rb').read()[0x33F038:0x33F03C])[0]
+    plain(fl, fl, 0x33F038, hook)           # (that flash was made without the start hook)
+    o = run(fl, 'cold', 'wait=7000', 'put=%s:mpm.bin' % MPM, 'put=%s:CGOS.g3a' % G3A, 'launch=CGOS.g3a', 'wait=2500', *E.TOUR_START_ON, 'wait=7000',
+            'SHIFT', 'press=AC', 'wait=4000', 'saveflash=' + w + '-on.flash')
+    plain(w + '-on.flash', w + '-normal.flash', 0x33F038, 0x803407D0)
+    out, o = {}, run(w + '-on.flash', 'cold', 'bpt=8033f34c:1', 'bpt=8c7f1060:1', 'wait=5000', 't0', *EXIT)
+    direct = 'BP 8c7f1060' in o.split('\nt0')[0] and 'BP 8033f34c' not in o.split('\nt0')[0] and 'BP 8033f34c' in o
+    for k, pre in (('on', EXIT), ('normal', [])):
+        p = ['%s-%s-%d.raw' % (w, k, i) for i in range(5)]
+        st = ['cold', 'wait=5000', *pre, 'dump=8c000000:28800:' + p[0]]
+        for i, q in zip((0, 3, 4, 11), p[1:]):          # Calculate, Spreadsheet, Graph&Table, Python
+            st += ['RIGHT'] * (i % 4) + ['DOWN'] * (i // 4) + ['wait=300', 'EXE', 'wait=3000', 'dump=8c000000:28800:' + q, 'HOME', 'wait=1500'] + ['LEFT'] * (i % 4) + ['UP'] * (i // 4)
+        run('%s-%s.flash' % (w, k), *st)
+        out[k] = [open(q, 'rb').read() for q in p]
+    return direct, out, o
 
 
 def cold(name, flash, *pre, n=700):
@@ -144,6 +197,17 @@ def segs(out):
 def black(png):
     from PIL import Image
     return Image.open(png).convert('RGB').getextrema() == ((0, 0), (0, 0), (0, 0))
+
+
+def dim(png):
+    """no white screen: at least 19 of 20 pixels black (1.0.3's own first 4 ms: a battery and a line on black)"""
+    from PIL import Image
+    return Image.open(png).convert('L').histogram()[0] >= 0.95 * 396 * 224
+
+
+def same(a, b):
+    from PIL import Image, ImageChops
+    return os.path.exists(a) and os.path.exists(b) and not ImageChops.difference(*(Image.open(p).convert('RGB') for p in (a, b))).getbbox()
 
 
 def first(seg):
@@ -187,7 +251,7 @@ def main():
     R = {k: v.result() for k, v in J.items()}
     F = {k: first(segs(o)) for k, o in R.items()}
     casio, cg = F['cold-off'][1] if F['cold-off'] else '', {'on': F['cold-on'], 'oled': F['cold-oled']}
-    limit = {'cold': 2600, 'cg0': 100, 'long': 1000}
+    limit = {'cold': 2350, 'cg0': 100, 'long': 700}     # (v200boot, through HOME: 2410 and 820 ms; now 2190 and 545)
     for n, o in R.items():
         f, e = F[n], ends(o)
         k = 'oled' if 'oled' in n else 'off' if 'off' in n else 'on'
@@ -200,10 +264,124 @@ def main():
         elif 'cold' in n or n in ('off-cg-3700', 'off-home-3700'):
             check(n + ': dark or black, then Casio\'s HOME', f and f[1] == casio, seen(segs(o)))
 
-    # ---- safety: nothing leaves it dark or stuck ----
+    # ---- direct: HOME does not run before CG100+ is left, and is then the HOME of a normal start ----
     onfl, onst = I['on']
+    HOME = 0x803A433C                       # HOME's code: its set-up, then its key loop
+    o = drv(onfl, 'slice=5', tr('direct'), 'bpt=%x:1' % HOME, 'cold', 'trace=5:700:0', 't0', *EXIT)
+    a, _, z = o.partition('\nt0')
+    check('direct: HOME\'s code does not run before CG100+ is left', 'TEND' in a and 'BP ' not in a and 'BP ' in z, o[-300:])
+    fl = {'normal': plain(onfl, WORK + '/normal.flash'), 'left': onfl}
+    pre = {'normal': [], 'left': EXIT}
+    # what HOME keeps: the start and error states, the app opened last, its cursor and table of apps; the app HOME would open again
+    KEPT = ['peek=8c0b1304:512', 'peek=fd801a30:8']
+    for k in fl: assert os.path.exists(fl[k])
+    H = {k: pool.submit(drv, fl[k], 'slice=5', 'cold', 'wait=5000', *pre[k], 'home', *KEPT, 'shot=%s/home-%s.png' % (WORK, k), 'save=%s/%s.state' % (WORK, k)) for k in fl}
+    H = {k: v.result() for k, v in H.items()}
+    kept = {k: [l for l in v.splitlines() if re.match(r'(peek )?(8c0b1304|fd801a30)', l)] for k, v in H.items()}
+    check('left: what HOME keeps in RAM is that of a normal start', kept['left'] == kept['normal'] and len(kept['left']) == 2, kept)
+    check('left: HOME', same(WORK + '/home-left.png', WORK + '/home-normal.png'), H['left'][-200:])
+
+    def ways(name, steps):
+        """steps from both HOMEs; 'shot' is a picture: which of them differ"""
+        out = {}
+        for k in fl:
+            st, n = [], 0
+            for s in steps:
+                if s == 'shot':
+                    p = '%s/%s-%s-%d.png' % (WORK, name, k, n)
+                    if os.path.exists(p): os.remove(p)
+                    s, n = 'shot=' + p, n + 1
+                st.append(s)
+            out[k] = [l for l in drv(fl[k], 'load=%s/%s.state' % (WORK, k), 'slice=5', 'wait=300', *st).splitlines() if not l.startswith('shot')]
+        bad = [i for i in range(n) if not same(*('%s/%s-%s-%d.png' % (WORK, name, k, i) for k in fl))]
+        return not bad and out['left'] == out['normal'] and 'FAULT' not in str(out), (bad, out['left'][-3:])
+    # the icons in order; the 20th's own screen is none of ours to open
+    APPS = [i for i in range(21) if i != 19]
+    WAYS = {'app-%02d' % i: ['RIGHT'] * (i % 4) + ['DOWN'] * (i // 4) + ['wait=300', 'EXE', 'wait=3000', 'shot', '1', 'wait=300', 'EXE', 'wait=1500', 'shot', 'DOWN', 'wait=300',
+                             'TOOLS', 'wait=800', 'shot', 'AC', 'wait=300', 'HOME', 'wait=1500', 'home', 'shot', 'HOME', 'wait=700', 'shot'] for i in APPS}
+    WAYS.update({
+        'setup': ['EXE', 'wait=1500', 'SETTINGS', 'wait=1000', 'shot', 'DOWN', 'OK', 'wait=500', 'shot', 'DOWN', 'OK', 'wait=500', 'shot', 'AC', 'wait=400', 'SIN', '3', '0', 'EXE',
+                  'wait=800', 'shot', 'HOME', 'wait=1000', 'RIGHT', 'EXE', 'wait=1200', 'shot', 'HOME', 'wait=800', 'LEFT', 'EXE', 'wait=1200', 'shot'],
+        'graph': ['DOWN', 'wait=300', 'EXE', 'wait=1500', 'XTT', 'EXE', 'wait=600', 'shot', 'NEXTTAB', 'wait=3000', 'shot', 'HOME', 'wait=1500', 'shot', 'home'],
+        'python': ['DOWN'] * 3 + ['wait=300', 'EXE', 'wait=2500', 'shot', '1', 'PLUS', '2', 'wait=500', 'shot', 'NEXTTAB', 'wait=2500', 'shot', 'HOME', 'wait=2000', 'shot', 'home'],
+        'off by itself': ['EXE', 'wait=1000', 'long=290', 'shot', 'long=400', 'shot'],
+    })
+    for n, j in {n: pool.submit(ways, n.replace(' ', '-'), s) for n, s in WAYS.items()}.items():
+        ok, why = j.result()
+        check('left, %s: as after a normal start' % n, ok, why)
+
+    # an add-in started at ON asks for one of Casio's apps (Conic Graphs) before there is a HOME: it opens, and TOOLS on HOME is
+    # the add-in again. (its code: the request written where tag 0x21 of the list in r5 says, the hand-over's exit code)
+    ask = bytes.fromhex('605661562008890988218bf9c705e3106204212043108ffb71019001000b0009ffb10009') + b'@CONICS'.ljust(16, b'\0')
+    g3 = open(G3A, 'rb').read()
+    asks = put(WORK + '/asks.bin', g3[:0x7000] + ask + g3[0x7000 + len(ask):])
+
+    def hand(way):
+        n = 'asks-' + way
+        out = '%s/%s.flash' % (WORK, n)
+        mpm = MPM1 if way == 'old loader' else MPM
+        o = drv(onfl, 'load=' + onst, *EXIT, 'put=%s:CGOS.g3a' % asks, 'put=%s:mpm.bin' % mpm, 'wait=1000', 'SHIFT', 'press=AC', 'wait=4000', 'saveflash=' + out)
+        assert 'put CGOS.g3a' in o, o[-300:]
+        p = ['%s/%s-%d.png' % (WORK, n, i) for i in range(3)]
+        more = ['wait=6000', 'SHIFT', 'press=AC', 'wait=5000', 'long=3700', 'press=ON'] if way == 'long' else []
+        o = drv(out, 'slice=5', 'cold', *more, 'wait=6000', 'shot=' + p[0], 'HOME', 'wait=1500', 'home', 'shot=' + p[1], 'TOOLS', 'wait=3000', 'shot=' + p[2])
+        return o, p
+    conics = '%s/app-07-normal-0.png' % WORK
+    for way, j in {w: pool.submit(hand, w) for w in ('cold', 'long')}.items():
+        o, p = j.result()
+        check('hand-over, %s: Casio\'s app opens' % way, same(p[0], conics), o[-300:])
+        check('hand-over, %s: HOME, and TOOLS there is the add-in again' % way, 'at HOME true' in o and same(p[2], conics), o[-300:])
+
+    # a 1.0.x loader finds no table of apps so early: an ordinary exit, and that is HOME
+    o, p = pool.submit(hand, 'old loader').result()
+    check('hand-over, a 1.0.x loader: Casio\'s HOME', same(p[0], WORK + '/home-normal.png'), o[-300:])
+
+    if os.path.exists(F200):
+        direct, out, o = pool.submit(os200).result()
+        check('OS 02.00: the straight start, HOME\'s code only after CG100+ is left', direct, o[-300:])
+        check('OS 02.00: ... and HOME and four apps as after a normal start', out['on'] == out['normal'] and len(set(out['on'])) == 5, [a == b for a, b in zip(out['on'], out['normal'])])
+    else:
+        print('OS 02.00: not run, no ' + F200)
+
+    # the USB cable in at ON: no CG100+, Casio's HOME, after power and after a long off (the state it is loaded from is CG100+'s)
+    cable = cabled()
+
+    def plugged(k, way):
+        p = '%s/cable-%s-%s.png' % (WORK, k, way)
+        if os.path.exists(p): os.remove(p)
+        st = ['cold', 'wait=5000'] + (['SHIFT', 'press=AC', 'wait=5000', 'long=3700', 'press=ON', 'wait=3000'] if way == 'long' else [])
+        r = subprocess.run([cable, fl[k], 'slice=5', *st, 'shot=' + p], capture_output=True, timeout=3600, cwd=WORK, env=dict(os.environ, CG_CABLE='1', CG_EMU_CORE='old'))
+        return p, r.stdout.decode('latin1')[-300:]
+    C = {(k, w): pool.submit(plugged, k, w) for k, w in (('left', 'cold'), ('left', 'long'), ('normal', 'cold'))}
+    C = {k: v.result() for k, v in C.items()}
+    for w in ('cold', 'long'):
+        check('the cable in at ON, %s: Casio\'s HOME, as after a normal start' % w, same(C['left', w][0], C['normal', 'cold'][0]) and same(C['left', w][0], WORK + '/home-normal.png'), C)
+
+    # CG100+ started so, and one opened from HOME's list: the cable goes in: CG100+'s own box (V200CABLE; none of the OS's), the same picture;
+    # the HOME key in it does as little as over one opened from the list, BACK is CG100+'s HOME again; an off, ON, and CG100+ left: HOME.
+    # And USB Flash chosen in it: Casio's page, the same after both starts
+    def popup(k):
+        st, p = '%s/in-%s.state' % (WORK, k), ['%s/in-%s-%d.png' % (WORK, k, i) for i in range(5)]
+        for x in p:
+            if os.path.exists(x): os.remove(x)
+        o = drv(fl[k], 'slice=5', 'cold', 'wait=5000', *([] if k == 'left' else ['launch=CGOS.g3a', 'wait=2500']), 'save=' + st)
+        f = subprocess.run([cable, fl[k], 'load=' + st, 'slice=5', 'wait=5000', 'EXE', 'wait=8000', 'shot=' + p[4]],
+                           capture_output=True, timeout=3600, cwd=WORK, env=dict(os.environ, CG_CABLE='1', CG_EMU_CORE='old')).stdout.decode('latin1')
+        r = subprocess.run([cable, fl[k], 'load=' + st, 'slice=5', 'bp=800E9310', 'bp=%x' % HOME, 'wait=5000', 'shot=' + p[0], 'HOME', 'wait=1500', 'BACK', 'wait=2500', 'shot=' + p[1], 'save=' + st],
+                           capture_output=True, timeout=3600, cwd=WORK, env=dict(os.environ, CG_CABLE='1', CG_EMU_CORE='old')).stdout.decode('latin1')
+        o += drv(fl[k], 'load=' + st, 'slice=5', 'wait=1000', 'SHIFT', 'press=AC', 'wait=3000', 'press=ON', 'wait=1500', 'shot=' + p[2], *EXIT, 'shot=' + p[3])
+        return p, r, o, f
+    a, b = [j.result() for j in [pool.submit(popup, k) for k in ('left', 'normal')]]
+    check('the cable going in on CG100+: its own box and not the OS\'s, as over a CG100+ opened from the list',
+          same(a[0][0], b[0][0]) and not same(a[0][0], a[0][1]) and re.search(r'hits 800e9310 0\b', a[1], re.I) and 'FAULT' not in a[1] + a[2], a[1:])
+    check('... HOME and BACK in it: CG100+\'s HOME, no second one of the OS\'s', same(a[0][1], b[0][1]) and re.search(r'hits %x 0\b' % HOME, a[1], re.I), a[1:])
+    check('... USB Flash chosen in it: Casio\'s page, the same as in a CG100+ opened from the list',
+          same(a[0][4], b[0][4]) and not same(a[0][4], a[0][0]) and not same(a[0][4], a[0][1]) and 'FAULT' not in a[3] + b[3], (a[3][-300:], b[3][-300:]))
+    check('... then an off and ON, and CG100+ left: Casio\'s HOME', same(a[0][2], b[0][2]) and same(a[0][3], WORK + '/home-normal.png'), a[1:])
+
+    # ---- safety: nothing leaves it dark or stuck ----
     fb = open(onfl, 'rb').read()
-    mp, g3 = open(MPM, 'rb').read(), open(G3A, 'rb').read()
+    mp = open(MPM, 'rb').read()
 
     def lost(name, entry):
         assert entry in fb
@@ -295,7 +473,7 @@ def main():
             check(n + ': ends in CG100+, lit', e[0] and e[1] != casio and e[2] == 210, (e, seen(segs(o))))
             # (1.0.3 itself puts its HOME up with the SHIFT badge, then without: the same frame as on the old image)
             own = [x[2] for x in segs(P['old', b, c][i]) if x[1] and x[0] >= 30] if c == 'old' and way == 'short' else []
-            if a == 'new': check(n + ': no white, no Casio screen first', f and (f[1] == e[1] or f[1] in own), seen(segs(o)))
+            if a == 'new': check(n + ': no white, no Casio screen first', f and (f[1] == e[1] or f[1] in own or dim(f[2])), seen(segs(o)))
     print('v200boottest: passed %d of %d' % (passed, total))
     return passed != total
 

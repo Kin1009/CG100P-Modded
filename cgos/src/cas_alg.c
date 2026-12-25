@@ -93,8 +93,9 @@ static int poly_gcd(cx const *a, int da, cx const *b, int db, cx *g)
 static cx poly_primitive(cx *c, int deg)
 {
     int64_t p, q, L = 1, G = 0;
+    if(deg < 0) return 0;                   /* (V200CRASH: nothing left of it) */
     for(int i = 0; i <= deg; i++) {
-        c_rational(c[i], &p, &q);
+        if(!c_rational(c[i], &p, &q)) return 0;         /* (a decimal: V200CRASH) */
         int64_t g = L, b = q;
         while(b) { int64_t t = g % b; g = b; b = t; }
         if(L / g > INT64_MAX / 4 / q) return 0;
@@ -176,6 +177,7 @@ static cx cancel(cx n, cx d)
         if(dg > 0) {
             poly_divmod(a, da, g, dg, q1, &dq1, r);
             poly_divmod(b, db, g, dg, q2, &dq2, r);
+            if(dq1 < 0 || dq2 < 0) { if(!cas_error) cas_error = CAS_MEMORY; return ZERO; }      /* V200STOP: stopped half way */
             memcpy(a, q1, (dq1 + 1) * sizeof *a); da = dq1;
             memcpy(b, q2, (dq2 + 1) * sizeof *b); db = dq2;
         }
@@ -307,7 +309,8 @@ static bool try_quadratic(int64_t *c, int *deg, int64_t qa, int64_t qb, int64_t 
         int64_t f = r[k + 2] / qa, t1, t2;
         quo[k] = f;
         if(__builtin_mul_overflow(f, qb, &t1) || __builtin_mul_overflow(f, qc, &t2)) return false;
-        r[k + 2] = 0; r[k + 1] -= t1; r[k] -= t2;
+        r[k + 2] = 0;
+        if(__builtin_sub_overflow(r[k + 1], t1, &r[k + 1]) || __builtin_sub_overflow(r[k], t2, &r[k])) return false;     /* (V200CRASH) */
     }
     if(r[1] || r[0]) return false;
     memcpy(c, quo, (n - 1) * sizeof *c);
@@ -431,6 +434,182 @@ cx cas_factor(cx a)
     if(o == 0) return ONE;
     if(o == 1) return v[0];
     return c_raw(C_MUL, v, o);
+}
+
+/* GCSE: a polynomial in several letters (15x^3+3x^2 y, a^2-b^2, xy+3x-2y-6, 6a^2+ab-b^2): its whole-number factors */
+#define LET_F 12
+typedef struct { cx f[LET_F]; int m[LET_F], n; } facs_t;
+static void fac_add(facs_t *F, cx f, int m)
+{
+    for(int i = 0; i < F->n; i++) if(!c_cmp(F->f[i], f)) { F->m[i] += m; return; }
+    if(F->n < LET_F) { F->f[F->n] = f; F->m[F->n++] = m; }
+}
+/* a over b with nothing left over, as a polynomial, else 0 */
+cx cas_exact_div(cx a, cx b)
+{
+    int s = 0;
+    while(s < S_PI && c_free_of(b, s)) s++;
+    if(s == S_PI) return cas_expand(c_div(a, b));
+    cx ca[PD + 1], cb[PD + 1], q = ZERO;
+    a = cas_expand(a);
+    int n = cas_poly(a, s, ca, PD), m = cas_poly(cas_expand(b), s, cb, PD);
+    if(n < 0 || m < 1) return 0;
+    for(; n >= m; n--) {
+        if(c_is(ca[n], 0)) continue;
+        cx k = cas_exact_div(ca[n], cb[m]);
+        if(!k) return 0;
+        q = c_add(q, c_mul(k, c_powi(c_sym(s), n - m)));
+        for(int i = 0; i <= m; i++) ca[n - m + i] = cas_expand(c_sub(ca[n - m + i], c_mul(k, cb[i])));
+    }
+    for(int i = 0; i < m; i++) if(!c_is(ca[i], 0)) return 0;
+    return cas_expand(q);
+}
+/* the greatest common factor of a's terms: a number and letters */
+static cx term_common(cx a)
+{
+    int n = c_type(a) == C_ADD ? c_n(a) : 1;
+    int64_t gp = 0, lq = 1;
+    int e[S_PI];
+    for(int t = 0; t < n; t++) {
+        cx u = n > 1 ? c_arg(a, t) : a;
+        int64_t p = 1, q = 1;
+        int d[S_PI] = { 0 }, k = c_type(u) == C_MUL ? c_n(u) : 1;
+        for(int i = 0; i < k; i++) {
+            cx v = c_type(u) == C_MUL ? c_arg(u, i) : u;
+            int64_t w;
+            if(c_rational(v, &p, &q)) continue;
+            if(c_type(v) == C_SYM && c_kind(v) < S_PI) d[c_kind(v)] = 1;
+            else if(c_type(v) == C_POW && c_type(c_arg(v, 0)) == C_SYM && c_kind(c_arg(v, 0)) < S_PI && c_integer(c_arg(v, 1), &w) && w > 0) d[c_kind(c_arg(v, 0))] = (int)w;
+            else return 0;
+        }
+        for(int i = 0; i < S_PI; i++) if(!t || d[i] < e[i]) e[i] = d[i];
+        for(int64_t x = p < 0 ? -p : p; x; ) { int64_t r = gp % x; gp = x; x = r; }
+        int64_t x = lq, y = q;
+        while(y) { int64_t r = x % y; x = y; y = r; }
+        lq = lq / x * q;
+    }
+    cx g = c_rat(gp, lq);
+    for(int i = 0; i < S_PI; i++) if(e[i]) g = c_mul(g, c_powi(c_sym(i), e[i]));
+    return g;
+}
+static bool letters_go(cx a, facs_t *F, int deep)
+{
+    a = cas_expand(a);
+    if(cas_error || deep > 8) return false;
+    if(!cas_has_letter(a)) { fac_add(F, a, 1); return true; }
+    cx g = term_common(a), c[PD + 1];
+    if(!g) return false;
+    if(!c_is(g, 1)) {
+        int k = c_type(g) == C_MUL ? c_n(g) : 1;
+        for(int i = 0; i < k; i++) {
+            cx v = c_type(g) == C_MUL ? c_arg(g, i) : g;
+            int64_t w;
+            if(c_type(v) == C_POW && c_integer(c_arg(v, 1), &w)) fac_add(F, c_arg(v, 0), (int)w); else fac_add(F, v, 1);
+        }
+        a = cas_expand(c_div(a, g));
+        if(c_is(a, 1)) return true;
+        if(c_is(a, -1)) { fac_add(F, a, 1); return true; }
+    }
+    int l[S_PI], nl = 0;
+    for(int s = 0; s < S_PI; s++) if(!c_free_of(a, s)) l[nl++] = s;
+    if(nl == 1) {
+        cx co, f[PD];
+        int m[PD], k = cas_factor_list(a, l[0], &co, f, m, PD);
+        if(k < 0) return false;
+        if(!c_is(co, 1)) fac_add(F, co, 1);
+        for(int i = 0; i < k; i++) fac_add(F, f[i], m[i]);
+        return true;
+    }
+    if(nl == 2 && c_type(a) == C_ADD) {     /* every term of one degree (x^4-16y^4, x^2+5xy+6y^2): as with y = 1 */
+        int dg = -1;
+        bool same = true;
+        for(int i = 0; i < c_n(a) && same; i++) {
+            cx c1[PD + 1], c2[PD + 1];
+            int x = cas_poly(c_arg(a, i), l[0], c1, PD), y = x < 0 ? -1 : cas_poly(c1[x], l[1], c2, PD);
+            same = y >= 0 && (dg < 0 || dg == x + y);
+            dg = x + y;
+        }
+        cx co, f[PD];
+        int m[PD], k = same ? cas_factor_list(cas_expand(cas_subst(a, l[1], ONE)), l[0], &co, f, m, PD) : -1;
+        if(k > 1 || (k == 1 && m[0] > 1)) {
+            if(!c_is(co, 1)) fac_add(F, co, 1);
+            for(int i = 0; i < k; i++) {
+                cx h = ZERO;
+                int n = cas_poly(f[i], l[0], c, PD);
+                for(int j = 0; j <= n; j++) h = c_add(h, c_mul(c[j], c_mul(c_powi(c_sym(l[0]), j), c_powi(c_sym(l[1]), n - j))));
+                fac_add(F, h, m[i]);
+            }
+            return true;
+        }
+    }
+    for(int i = 0; i < nl; i++) {           /* linear in a letter: A s + B, their common bracket */
+        if(cas_poly(a, l[i], c, 1) != 1) continue;
+        facs_t A = { .n = 0 };
+        if(c_is(c[0], 0) || !letters_go(c[1], &A, deep + 1)) continue;
+        for(int j = 0; j < A.n; j++) {
+            cx q = c_type(A.f[j]) == C_ADD && cas_exact_div(c[0], A.f[j]) ? cas_exact_div(a, A.f[j]) : 0;
+            if(q) { fac_add(F, A.f[j], 1); return letters_go(q, F, deep + 1); }
+        }
+        fac_add(F, a, 1);                   /* linear with nothing in common: it has no factors */
+        return true;
+    }
+    for(int i = 0; i < nl; i++) {           /* a quadratic whose b^2-4ac is a square */
+        if(cas_poly(a, l[i], c, 2) != 2) continue;
+        cx D = cas_expand(c_sub(c_mul(c[1], c[1]), c_mul(c_int(4), c_mul(c[0], c[2])))), r = ONE;
+        facs_t A = { .n = 0 };
+        if(c_is(D, 0)) r = ZERO;
+        else {
+            if(!letters_go(D, &A, deep + 1)) continue;
+            bool sq = true;
+            for(int j = 0; j < A.n && sq; j++) {
+                cx v = A.m[j] % 2 ? c_sqrt(A.f[j]) : A.f[j];
+                if(A.m[j] % 2) sq = c_type(v) == C_NUM;
+                r = c_mul(r, A.m[j] % 2 ? v : c_powi(v, A.m[j] / 2));
+            }
+            if(!sq) continue;
+        }
+        cx f = cas_expand(c_sub(c_add(c_mul(c_int(2), c_mul(c[2], c_sym(l[i]))), c[1]), r));
+        g = term_common(f);
+        if(g) f = cas_expand(c_div(f, g));
+        cx q = g ? cas_exact_div(a, f) : 0;
+        if(q && c_type(f) == C_ADD) { fac_add(F, f, 1); return letters_go(q, F, deep + 1); }
+    }
+    fac_add(F, a, 1);
+    return true;
+}
+static bool lead_neg(cx a)              /* its first letter's highest power has a minus */
+{
+    cx c[PD + 1];
+    for(int s = -1; s < S_PI; s++) {
+        int l = s < 0 ? S_X : s, n;
+        if(c_free_of(a, l) || (n = cas_poly(a, l, c, PD)) < 1) continue;
+        return lead_neg(c[n]);
+    }
+    return c_type(a) == C_NUM && c_float(a) < 0;
+}
+cx cas_factor_letters(cx a)
+{
+    facs_t F = { .n = 0 };
+    int e0 = cas_error;
+    bool ok = letters_go(a, &F, 0);
+    cas_error = e0;
+    if(!ok) return 0;
+    cx k = ONE, v[LET_F + 1], chk = ONE;
+    int o = 1;
+    for(int i = 0; i < F.n; i++) {
+        if(c_type(F.f[i]) == C_ADD && lead_neg(F.f[i])) { F.f[i] = cas_expand(c_neg(F.f[i])); if(F.m[i] % 2) k = c_neg(k); }
+    }
+    chk = k;
+    for(int i = 0; i < F.n; i++) {
+        chk = cas_expand(c_mul(chk, c_powi(F.f[i], F.m[i])));
+        if(c_type(F.f[i]) == C_NUM) { k = c_mul(k, c_powi(F.f[i], F.m[i])); continue; }
+        v[o++] = F.m[i] == 1 ? F.f[i] : c_raw(C_POW, (cx[]){ F.f[i], c_int(F.m[i]) }, 2);
+    }
+    if(cas_error || !c_is(cas_expand(c_sub(chk, a)), 0)) { cas_error = e0; return 0; }
+    v[0] = k;
+    int from = c_is(k, 1) ? 1 : 0;
+    if(o - from < 1) return ONE;
+    return o - from == 1 ? v[from] : c_raw(C_MUL, v + from, o - from);
 }
 
 //--- Solving -----------------------------------------------------------------------------------------
@@ -933,26 +1112,35 @@ cx cas_snap_root(cx f, int s, double x)
    (close steps near 0, wider further out), each exact where p/q or a square
    root fits exactly, else a decimal (cas_solve_approx() then says so).
    0 when eq has another letter. */
+enum { NSCAN = 4000 };
+static double scan_lo, scan_hi;
+static double scan_x(int i) { return scan_hi > scan_lo ? scan_lo + (scan_hi - scan_lo) * i / NSCAN : i == NSCAN / 2 ? 0 : sinh(-8.0 + 16.0 * i / NSCAN); }
+/* EDXFIX7: its roots from lo to hi; angles in radians */
+cx cas_solve_between(cx eq, int s, double lo, double hi)
+{
+    scan_lo = lo; scan_hi = hi;
+    cx r = cas_solve_numeric(eq, s);
+    scan_hi = scan_lo;
+    return r;
+}
 cx cas_solve_numeric(cx eq, int s)
 {
     cx f = eq;
     if(c_type(eq) == C_REL) f = c_sub(c_arg(eq, 0), c_arg(eq, 1));
     for(int q = 0; q < S_PI; q++) if(q != s && !c_free_of(f, q)) return 0;
     if(c_free_of(f, s)) return 0;
-    cx g = cas_trig_radians(f);
+    cx g = scan_hi > scan_lo ? f : cas_trig_radians(f);
     cx out[MAXSOL];
     int no = 0;
-    enum { N = 4000 };
     double px = 0, pv = NAN, ppx = 0, ppv = NAN;
     approx_used = false;
-    for(int i = 0; i <= N && no < MAXSOL; i++) {
-        double t = -8.0 + 16.0 * i / N, x = sinh(t), v = nval(g, s, x);
-        if(i == N / 2) x = 0, v = nval(g, s, 0);
+    for(int i = 0; i <= NSCAN && no < MAXSOL && (i & 15 || !cas_stopped()); i++) {
+        double x = scan_x(i), v = nval(g, s, x);
         bool hit = false;
         double root = 0;
         if(v == 0) {
             /* UX3: exactly 0 here, but not in a run of zeros (e^x underflows to 0 below about -745) */
-            double nx = i < N ? nval(g, s, sinh(-8.0 + 16.0 * (i + 1) / N)) : 1;
+            double nx = i < NSCAN ? nval(g, s, scan_x(i + 1)) : 1;
             hit = (i == 0 || pv != 0) && nx != 0;
             root = x;
         }

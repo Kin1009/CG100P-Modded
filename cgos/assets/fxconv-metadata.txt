@@ -124,7 +124,19 @@ home_u2.png:
 home_sel.png:
   custom-type: skip
 
+home_lit.png:
+  custom-type: skip
+
 home_solve.png:
+  custom-type: skip
+
+home_link.png:
+  custom-type: skip
+
+home_subj.png:
+  custom-type: skip
+
+link_pics.png:
   custom-type: skip
 
 stat_status.png:

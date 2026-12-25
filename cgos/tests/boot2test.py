@@ -32,6 +32,7 @@ Animation until V1IMP, whose label ran into its toggle).
   src     lib/power.c and keywait.c
 """
 import os
+import scratch
 import re
 import struct
 import subprocess
@@ -137,6 +138,9 @@ if r.returncode == 0:
 
 # os -----------------------------------------------------------------------------------------
 import pwr1os
+if not os.path.exists(pwr1os.IMAGES['02.20']):
+    case('the OS image: ' + pwr1os.IMAGES['02.20'], False, 'missing: what is read from it, and what comes after, was not run')
+    print('boot2test: passed %d of %d' % (passed, total)); sys.exit(1)
 img = pwr1os.Image('02.20')
 
 
@@ -304,6 +308,7 @@ case('keys: dead batteries: no picture, the OS\'s quiet off over a black screen'
 # setting ------------------------------------------------------------------------------------
 # COMBO9: SET2 moved Power-off Animation from Power Properties to System > CG100+, where it is a toggle (OK flips it,
 # the setting is saved at once; no On/Off text): its state is read from CG100P.CFG and from what SHIFT AC does.
+# V200ANIM: a page of its own: OK opens it, OK its first row, Style: CG100+, Your Screen, Theme, Minimal, Your Own, Casio, Off
 # V1PWR: a list now (CG100+, Casio, Off): OK opens it, 1 / 2 / 3 picks (v1pwrtest.py checks Casio)
 PP = 'TAN DOWN DOWN DOWN DOWN OK DOWN'       # V110FIXES: System (TAN), Display Settings (4 DOWN, OK), Theme lit
 ROW = ' DOWN DOWN'                  # Theme, Full Screen, then Power-off Effect
@@ -312,8 +317,8 @@ enum = re.sub(r'/\*.*?\*/', '', enum, flags=re.S)
 enum = enum[enum.index('SI_ANGLE,', re.search(r'enum\s*\{', enum).end()):enum.index('SI_COUNT\n')]
 slot = [n.strip() for n in enum.split(',') if n.strip()].index('SI_OFFANIM')
 _, err = sim(PP + ROW, extra={'SIM_TEXTLOG': '1'})
-case('setting: from HOME: TAN (System), Display Settings, 3 DOWN: the Power-off Effect row (V1IMP: was Power-off Animation)',
-     'Power-off Effect' in err, err[-300:])
+case('setting: from HOME: TAN (System), Display Settings, 3 DOWN: the Power-off row (V200ANIM: a page; was Power-off Effect)',
+     'TEXT 8 120 Power-off' in err, err[-300:])
 _, err0 = sim(CALC + ' SHIFT AC ON')
 case('setting: On for a fresh CG100+ (SHIFT AC plays the picture)', 'OFF played' in err0)
 case('setting: Boot Screen is gone from the page', 'Boot Screen' not in err)
@@ -322,10 +327,10 @@ down3, _ = sim(PP + ROW)
 case('setting: 2 DOWN lights the Power-off Effect row (not the top one)', down3 != top)
 w, h, d = ppm(top)
 sb = [y for y in range(0, h) if at(d, w, 381, y) == (0, 0, 0)]
-# V110MYTHEME: an eighth row, Menu Animations, last: the other seven are where they were
-case('setting: the page scrolls by one row (V110MYTHEME: Display Settings has eight, seven show)', 140 < len(sb) < 168, len(sb))
+# V110MYTHEME: an eighth row, Menu Animations; V200CARET: one more, Cursor, last: the others are where they were
+case('setting: the page scrolls by its last rows (Menu Animations, Graph Lines, Behind Menus, Cursor)', 110 < len(sb) < 168, len(sb))       # (V200DIM: eleven rows)
 _, errv = sim(PP + ROW, vanilla=True, extra={'SIM_TEXTLOG': '1'})
-case('setting: hidden with the extras off (no Power-off Effect row)', 'Power-off Effect' not in errv and 'Power-off Animation' not in errv)
+case('setting: hidden with the extras off (no Power-off Effect row)', 'Power-off' not in errv.replace('Power-off Effect', 'Power-off') and 'Power-off Animation' not in errv)
 
 
 def with_cfg(cfg, fn):
@@ -337,7 +342,7 @@ def with_cfg(cfg, fn):
 
 
 with tempfile.TemporaryDirectory() as st:
-    sim(PP + ROW + ' OK 3', extra={'SIM_STORE': st})
+    sim(PP + ROW + ' OK OK 7', extra={'SIM_STORE': st})
     cfg_off = open(os.path.join(st, 'CG100P.CFG'), 'rb').read()
 case('setting: OK and 3 (Off, V1PWR: its list) turn it Off, kept in CG100P.CFG (its slot, %d, is 0)' % slot, cfg_off[12 + slot] == 0, cfg_off[12 + slot])
 fr4, after4, err4 = with_cfg(cfg_off, lambda st: framedir(CALC + ' SHIFT AC ON', {'SIM_STORE': st, 'SIM_PANEL': '1'}))
@@ -359,7 +364,7 @@ case('setting: Off, in a theme (Dark): black is black; the screen put back is as
 
 
 def on_again(st):
-    sim(PP + ROW + ' OK 1', extra={'SIM_STORE': st})
+    sim(PP + ROW + ' OK OK 1', extra={'SIM_STORE': st})
     return sim(CALC + ' SHIFT AC ON', extra={'SIM_STORE': st}), open(os.path.join(st, 'CG100P.CFG'), 'rb').read()
 
 
@@ -390,8 +395,8 @@ def cfg_with(count, slot_value):
 old = cfg_with(slot, None)          # before BOOT2: the values up to SI_LOWER
 _, err9 = with_cfg(old, lambda st: sim(CALC + ' SHIFT AC ON', extra={'SIM_STORE': st}))
 case('setting: a CG100P.CFG from before BOOT2 (its values end before this one) loads, Power-off Animation On',
-     len(cfg) == 96 and 'OFF played' in err9, len(cfg))
-b2 = cfg_with(len(order), 0)        # BOOT2's, Boot Screen Off: the same slot
+     len(cfg) in (96, 128) and 'OFF played' in err9, len(cfg))
+b2 = cfg_with(min(len(order), 80), 0)        # BOOT2's, Boot Screen Off: the same slot
 _, err10 = with_cfg(b2, lambda st: sim(CALC + ' SHIFT AC ON', extra={'SIM_STORE': st}))
 case('setting: one saved by BOOT2 with Boot Screen Off (its slot, %d) reads Power-off Animation Off: instant' % slot,
      'OFF played' not in err10
@@ -413,16 +418,17 @@ pw = open(os.path.join(ROOT, 'lib', 'power.c')).read()
 kw = open(os.path.join(ROOT, 'cgos', 'src', 'keywait.c')).read()
 g = pw.find('if(!message && !memcmp(cg_os_version(), "02.20.0000", 10))')
 case('src: lib/power.c: for PowerOff(0) on 02.20 the applied level is made the user\'s first, before the world switch',
-     g > 0 and 'if(u >= 1 && u <= 5) *OS_LEVEL_APPLIED = u;' in pw[g:g + 200] and g < pw.index('gint_world_switch(GINT_CALL'))
+     g > 0 and 'if(u >= 1 && u <= 5) *OS_LEVEL_APPLIED = u;' in pw[g:g + 200] and g < pw.index('cg_os_run(GINT_CALL'))
 # V101TLB: no TLB repair any more (lib/codemap.c keeps the pages mapped): cg_power_wake comes straight after the call
 case('src: lib/power.c: cg_power_wake runs right after the OS\'s power-off returns, before the link is opened again',
-     re.search(r'gint_world_switch\(GINT_CALL\(ram \? \(void \*\)ram : \(void \*\)a, message \? 1 : 0\)\);[^\n]*\n\s*if\(cg_power_wake\) cg_power_wake\(\);[^\n]*\n(?s:.){0,400}?cg_remote_release\(\);', pw)
+     re.search(r'cg_os_run\(GINT_CALL\(off_in_os, ram \? \(void \*\)ram : \(void \*\)a, message \? 1 : 0, \(void \*\)ev\)\);[^\n]*\n\s*if\(cg_power_wake\) cg_power_wake\(\);[^\n]*\n(?s:.){0,400}?cg_remote_release\(\);', pw)
      is not None and 'gtlb' not in pw)
 case('src: keywait.c: no off message with the extras (V1PWR: unless Casio) or for dead batteries; the picture only with Power-off Animation',
      'power_off_quiet = own || off_quiet;' in kw
      and 'bool own = !os_off_casio() && !off_quiet;' in kw
-     and 'static bool os_off_casio(void) { return !os_extras || set_v[SI_OFFANIM] == 2 || set_v[SI_OSSAVE]; }' in kw
-     and 'return os_off_anim() ? &off_crt : NULL;' in open(os.path.join(ROOT, 'cgos', 'src', 'offfx.c')).read()
+     and 'bool os_off_anim(void) { return os_extras && set_v[SI_OFFANIM] && set_v[SI_OFFANIM] != 2; }' in kw
+     and 'static bool os_off_casio(void) { return !os_extras || set_v[SI_OFFANIM] == 2 || (set_v[SI_OSSAVE] & 1); }' in kw
+     and 'if(!os_off_anim()) return NULL;' in open(os.path.join(ROOT, 'cgos', 'src', 'offstyle.c')).read()
      and 'os_hw_wake = os_extras ? os_wake_screen : NULL;' in kw
      and 'cg_power_off_with(os_power_off_message())' in kw)
 

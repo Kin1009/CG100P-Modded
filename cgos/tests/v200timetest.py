@@ -13,6 +13,7 @@ With CG100+'s extras: Auto Power Off 1, 2, 5, 10, 15, 30 min, 1, 2, 3 hours; Bac
   search  both found in the search, and it opens the page on their row
     python3 tests/v200timetest.py [-v]"""
 import os, re, shutil, struct, subprocess, sys, tempfile
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = '../sim/build/sim'
@@ -180,7 +181,8 @@ check('busy: a computer talking over the cable until 150 s: off only then', len(
 shutil.rmtree(d)
 kw, py = open('../src/keywait.c').read(), open('../src/py_run.c').read()
 check('busy: the idle time counts only in key waits, from the end of a long step (BUSY_MS)',
-      'if((int)(now - wait_end) > BUSY_MS) key_at = now;' in kw and kw.count('os_idle_step();') == 2)
+      'if((int)(now - wait_end) > BUSY_MS && !(os_extras && ran_out)) key_at = now;' in kw     # V200POWER: a wait that ran out is no key
+      and kw.count('os_idle_step();') == 2)
 check('busy: a running Python script never comes to a key wait (its AC is read straight from the keys)',
       'key_wait' not in re.sub(r'/\*.*?\*/', '', py, flags=re.S))
 bad = []

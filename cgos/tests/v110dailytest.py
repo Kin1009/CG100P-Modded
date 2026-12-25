@@ -14,6 +14,7 @@
     python3 tests/v110dailytest.py [word ...]       the checks whose name has a word
 """
 import os, re, subprocess, sys, zlib
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = os.environ.get('COST_SIM', '../sim/build/sim')
@@ -50,7 +51,7 @@ ST = '4 1 EXE 2 EXE 4 EXE 7 EXE NEXTTAB NEXTTAB'                 # 1-Variable of
 RC = '7 1 FRAC 3 EXE NEXTTAB'                                    # u(n+1) = 1/3: the table
 SP = 'FRAC 5 EXE 1 FRAC 4 EXE 7 EXE UP UP UP'                    # A1..A3 = 5, 1/4, 7; A1 lit
 PS = 'SIN OK NEXTTAB NEXTTAB'                                    # one coin tossed
-QK = 'HOME CATALOG 5 1 SQUARE MUL DIV COS 9 8 EXE MUL DIV XTT DIV COS 9 8 XTT 6 MINUS EXE XTT POW 3 RIGHT MINUS 3 XTT SQUARE MINUS 9 XTT PLUS 5 EXE EXE'   # Stationary Points of x^3-3x^2-9x+5
+QK = 'HOME CATALOG 5 1 SQUARE MUL DIV COS 9 8 EXE MUL DIV XTT DIV COS 9 8 XTT 6 MINUS EXE XTT POW 3 RIGHT MINUS 3 XTT SQUARE MINUS 9 XTT PLUS 5 EXE NEXTTAB'   # Stationary Points of x^3-3x^2-9x+5
 PASTE = ' HOME 1 SHIFT DOT EXE'
 MT = 'HOME 1 NEXTTAB NEXTTAB OK 2 EXE 2 EXE EXE'                  # Calculate's Matrix tab: Mat A, 2x2
 QF = 'HOME CATALOG 5 1 SQUARE MUL DIV COS 9 8 EXE MUL DIV XTT DIV COS 9 8 XTT 6 MINUS EXE'   # Stationary Points' form
@@ -184,7 +185,7 @@ check('shift-calc-clip', len(_a) == len(_b) and sum(_a[i:i + 3] != _b[i:i + 3] f
       "Calculate's own SHIFT 0 (CLIP) as before (+ on: the lit row's two right corners are square)")
 
 # 4. held keys: lib/keys.c on the host, the device's tickless waits
-exe = '/tmp/v110dkeys_%d' % os.getpid()
+exe = scratch.DIR + '/v110dkeys_%d' % os.getpid()
 r = subprocess.run(['gcc', '-O1', '-w', '-DKEYS_HOST', '-DKEYS_TICKLESS', '-I', '../../lib', '-I', '../sim', '-o', exe,
                     '../../lib/keys.c', 'v110dkeys.c'], capture_output=True, text=True)
 ev = {}
@@ -230,7 +231,7 @@ try:
 except Exception as e:
     ok, idx = False, b''
 check('zlib-png', ok, "inflated: the PNG's palette indices (%d bytes)" % rlen)
-exe = '/tmp/v110dinfl_%d' % os.getpid()
+exe = scratch.DIR + '/v110dinfl_%d' % os.getpid()
 r = subprocess.run(['gcc', '-O1', '-w', '-I', '../src', '-o', exe, '../src/inflate.c', 'v110dinfl.c'], capture_output=True, text=True)
 out = subprocess.run([exe, str(rlen)], input=z, capture_output=True) if r.returncode == 0 else None
 if r.returncode == 0: os.unlink(exe)

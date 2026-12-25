@@ -44,6 +44,14 @@ static inline int at_bottom(int y) { return y + FR_DB; }
 static inline int at_mid_x(int x)  { return x + FR_DR / 2; }
 static inline int at_mid_y(int y)  { return y + FR_DB / 2; }
 
+/* V200EDGES: a list draws the row that is only partly on its page too, cut at the page's edge (edge.c):
+   for(i = top, y = 48; i < n && page_row(y, 24, 48, TO_PAGE); i++, y += 24, page_row_end()) { ... } */
+#define PAGE_END (FR_H - 1)             /* the last row of a page without tabs: page_row's TO_PAGE */
+#define TABS_END at_bottom(191)         /* ... and above a tab bar: TO_TABS (less code at each call) */
+enum { TO_PAGE = -1, TO_TABS = -2 };
+bool page_row(int y, int h, int y0, int y1);
+void page_row_end(void);
+
 /* V101FIX: ONE WIDTH FOR EVERY LIST (Sayer, 18 Dec: his rule wins over Casio's, so it
    holds with SIM_VANILLA too). With no scrollbar a list's lit bar and its rows run the
    whole width, to the frame's right edge (x 383; 395 in Full Screen). With one, its 3 px
@@ -72,9 +80,39 @@ int os_key_wait_timeout(int ms);
 #define key_wait_timeout(ms) os_key_wait_timeout(ms)
 #endif
 
+/* V200HOLD: keys held down in a list. list_step: UP or DOWN (LEFT or RIGHT) by one, round to the other end on a fresh
+   press only: a held key stops at the end (extras; Casio's own goes round). page_on: call it after PAGE UP or
+   PAGE DOWN has moved to row at of n: the key goes on while held until the end is reached (cg.h, key_hold_on).
+   A screen where a page key is a switch, or goes to the first / last field, does not call it */
+extern bool os_extras;
+/* V200GLIDE: a held arrow has come to the last row it can go to: the selector slows down on its way there (menuanim.c).
+   (weak: one of them, whichever files a test is built from) */
+__attribute__((weak)) bool os_list_end;
+static inline int list_step(int k, int sel, int n)
+{
+    if(n <= 0) return sel;
+    bool stay = os_extras && key_held_ms() > 0, up = k == K_UP || k == K_LEFT;
+    os_list_end = stay && sel == (up ? 1 : n - 2);
+    if(up) return sel > 0 ? sel - 1 : stay ? sel : n - 1;
+    if(k == K_DOWN || k == K_RIGHT) return sel < n - 1 ? sel + 1 : stay ? sel : 0;
+    return sel;
+}
+static inline void page_on(int k, int at, int n)
+{
+    if((k == K_PGUP && at > 0) || (k == K_PGDOWN && at < n - 1)) key_hold_on();
+}
+/* ... and only the panel's rows y0 to y1 (of the 224) sent, when nothing has changed since the last frame but in them, and in
+   them only in the columns x0 to x1 (inside a popup's panel: a theme maps no more than those) */
+void os_update_rows(int y0, int y1, int x0, int x1);
+void os_fill(int x0, int y0, int x1, int y1, uint16_t c);      /* (popup.c) */
+
 /* INP1 (keywait.c): SHIFT then AC = OFF from any screen. os_key_filter() takes
    every key (the simulator's too); os_cur_app is set by main.c's loop */
 extern int os_cur_app;
+extern int os_cur_subject;              /* V200SUBJ: the subject open over HOME (subject.h; os_cur_app is Database then), -1: none */
+extern bool os_shift_unused;            /* V110KEYS (measured): this K_SHIFT is SHIFT and a key without a use for it: a graph loses its tab bar */
+extern bool os_shift_exe, os_hotkeys;   /* V110KEYS: keywait.c, os_key_filter */
+void os_message_wait(void);             /* any key closes a message; SHIFT and ALPHA leave it up */
 extern int os_key_last;         /* V110SEARCH (keywait.c): the last key an app was given (HOME: it was left with HOME) */
 extern bool os_from_search;     /* V110SEARCH (keywait.c; home.c sets it): an app opened by HOME's search: BACK where it opened leaves it */
 extern int os_last_app;
@@ -146,6 +184,11 @@ bool pt_set_dim(int i);
 void pt_start(void);            /* the settings loaded */
 void pt_settled(void);          /* an off, or CG100+ left: before settings_flush() */
 /* ms until the next idle step (the pause save, the dim, the off) is due; does it */
+int os_key_wait_watch(int ms);  /* V200POWER (keywait.c): a timed wait that goes on on a dimmed screen: the cable is looked for */
+bool os_dimmed(void);
+int os_quiet_ms(void);          /* since the last key */
+bool os_script_off_due(void);
+int os_script_off(void);
 int os_idle_next(void);
 void os_idle_step(void);
 bool os_off_asked(void);        /* V200SNAP: SHIFT AC while the program works: what AC stops, stops (keywait.c) */
@@ -158,6 +201,7 @@ void os_power_on_black(void);
    Properties > Power-off Animation, now System > CG100+ > Power-off Effect) */
 bool os_off_anim(void);
 void home_select(int app);
+void home_resume_subject(int s);
 int home_place(void);
 void home_place_set(int p);
 void home_opened(int app);      /* V110DAILY: HOME's Recent list (home.c) */
@@ -181,6 +225,9 @@ int assets_unpack_rest(void);       /* V110CONIC: the apps' pictures, after HOME
 #include "lang.h"
 static inline void os_picture(int x, int y, bopti_image_t const *img, int left, int top, int w, int h, int flags)
 {
+#ifndef M2_HOST
+    if(!img->data) return;      /* V200REAL: a packed one there was no memory to unpack: nothing, not what lies at address 0 */
+#endif
     dsubimage(x, y, img, left, top, w, h, flags);
     if(lang_cur) lang_picture(x, y, img, left, top, w, h);
 }
@@ -213,6 +260,38 @@ void theme_popup_rect(int x0, int y0, int x1, int y1);
 
 /* V110POLISH: the status bar's busy icon (busy.c): turn phase of it, drawn in VRAM; a storage call says when it
    writes; busy_quiet: a save nobody asked for shows none */
+/* V200STOP (busy.c): work that may take over WORK_SHOW_MS. work_begin() .. work_end() around it (they nest: the outer one
+   counts); work_stop() in its loops: true once AC or SHIFT AC was pressed: stop and give back what was taken. The
+   evaluators (ev_*, cas_*) ask by themselves and fail then. After work_end() != 0 nothing of the work may be kept or
+   shown as an answer: put back what it changed, then work_break(how, behind): Casio's "Break". The AC that stopped it
+   is used up. The turning icon comes by itself; no work draws its own */
+enum { WORK_BREAK = 1, WORK_OFF };
+extern uint8_t volatile work_halt;
+extern uint8_t work_on;
+extern bool volatile work_in_giac;     /* giac works: the tick turns the icon, nothing else asks (keywait.c) */
+void work_tick(void);
+void work_icon_now(void);       /* the icon now, not after WORK_SHOW_MS (a panel that says it takes long) */
+void work_icon_keep(void);       /* in the frame that is sent while the work goes on (a progress bar) */
+void work_begin(void);
+void work_icon_own(void);       /* after work_begin: the app turns the icon itself, with its frames (busy_draw) */
+bool work_look(void);
+int work_end(void);
+void work_break(int how, void (*behind)(void));
+bool work_no_message(char const *t);   /* popup.c */
+void work_key_used(void);       /* keywait.c */
+static inline bool work_stop(void) { return work_on && work_look(); }
+static inline bool work_halted(void) { return work_on && work_halt; }     /* (nothing worked out now may be kept) */
+/* Deep inside an app: work_leave(work_end()): the message, over the screen as it is, then every wait gets BACK, nothing
+   is worked out, drawn or said, until the app's own loop asks work_left() (true once) and shows what it goes back to */
+extern bool work_leaving;
+void work_leave(int how);
+bool work_left(void);
+int work_back(void);            /* the waits: K_BACK while work_leaving, else -1 */
+#ifdef M2_HOST
+void sim_work_begin(void);      /* sim.c: SIM_STOPAT, SIM_LOOKMS */
+void sim_work_look(void);
+extern bool sim_work_looks;
+#endif
 void busy_draw(int phase);
 bool busy_file(int what);
 void busy_start(void);
@@ -259,6 +338,13 @@ int popup_list(char const *title, popitem_t const *items, int n, int sel, void (
    Database): the first / last row on show, then a page at a time. top: the first row on show, vis: how many
    fit, n: all of them. Any other key: sel as it was */
 int list_page(int k, int sel, int top, int vis, int n);
+/* + on: a screen's own menu has the numbers the pop-up lists have. menu_number: row i's, 15 x 15 at (x, y) on the row as it
+   is there, in its text's colour (nothing with Show Option Numbers off). menu_num_key: the row of n that key k opens, or -1 */
+void menu_number(int x, int y, int i, uint16_t ink);
+int menu_num_key(int k, int n);
+/* for a list of n names over the whole screen: the font they all fit in, and where they begin after the number (18, as the OS's, when only that fits) */
+osfont_t menu_fit(char const *(*name)(int), int n, int *x);
+#define MENU_X (os_extras && !popup_num_dx() ? 21 : 18)          /* where the row's words begin */
 int popup_value_key(int k);        /* 1: k starts a number, -1: SHIFT or ALPHA, kept, 0: neither */
 int popup_list_top(char const *title, popitem_t const *items, int n, int sel, int *top, void (*behind)(void));
 /* BAT1: Casio's compact choice popup (System > Power Properties), popup.c */
@@ -327,8 +413,10 @@ extern int popup_exit_key;      /* the key that made popup_list return -1 (BACK,
    digits; max characters; false: BACK) */
 void popup_complete(char const *text, void (*behind)(void));
 void popup_progress(char const *name, int permille);
+void popup_progress_bar(int permille, int was);     /* only its bar, longer than it was */
 void popup_csv_error(int row, int col, void (*behind)(void));
 bool popup_filename(char const *label, char *name, int max, void (*behind)(void));
+extern bool popup_filename_space;   /* V200NOTEFIND: [.] types a space */
 extern bool popup_filename_empty;   /* V101GEOM3: EXE with nothing typed is taken */
 extern char const *popup_filename_title;
 void popup_filename_again(void);    /* V101SHEET2: the last dialog taken, dimmed (under a question after it) */   /* V101SHEET2: set, popup_filename has this title over the label (taller) */
@@ -343,6 +431,7 @@ extern void (*popup_art)(int i, int y, bool sel);
 #define POP_TOP  0x2000         /* ... and the list scrolls to have it first */
 extern int (*popup_key)(int k);
 extern bool popup_ask_letters;  /* popup_ask: the number keys do nothing */
+extern bool (*popup_ask_off)(void);     /* V200CABLE: popup_ask closes by itself (-1) once this says so; NULL: never */
 extern int popup_exit_also;     /* another key that closes popup_list, as BACK (0: none) */
 /* ... and popup_filename with the app's own letters: its status bar's icon, the character a key types (0: none, -1:
    SHIFT or ALPHA, taken), and where the name's line starts (0: as always) */
@@ -355,6 +444,7 @@ void popup_frame(int y, int h);
 void popup_row(int y, bool sel, bool dotted, bool checked);
 extern int popup_row_more;      /* set while rows taller than 25 are drawn, 0 after */
 void popup_badge(int x, int y, int k, bool sel);
+int popup_num_dx(void);         /* V110KEYS (measured): 0; -24 with Show Option Numbers off: the text after a badge moves left */
 /* "Enter Value": popup_input with the title at the top of a taller panel */
 bool popup_value(char const *title, struct expr *e, void (*behind)(void), int first);
 /* A question ("Delete All?" OK / Cancel) in the smaller dialog */
@@ -386,8 +476,7 @@ os_next_t eq_run(void);
 os_next_t dist_run(void);
 /* Statistics */
 os_next_t stat_run(void);
-/* An app that is not built yet. */
-os_next_t app_placeholder(int app);
-os_next_t app_coming(int app);       /* V101FIX: "Coming in a future update" */
+/* An app that is not built yet (Exam Mode, E-CON5): "Coming in a future update." over behind, and true */
+bool app_coming(int app, void (*behind)(void));
 
 #endif

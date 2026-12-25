@@ -487,7 +487,7 @@ static int value_bytes(value_t const *s, uint8_t *r)
 {
     int n = s->exact && !s->kind && s->n >= 0 && s->n <= EV_TERMS ? s->n : 0;
     wd(r, s->d); wd(r + 8, s->kind ? 0 : s->im);
-    r[16] = s->exact && !s->kind; r[17] = n;
+    r[16] = s->exact && !s->kind ? 1 | s->dec << 1 : 0; r[17] = n;
     for(int k = 0; k < n; k++) {
         uint8_t *t = r + ALPHA_HEAD + k * TERM;
         w64(t, (uint64_t)s->t[k].p); w64(t + 8, (uint64_t)s->t[k].q); w32(t + 16, (uint32_t)s->t[k].s);
@@ -504,7 +504,7 @@ static int value_read(uint8_t const *d, uint32_t len, value_t *v)
     if(n > EV_TERMS || len < ALPHA_HEAD + (uint32_t)n * TERM) return -1;
     memset(v, 0, sizeof *v);
     v->d = rdd(d); v->im = rdd(d + 8);
-    v->exact = d[16] != 0; v->n = n;
+    v->exact = d[16] != 0; v->dec = d[16] >> 1; v->n = n;
     for(int k = 0; k < n; k++) {
         uint8_t const *t = d + ALPHA_HEAD + k * TERM;
         v->t[k].p = (int64_t)r64(t); v->t[k].q = (int64_t)r64(t + 8); v->t[k].s = (int32_t)r32(t + 16);

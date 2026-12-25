@@ -81,7 +81,7 @@ Q16C = ('1 FRAC 3 XTT PLUS 1 DOWN LPAR XTT MINUS 1 RPAR SQUARE LPAR XTT PLUS 2 R
 Q16BAD = Q16.replace('FRAC 1 DOWN 1 6', 'FRAC 1 DOWN 1 7')               # 1/(17-9x^2): no such A, B
 # 3. AQA 7357/1 Jun23 Q1: the coefficient of x^7 in (2x-3)^7
 BIN = '1 ' + S('coefficient') + ' EXE LPAR 2 XTT MINUS 3 RPAR POW 7 RIGHT'
-Q1 = BIN + ' EXE EXE 7 EXE EXE'            # Bracket, Terms (4), One term: Power of x=7, Execute
+Q1 = BIN + ' EXE EXE 7 EXE EXE EXE EXE'    # Bracket, Terms (4), One term: Power of x=7 (Coefficient, In front empty), Execute
 # 4. AQA 7357/1 Jun23 Q15a
 Q15 = '1 ' + S('stationary point') + ' EXE XTT SQUARE PLUS 2 ALPHA MINUS POW 3 RIGHT MINUS 4 XTT ALPHA MINUS SHIFT LPAR 0 EXE'
 
@@ -102,10 +102,10 @@ CASES = [
  ('Q1 Binomial setup: Bracket, Terms, One term: Power of x', '1 ' + S('coefficient') + ' EXE', False,
   ['Binomial Expansion', 'Bracket=', 'Terms=', 'One term (empty: none)', 'Power of x='], ['a=', 'b=', 'n=']),
  ('Q1 (2x-3)^7, Power of x=7: 128x^7, coefficient 128', Q1, False, ['Term=', '128x⁷', 'Coefficient=', '128'], ['ERROR']),
- ('Q1 (2x-3)^7 expanded: as printed, no "+-"', BIN + ' EXE EXE EXE EXE', False, ['(2x-3)⁷=', '-2187+10206x', '-20412x²'], ['+-', 'ERROR']),
- ('(2-3x)^7 expanded: the third row starts "-15120x³", no "+-"', '1 ' + S('coefficient') + ' EXE LPAR 2 MINUS 3 XTT RPAR POW 7 RIGHT EXE EXE EXE EXE',
+ ('Q1 (2x-3)^7 expanded: as printed, no "+-"', BIN + ' EXE EXE EXE EXE EXE EXE', False, ['(2x-3)⁷=', '-2187+10206x', '-20412x²'], ['+-', 'ERROR']),
+ ('(2-3x)^7 expanded: the third row starts "-15120x³", no "+-"', '1 ' + S('coefficient') + ' EXE LPAR 2 MINUS 3 XTT RPAR POW 7 RIGHT EXE EXE EXE EXE EXE EXE',
   False, ['(2-3x)⁷=', '128-1344x+6048x²', '-15120x³'], ['+-']),
- ('(2x+3/x)^6, Power of x=0: 4320 (binterm\'s job)', '1 ' + S('coefficient') + ' EXE LPAR 2 XTT PLUS FRAC 3 DOWN XTT RIGHT RPAR POW 6 RIGHT EXE EXE 0 EXE EXE',
+ ('(2x+3/x)^6, Power of x=0: 4320 (binterm\'s job)', '1 ' + S('coefficient') + ' EXE LPAR 2 XTT PLUS FRAC 3 DOWN XTT RIGHT RPAR POW 6 RIGHT EXE EXE 0 EXE EXE EXE EXE',
   False, ['Term=', '4320', 'Power of x: 6-2r=0', 'So r=3'], ['ERROR']),
  ('search "coefficient": Binomial Expansions, no binterm()', '1 ' + S('coefficient'), False, ['Binomial  Expansions'], ['binterm()']),
  ('search "binterm": Binomial Expansions', '1 ' + S('binterm'), False, ['Binomial  Expansions'], ['binterm()', 'No Match']),

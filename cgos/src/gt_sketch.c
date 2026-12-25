@@ -5,6 +5,7 @@
 #include "vars.h"
 #include "cas.h"
 #include "conic.h"
+#include "lines.h"
 bool eq_types_something(int k);         /* equation.c: a key that types */
 bool keypad_type(cursor_t *c, int k);
 
@@ -40,8 +41,26 @@ static bool add(int kind, double x, double y, double a, double b)
     return true;
 }
 
+/* V200SMOOTH */
+static bool smooth_seg(double x0, double y0, double x1, double y1, uint16_t c, int style)
+{
+    if(!gt_ln_begin(c, style)) return false;
+    ln_move(x0, y0); ln_to(x1, y1);
+    ln_end();
+    return true;
+}
+static int inv_fi;
+static bool inv_at(double row, double *col)
+{
+    bool ok;
+    *col = gt_px(gt_fval(inv_fi, gt_frac_y(row), &ok));
+    return ok && !isnan(*col);
+}
 static void line_through(double x0, double y0, double m, uint16_t c, int style)
 {
+    double a = gt_frac_x(CX0 - 1), b = gt_frac_x(CX1 + 1);
+    if(!m ? smooth_seg(CX0 - 1, gt_sy(y0), CX1 + 1, gt_sy(y0), c, style)
+        : smooth_seg(CX0 - 1, gt_py(y0 + m * (a - x0)), CX1 + 1, gt_py(y0 + m * (b - x0)), c, style)) return;
     int px = 0, py = 0;
     for(int x = CX0; x <= CX1; x += 3) {
         double v = y0 + m * (gt_col_x(x) - x0);
@@ -56,6 +75,8 @@ static void line_through(double x0, double y0, double m, uint16_t c, int style)
 /* x = f(y): the graph's own samples with the two axes' values changed over */
 static void inverse(int fi, uint16_t c, int style)
 {
+    inv_fi = fi;
+    if(gt_ln_curve(inv_at, true, c, style)) return;
     int px = 0, py = 0;
     bool have = false;
     for(int y = PY1; y >= PY0; y -= 3) {
@@ -70,8 +91,12 @@ static void inverse(int fi, uint16_t c, int style)
 
 /* a circle in the plane (an ellipse on unequal dots) */
 #define CIRCLE_STEPS 60
+static double cir[3];
+static bool cir_at(double t, double *x, double *y) { *x = gt_px(cir[0] + cir[2] * cos(t)); *y = gt_py(cir[1] + cir[2] * sin(t)); return true; }
 static void circle(double cx, double cy, double r, uint16_t c, int style)
 {
+    cir[0] = cx; cir[1] = cy; cir[2] = r;
+    if(gt_ln_param(cir_at, NULL, 0, 2 * M_PI, 2 * M_PI / CIRCLE_STEPS, c, style)) return;
     int px = 0, py = 0;
     for(int i = 0; i <= CIRCLE_STEPS; i++) {
         double a = 2 * M_PI * i / CIRCLE_STEPS;
@@ -85,6 +110,7 @@ static void circle(double cx, double cy, double r, uint16_t c, int style)
    left (measured: the Broken pattern) */
 static void upright(int at, bool vertical, uint16_t c, int style)
 {
+    if(vertical ? smooth_seg(at, PY1 + 1, at, PY0 - 1, c, style) : smooth_seg(PX0 - 1, at, PX1 + 1, at, c, style)) return;
     int from = vertical ? PY1 : PX0, to = vertical ? PY0 : PX1, d = vertical ? -3 : 3;
     for(int a = from, s = 0; d * (to - a) > 0; a += d, s++) {
         int b = d * (to - a - d) > 0 ? a + d : to;
@@ -101,14 +127,20 @@ static void draw_one(sketch_t const *s)
     case SK_LINE: line_through(s->x, s->y, s->a, c, s->style); break;
     case SK_VERT: upright(x, true, c, s->style); break;
     case SK_HORIZ: upright(y, false, c, s->style); break;
-    case SK_SEG: gt_step(1, x, y, gt_sx(s->a), gt_sy(s->b), c, s->style == GT_BROKEN || s->style == GT_DOT ? GT_NORMAL : s->style); break;
+    case SK_SEG:
+        if(smooth_seg(gt_px(s->x), gt_py(s->y), gt_px(s->a), gt_py(s->b), c, s->style)) break;
+        gt_step(1, x, y, gt_sx(s->a), gt_sy(s->b), c, s->style == GT_BROKEN || s->style == GT_DOT ? GT_NORMAL : s->style); break;
     case SK_DOT:       /* a point plotted on anything drawn rubs it out (measured) */
         if(x >= 0 && x < FR_W && y >= 0 && y < FR_H)
             gt_dot3(x, y, gint_vram[DWIDTH * (FR_Y + y) + FR_X + x] == OS_WHITE ? c : OS_WHITE);
         break;
     case SK_CIRCLE: circle(s->x, s->y, s->a, c, s->style); break;
     case SK_INVERSE: if(s->fn < gt_nfn && gt_yfn(s->fn)) inverse(s->fn, c, s->style); break;
-    case SK_TEXT: os_text(FR_X + x, FR_Y + y - 2, OSF_MENU, c, s->text); break;
+    case SK_TEXT:      /* (V110KEYS, measured: on white, 18 rows from the point down) */
+        if(!s->text[0]) break;
+        drect(FR_X + x, FR_Y + y, FR_X + x + os_text_width(OSF_MENU, s->text) - 1, FR_Y + y + 17, OS_WHITE);
+        os_text(FR_X + x, FR_Y + y, OSF_MENU, c, s->text);
+        break;
     }
 }
 
@@ -431,13 +463,13 @@ static bool int_form(cx g, cx px, cx py, bool sp, char *t, int n)
 static cx put_xy(cx F, cx x0, cx y0) { return cas_simplify(cas_subst(cas_subst(F, S_X, x0), 24, y0)); }
 /* kind 0 y=: at is x; 1 Param: at is T; 2 Eq: at is x, yn the point's y. mn, yn: the numbers (checked
    against). work: the Working rows rendered (TOOLS). Sets ex. */
-static bool exact_at(int kind, int fi, double at, double yn, double mn, bool upn, bool normal, bool work)
+static bool exact_at_now(int kind, int fi, double at, double yn, double mn, bool upn, bool normal, bool work)
 {
     if(!work && ex.fi == fi && ex.kind == kind && ex.at == at && ex.y == yn && ex.normal == normal) return ex.ok;
     ex.fi = fi; ex.kind = kind; ex.at = at; ex.y = yn; ex.normal = normal; ex.ok = false;
     ex_free();
     int64_t p, q;
-    if(!os_extras || fi < 0 || !gt_fn[fi].e || !short_frac(at, &p, &q) || !cas_init(0, 0, 0)) return false;
+    if(!os_extras || fi < 0 || !gt_fn[fi].e || !short_frac(at, &p, &q) || !cas_here()) return false;
     cas_reset();
     cas_work_reset();
     char t[256];
@@ -598,12 +630,19 @@ fail:
     cas_error = 0;
     return false;
 }
+static bool exact_at(int kind, int fi, double at, double yn, double mn, bool upn, bool normal, bool work)
+{
+    work_begin();
+    bool ok = exact_at_now(kind, fi, at, yn, mn, upn, normal, work);
+    if(work_end()) { ex_free(); ex.ok = ok = false; cas_error = 0; }       /* V200STOP: AC: the decimals on the screen stay */
+    return ok;
+}
 static void tangent_screen(void);
 static struct { int fi, col, kind, k; bool normal, xset; double t, xv, y; } tg;
 static double tg_x, tg_y, tg_m;
 static bool tg_up, tg_ok, tg_pt;
 /* V1GRAPH: a row as the Function tab shows it (Lowercase Letters: y, t), into the Working's first line */
-static void shown_letters(expr_t *e)
+void shown_letters(expr_t *e)
 {
     if(!e) return;
     for(int i = 0; i < e->n; i++) {
@@ -1436,8 +1475,7 @@ bool gt_modify_run(void)
         bool enter = k == K_EXE || k == K_OK;       /* V110AUDITGRAPH (measured): the lit value's empty box */
         if(leaves(k) && !enter) break;
         if(k == K_TOOLS) gt_modify_tools(first, mod_var[mod_sel < mod_n ? mod_sel : mod_n - 1], modify_screen);
-        if(k == K_UP) mod_sel = mod_sel ? mod_sel - 1 : mod_n;
-        if(k == K_DOWN) mod_sel = mod_sel < mod_n ? mod_sel + 1 : 0;
+        if(k == K_UP || k == K_DOWN) mod_sel = list_step(k, mod_sel, mod_n + 1);
         if((k == K_LEFT || k == K_RIGHT) && mod_sel < mod_n) {
             int u = mod_var[mod_sel];
             double was = ev_vars[u].d, v = was + (k == K_RIGHT ? mod_step : -mod_step);

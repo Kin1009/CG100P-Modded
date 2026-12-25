@@ -133,6 +133,19 @@ double gt_col_x(int col);          /* the x of a column and the y of a row */
 double gt_row_y(int row);
 void gt_status_prompt(char const *text);
 void gt_curve_line(int x0, int y0, int x1, int y1, uint16_t c);
+/* V200SMOOTH: thin smooth lines on the plot (lines.h). False: Casio's are wanted. gt_ln_begin: a path in the plot's box.
+   gt_ln_curve: the row of the curve at each column (upright: the column at each row), fractions of a pixel, false where there
+   is none. gt_ln_param: its place at t, from lo to hi; side: the branch t is on, never joined to another (or NULL).
+   gt_px, gt_py: where x and y are; gt_frac_x, gt_frac_y: the x of a column, the y of a row */
+typedef bool (*ln_fn_t)(double t, double *r);
+typedef bool (*ln_pt_t)(double t, double *x, double *y);
+bool gt_ln_begin(uint16_t c, int style);
+bool gt_ln_curve(ln_fn_t at, bool upright, uint16_t c, int style);
+bool gt_ln_param(ln_pt_t at, int (*side)(double t), double lo, double hi, double pitch, uint16_t c, int style);
+double gt_px(double x);
+double gt_py(double y);
+double gt_frac_x(double col);
+double gt_frac_y(double row);
 double gt_fval(int i, double x, bool *ok);
 double gt_eval(expr_t const *e, int var, double v, bool *ok);
 double gt_fval_any(int i, double x, bool *ok);          /* ... however large the value (a curve stops at 10^9) */
@@ -154,6 +167,7 @@ void gt_hold_graph(void);
 void gt_behind_tool(void);
 void gt_behind_func(void);
 void gt_behind_modify(void);
+bool gt_store_ask(char const *title, int *list, void (*behind)(void));      /* recur.c: "Store in List Memory": the list, 1 to 26 */
 void gt_trace(void);
 void gt_sketch(int s);
 void gt_zoom(int z);
@@ -162,6 +176,7 @@ void gt_range_check(void);          /* "Out of Drawing Range" */
 int gt_range_warning(char const *const *labels, int n, void (*under)(void));     /* V110G3D: its popup; the row picked */
 extern void (*gt_form_art)(int i, int y, bool sel);     /* V110G3D: drawn on a value form's rows in place of its button */
 extern char const *(*gt_form_check)(double *v);    /* V110G3D: gt_form_edit's values (gt_graph.c) */
+extern char const *gt_form_why;
 void gt_dots_title(int x);          /* V110G3D: the next popup_list's title starts with "..." at x (0: as ever) */
 void gt_full_peek(void);
 void gt_graph_key(int k);          /* the keys of the Graph tab itself */
@@ -184,6 +199,7 @@ bool gt_moves(int i);                  /* V110SLIDER: a y= graph on with a lette
 bool gt_memo(bool on);                 /* V110SLIDER: gt_eval keeps the formula's text (as a curve does); the old setting back */
 extern value_t gt_vars_spare[26];   /* V110SLIDER: scratch copy of ev_vars (gt_graph.c), for one call at a time */
 bool gt_has_letters(int i);
+void gt_close_brackets(expr_t *e);     /* gt_func.c: an entered row's open brackets closed at its end */
 void gt_fn_copy(int from, int to);     /* gt_func.c: into an unused function memory */
 extern gt_modify_t gt_modify;
 void gt_set_var(int v, double d);
@@ -201,8 +217,13 @@ extern int8_t gt_mark_dy[];
 /* V110CONIC: what Conic Graphs draws with (gt_graph.c): a hook over the curves, its own tab bar,
    the T,θ range set, and the labels, guides and coordinates as this app's */
 extern void (*gt_extra_draw)(void);
+extern void (*gt_data_under)(void);
+extern void (*gt_data_draw)(void);     /* V110KEYS: Statistics' graphs, kept with the picture; gt_data_key changes with them */
+extern uint32_t gt_data_key;
+extern bool gt_no_y, gt_plain_axes;    /* no "y" at its axis; no grid, x ticks, numbers or letters */
 extern void (*gt_tabs_draw)(void);
 extern void (*gt_status_draw)(void);
+extern void (*gt_split_right)(void);   /* V110KEYS: Recursion's table at the right of the half window */
 void gt_t_set(double lo, double hi, double pitch);
 void gt_graph_label(int x, int y, char const *t);
 int gt_beside(int cx, int gap, int w);
@@ -254,14 +275,15 @@ extern bool gt_vw_preset;          /* a Pre-set Window was picked in it */
 //--- the menus (gt_setup.c) ----------------------------------------------------------
 /* SETTINGS' rows that are not kept elsewhere (gt_show_vwin, gt_derivative, ev_angle) */
 typedef struct {
-    bool with_table, intersect, coord, label, showeq, simul, eng, numbers;
-    uint8_t grid, axes, plot, sketch, plot_type, complex, back;     /* the lists' choices */
+    bool with_table, intersect, coord, label, showeq, simul;
+    uint8_t grid, axes, plot, sketch, plot_type;     /* the lists' choices */
 } gt_setup_t;
 extern gt_setup_t gt_set;
 enum { GT_NORMAL, GT_THICK, GT_BROKEN, GT_DOT, GT_THIN };     /* Line Style */
 enum { GT_GRID_DOTS, GT_GRID_OFF, GT_GRID_LINE };
 enum { GT_AXES_ON, GT_AXES_OFF, GT_AXES_SCALE };
 void gt_setup_menu(void (*under)(void));
+void gt_setup_load(void);      /* gt_set from the shared settings */
 int gt_func_tools(int f, void (*under)(void));
 void gt_zoom_factors(void (*under)(void));     /* APPS1: Tools > Zoom > Zoom In/Out Factors over under */
 extern double gt_zfx, gt_zfy;
@@ -277,6 +299,7 @@ extern bool gt_dyna;
 extern uint32_t gt_sel[2];
 extern int gt_dyna_tab;             /* 0 Function, 1 Setup: where the app opens (Graph&Table puts it back to 0: measured) */
 bool gt_dyna_can(int i);            /* a row the app can draw: y=, r=, Param (and with the extras an equation) */
+void gt_fn_reload(void);            /* V110KEYS: gt_fn from the function memories (Statistics' Draw Function) */
 void gt_dyna_load(void);            /* gt_fn and its switches, for the Setup tab */
 bool gt_dyna_func(void);            /* the Function tab's keys; true: on to Setup, false: HOME */
 void gt_dyna_leave(void);

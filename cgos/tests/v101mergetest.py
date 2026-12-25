@@ -149,7 +149,7 @@ check('Standard, from HOME: the same nine rows, Subtraction law with its fractio
       len(std) == 9 and all(a.split(':')[0] == b.split(':')[0] for a, b in zip(std, rows)) and xm1 not in std[1], ' / '.join(std[1:3]))
 
 # --- 3. Calculate's Settings: the Answer Form row, after Casio's nine (V110FIXES; System > CG100+ until then) ------
-log = keyrun('1 SETTINGS UP')                         # UP wraps to the last row: these five show
+log = keyrun('1 SETTINGS' + ' UP' * 6)              # UP wraps to the last row, up to Answer Form: these five show
 last = log[log.rfind('KEY '):]
 txt = [(int(m.group(1)), int(m.group(2)), m.group(3)) for m in re.finditer(r'TEXT (\d+) (\d+) ([^\n]*)', last)]
 y = {t: yy for x, yy, t in txt}

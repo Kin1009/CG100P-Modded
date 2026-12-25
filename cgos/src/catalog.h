@@ -66,11 +66,13 @@ bool field_type(cursor_t *c, int k, void (*behind)(void));
    Read it with sh_ascii, not m2_to_ascii: 6÷1⌟2 is 12 */
 bool flat_type(cursor_t *c, int k, void (*behind)(void));
 void sh_ascii(expr_t const *e, char *out, int size);
+bool sh_decimal(expr_t const *e);       /* V110KEYS: the OS keeps its value as a decimal */
 void sh_err_cursor(cursor_t *c, expr_t *e);     /* after an error's popup: the cursor where the reading stopped */
 /* PERF2: the typed line of a field, between x0 and x1 with its top line at L, drawn only in
    rows y0..y1: it scrolls sideways to keep the cursor in view (24 px at a time, as Calculate's
    line) with Calculate's blue ◀ ▶ where there is more, and never draws outside the field */
 void field_line(expr_t const *e, cursor_t const *c, int x0, int x1, int L, int y0, int y1);
+void field_flat(expr_t const *e, cursor_t const *c, int x0, int x1, int L);      /* V110KEYS: whole characters, no arrows */
 extern int field_keep_x, field_lmark_dx;      /* V1APPS3 (calc.c) */
 /* UX8: a key that opens a popup in a field (CATALOG, VARIABLE): on a lit field that is
    not being typed in, it starts the typing as a typed key does */

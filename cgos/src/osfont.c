@@ -91,20 +91,19 @@ uint32_t os_rom(uint32_t a)
     return a;
 }
 
-static inline uint8_t rd8(uint32_t a) { return *OS_AT(os_rom(a)); }
-
 static void plot(int x, int y, uint16_t color)
 {
     if((unsigned)x < DWIDTH && (unsigned)y < DHEIGHT)
         gint_vram[DWIDTH * y + x] = color;
 }
 
+__attribute__((optimize("O2")))
 static int prop_char(int x, int y, propfont_t const *f, unsigned c, uint16_t color, int draw)
 {
     COST(draw ? COST_GLYPH : COST_MEASURE);
-    uint32_t e = f->index + 4 * (c & 0xff);
-    int off = (rd8(e) << 8) | rd8(e + 1);
-    int w = (rd8(e + 2) << 8) | rd8(e + 3);
+    uint8_t const *e = OS_AT(os_rom(f->index + 4 * (c & 0xff)));     /* (V200HOLD: found once, not for each byte) */
+    int off = (e[0] << 8) | e[1];
+    int w = (e[2] << 8) | e[3];
     if(!w)
         return 0;
     if(draw) {
@@ -114,9 +113,15 @@ static int prop_char(int x, int y, propfont_t const *f, unsigned c, uint16_t col
         uint8_t const *g = OS_AT(os_rom(f->data + off));
         unsigned top = 1u << (8 * bpr - 1), keep = (1u << (8 * bpr)) - 1;
         unsigned mask = w >= 8 * bpr ? keep : keep & ~((1u << (8 * bpr - w)) - 1);
+        bool inside = x >= 0 && y >= 0 && x <= DWIDTH - 8 * bpr && y <= DHEIGHT - f->rows;    /* (x may be near INT_MAX) */
         for(int r = 0; r < f->rows; r++, g += bpr) {
             unsigned bits = bpr == 2 ? (g[0] << 8) | g[1] : bpr == 3 ? (g[0] << 16) | (g[1] << 8) | g[2] : g[0];
             bits &= mask;
+            if(inside) {                    /* V200HOLD: the whole glyph is on the screen: no check per pixel */
+                for(uint16_t *p = gint_vram + DWIDTH * (y + r) + x; bits; p++, bits = (bits << 1) & keep)
+                    if(bits & top) *p = color;
+                continue;
+            }
             for(int i = 0; bits; i++, bits = (bits << 1) & keep)
                 if(bits & top)
                     plot(x + i, y + r, color);

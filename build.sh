@@ -12,14 +12,20 @@ TC=$(cd "$TC" && pwd -P)
 export PATH=$TC/bin:$PATH
 cd "$(dirname "$0")/${1:?usage: ./build.sh <addin-folder>}"
 shift
-if [ -f build-cg/CMakeCache.txt ] && ! grep -q "$TC/share" build-cg/CMakeCache.txt; then
+if [ -f build-cg/CMakeCache.txt ] && ! grep -q "=$TC/" build-cg/CMakeCache.txt; then
     rm -rf build-cg
+fi
+# A new gint in the toolchain, or CG_CLEAN=1 (the chain's merges): everything is made again (build-cg/lto can stay: GCC compares
+# the code itself before it uses a part again)
+gint=$TC/share/fxsdk/sysroot/sh3eb-elf/lib/libgint-cg.a
+if [ -d build-cg ] && { [ -n "${CG_CLEAN:-}" ] || { [ -f "$gint" ] && [ "$gint" -nt build-cg/CMakeCache.txt ]; }; }; then
+    find build-cg -mindepth 1 -maxdepth 1 ! -name lto -exec rm -rf {} +
 fi
 # RIG1: the build id (branch, commit, time) that lib/remote.c answers "ver" with,
 # and that the rig finds in the file as CGBUILD:<id>
 # ccache (22 Dec): a rebuild after an edit takes seconds; every worktree and the giac / cmtest copies share the cache.
 if command -v ccache >/dev/null 2>&1 && [ -z "${CG_NO_CCACHE:-}" ]; then
-    export CMAKE_C_COMPILER_LAUNCHER=ccache CMAKE_CXX_COMPILER_LAUNCHER=ccache CCACHE_NOHASHDIR=1
+    export CMAKE_C_COMPILER_LAUNCHER=ccache CMAKE_CXX_COMPILER_LAUNCHER=ccache CCACHE_NOHASHDIR=1 CCACHE_BASEDIR=${PWD%/*}    # (the same file in another worktree is the same: its paths count from here)
     if [ -f build-cg/CMakeCache.txt ] && ! grep -q "COMPILER_LAUNCHER.*ccache" build-cg/CMakeCache.txt; then rm -rf build-cg; fi
 fi
 export CMAKE_BUILD_PARALLEL_LEVEL=${CG_JOBS:-8} MAKEFLAGS=-j${CG_JOBS:-8}
@@ -27,4 +33,11 @@ mkdir -p build-cg
 id="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo nogit)-$(git describe --always --dirty --abbrev=7 2>/dev/null || echo 0)-$(date +%m%d-%H%M)"
 echo "#define CG_BUILD \"$id\"" > build-cg/cg_build.h
 fxsdk build-cg "$@"
+# V200CORE: the add-in's parts, files of their own beside it (docs/ARCHITECTURE.md), and what they are for whoever sends them
+rm -f ./*.CGP parts.json
+if [ -f build-cg/parts/parts.json ]; then
+    cp build-cg/parts/*.CGP .
+    python3 ../lib/partsjson.py build-cg/parts/parts.json "$(grep -l "CGSET:$(sed -n 's/.*"set": "\([0-9a-f]*\)".*/\1/p' build-cg/parts/parts.json)" ./*.g3a | head -1 | cut -c3-)" "$id" parts.json
+    ls -la ./*.CGP
+fi
 ls -la *.g3a

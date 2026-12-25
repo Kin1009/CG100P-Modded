@@ -26,6 +26,7 @@ only when <gint/config.h> defines GINT_CU, so CG100+ builds on both.
      has neither. lib keeps today's code for the shared toolchain.
     python3 tests/gint1test.py [-v]"""
 import os, re, struct, subprocess, sys
+import scratch
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 VERB = '-v' in sys.argv
 GCU = os.path.expanduser(os.environ.get('GINT_CU_SRC', '~/dev/gint-cu'))
@@ -46,7 +47,7 @@ def read(p):
     except OSError: return ''
 
 # ---------------------------------------------------------------- 1. the key wait
-exe = '/tmp/gint1keys_%d' % os.getpid()
+exe = scratch.DIR + '/gint1keys_%d' % os.getpid()
 r = subprocess.run(['gcc', '-O1', '-w', '-DKEYS_HOST', '-DKEYS_TICKLESS', '-I', '../../lib', '-I', '../sim',
                     '-o', exe, '../../lib/keys.c', 'gint1keys.c'], capture_output=True, text=True)
 check(r.returncode == 0, 'gint1keys.c builds: ' + r.stderr[:300])
@@ -79,6 +80,8 @@ check(rw.get('first') == '500' and rw.get('next') == '50,50', 'works: RIGHT repe
 check(rw.get('press') == '100', 'works: RIGHT seen at 100 ms')
 check(num('timeout777', 'works', 'at') == 777 and num('timeout777', 'works', 'wakes') == 1, 'works: key_wait_timeout(777): one sleep, exactly 777 ms')
 check(num('presses', 'works', 'got') == 4 and num('presses', 'works', 'state') == 1, 'works: 4 presses, state stays 1')
+for m in ('works', 'never', 'storm'):
+    check(num('again', m, 'key') == 21 and 900 <= num('again', m, 'at') <= 916, '%s: a key let go between the scan and the sleep, pressed again: a new press (V200TEAR)' % m)
 # never: today's behaviour, then given up
 check(num('idle10s', 'never', 'wakes') == 625, 'never: 10 s idle = 625 wakes (as today)')
 check(abs(num('first', 'never', 'at') - 3000) <= 16 and num('first', 'never', 'key') == 50, 'never: press seen within a tick')
@@ -280,6 +283,7 @@ check('GINT_CU' not in read(os.path.join(inc0, 'config.h')) and not os.path.exis
       'shared toolchain: unchanged (no GINT_CU, no cu.h)')
 nm = os.path.join(TC1, 'bin/sh-elf-gcc-nm')   # the objects are LTO
 def syms(lib):
+    if not os.path.exists(nm): return ''
     r = subprocess.run([nm, lib], capture_output=True, text=True)
     return r.stdout if r.returncode == 0 else ''
 s1 = syms(os.path.join(TC1, 'share/fxsdk/sysroot/sh3eb-elf/lib/libgint-cg.a'))
@@ -288,7 +292,7 @@ for s in ('_cu_clock_ticks', '_cu_wait_until', '_cu_poweroff', '_cu_panic_entry'
     check(re.search(r' [TW] %s$' % s, s1, re.M) is not None, 'toolchain-gint1 libgint-cg.a defines %s' % s)
 check(s0 != '' and '_cu_clock_ticks' not in s0, 'shared libgint-cg.a: no cu_* (untouched)')
 keys = read('../../lib/keys.c'); sysc = read('../../lib/sys.c')
-check(re.search(r'#if defined\(GINT_CU\) \|\| defined\(KEYS_TICKLESS\).*#define KEY_IDLE\(left\) cg_idle_for.*#else\s*#define KEY_IDLE\(left\) cg_idle\(\)', keys, re.S) is not None,
+check(re.search(r'#if defined\(GINT_CU\) \|\| defined\(KEYS_TICKLESS\).*cg_idle_for\(ms\);.*#define KEY_IDLE\(left\) key_idle.*#else\s*#define KEY_IDLE\(left\) cg_idle\(\)', keys, re.S) is not None,
       'keys.c: cg_idle_for only on GINT_CU; cg_idle() as before otherwise')
 check(re.search(r'void cg_idle_for\(int ms\)\s*\{\s*#if defined\(GINT_CU\) && GINT_CU >= 1.*#else\s*\(void\)ms;\s*idle_tick\(\);', sysc, re.S) is not None,
       'sys.c: cg_idle_for() is the old tick without GINT_CU')
@@ -306,7 +310,7 @@ check(all(f in cuc for f in ('cu_keywake_count', 'dupdate_rect', 'gint_world_swi
       'cucheck measures every gint-cu feature named in DEVICE-TODO')
 g3a = '../CGOS.g3a'
 if os.path.exists(g3a):
-    check(os.path.getsize(g3a) < 3 << 20, 'CGOS.g3a under 3 MiB (%d B)' % os.path.getsize(g3a))
+    check(os.path.getsize(g3a) <= 0x377000, 'CGOS.g3a in what the loader copies to RAM (%d B)' % os.path.getsize(g3a))
 
 print('gint1test: passed %d of %d' % (ok, tot))
 sys.exit(0 if ok == tot else 1)

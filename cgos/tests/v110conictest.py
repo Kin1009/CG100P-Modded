@@ -13,6 +13,7 @@
 8. bad     values out of a form's condition: "Invalid Setting", never a graph; Modify keeps the last good value
 Prints 'passed N of M'."""
 import io, json, os, re, shutil, subprocess, sys, tempfile
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image
@@ -32,7 +33,7 @@ def run(keys, **kw):
     env = {k: v for k, v in os.environ.items() if not k.startswith('SIM_')}
     env.update(SIM_APP='os', SIM_TEXTLOG='1', SIM_RAD='1')
     env.update(kw)
-    p = subprocess.run([SIM] + keys.split(), capture_output=True, timeout=180, env=env, cwd='/tmp')
+    p = subprocess.run([SIM] + keys.split(), capture_output=True, timeout=180, env=env, cwd=scratch.DIR)
     return p.returncode, p.stdout, p.stderr.decode('latin-1')
 
 def last_texts(err):
@@ -91,7 +92,7 @@ SCR = {'types': '8', 'cartesian': '8 OK DOWN', 'polar': '8 DOWN OK', 'param': '8
        'trace': P0 + GRAPH + 'TOOLS 3', 'modify': P0 + GRAPH + 'TOOLS 4 RIGHT', 'asym': HY + GRAPH + 'TOOLS 2 4', 'typing': P0 + ' UP 1 2'}
 def one(a):
     t, n = a
-    lg = '/tmp/v110conic_%d_%d_%s.log' % (os.getpid(), t, n)
+    lg = scratch.DIR + '/v110conic_%d_%d_%s.log' % (os.getpid(), t, n)
     rc, _, _ = run(SCR[n], SIM_THEME=str(t), SIM_THEMECHECK='1', SIM_THEMELOG=lg)
     bad = open(lg).read().strip() if os.path.exists(lg) else ''
     if os.path.exists(lg): os.remove(lg)
@@ -115,12 +116,12 @@ mk, hm, mn, ob = (open('../' + f).read() for f in ('tools/mkpacked.py', 'src/hom
 pa = open('../src/packed_assets.c').read()
 rest = pa[:pa.index('#define NPACKED')].count('{ &img_') and [m for m in re.findall(r'\{ &img_(\w+), lz_', pa)]
 cut = len(rest) - sum(int(re.search(r'#define %s (\d+)' % n, pa).group(1)) for n in ('NLAZY', 'NONE', 'NREST'))
-check('start: only LZ pictures and HOME\'s first screen are unpacked before HOME (home_u0, u1, sel, solve zlib)',
-      {'home_u0', 'home_u1', 'home_sel', 'home_solve'} <= set(rest[:cut]) and 'home_u2' in rest[cut:] and 'stat_tabs' in rest[cut:], rest[:cut])
+check('start: only LZ pictures and HOME\'s first screen are unpacked before HOME (home_u0, u1, lit, solve zlib)',
+      {'home_u0', 'home_u1', 'home_lit', 'home_solve'} <= set(rest[:cut]) and {'home_u2', 'home_sel'} <= set(rest[cut:]) and 'stat_tabs' in rest[cut:], rest[:cut])
 loop = hm[hm.index('static int home_pick(void)'):]        # (V110PYTHON: home_run calls it)
 check('start: ... the rest once HOME is drawn, before its first key; before a resumed app; before the tour; before cells 17-22',
       loop.index('else draw();') < loop.index('assets_unpack_rest();') < loop.index('key_wait();') and 'if(i >= 16) assets_unpack_rest();' in hm
-      and mn.index('if(resume >= 0) assets_unpack_rest();') < mn.index('home_run()') and ob.rindex('assets_unpack_rest();') < ob.rindex('onb_run();'))
+      and mn.index('if(resume >= 0) assets_unpack_rest();') < mn.index('home_run()') and ob.rindex('assets_unpack_rest();') < ob.rindex(' run();'))
 
 #--- 4. Full Screen ----------------------------------------------------------------------------------
 for n, k in SCR.items():

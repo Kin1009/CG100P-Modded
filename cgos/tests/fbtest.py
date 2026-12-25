@@ -15,7 +15,7 @@
    --fuzz: instead, 3000 random problems (half of them with wrong point and
    force numbers and broken texts) through the sanitizer build: no crash.
    --keys: instead, 400 random key sequences on the screens with a sanitizer
-   build of the simulator (built to /tmp, then the usual one is rebuilt)."""
+   build of the simulator (built apart, then the usual one is rebuilt)."""
 import os, random, re, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = HERE + '/../src'
@@ -28,6 +28,7 @@ except ImportError:
     if os.path.exists(py) and sys.executable != py:
         os.execv(py, [py] + sys.argv)
     raise
+import scratch
 
 TH = 'theta'
 # name, the problem (harness lines), answers {unknown: SymPy text}, sentences that must appear
@@ -621,7 +622,7 @@ def screens():
 def build():
     cas = [SRC + '/' + f for f in ('cas.c', 'cas_alg.c', 'cas_int.c', 'cas_trig.c', 'cas_ineq.c', 'cas_sim.c',
                                    'cas_series.c', 'cas_ode.c', 'cas_tools.c')]
-    exe = '/tmp/fbtest_%d' % os.getuid()
+    exe = scratch.DIR + '/fbtest_%d' % os.getuid()
     subprocess.run(['gcc', '-w', '-O1', '-g', '-fsanitize=address,undefined', '-DFB_HOST', '-I' + SRC, '-o', exe,
                     HERE + '/fbtest.c', SRC + '/x_freebody.c'] + cas + ['-lm'], check=True)
     return exe
@@ -678,7 +679,7 @@ def fuzz(exe):
 def keys_fuzz():
     """random keys in Free Body, from empty and from three filled-in problems"""
     import shutil
-    sim = '/tmp/fbsim_asan_%d' % os.getuid()
+    sim = scratch.DIR + '/fbsim_asan_%d' % os.getuid()
     subprocess.check_call([HERE + '/../sim/build.sh', '-fsanitize=address,undefined'])
     shutil.copy(HERE + '/../sim/build/sim', sim)
     subprocess.check_call([HERE + '/../sim/build.sh'])

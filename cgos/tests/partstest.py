@@ -1,0 +1,250 @@
+#!/usr/bin/env python3
+"""V200CORE: the parts that are files of their own (src/parts.h, docs/ARCHITECTURE.md), on the calculator build in cgemu
+with Casio's OS and the loader that came out with 1.0.0: opened from storage, and what happens with a file that is not
+there, from another build, damaged, cut off, or replaced while its part is open; with several parts open, and with no memory left.
+    tests/partstest.py [-v] [giac]       giac: the build that runs from flash (tools/build-giac.sh), on 15 MB of storage
+Prints 'passed N of M'."""
+import json, os, re, struct, sys, zlib
+GIAC = 'giac' in sys.argv[1:]
+os.environ['CG_V200ANIM_WORK'] = os.path.join(os.environ.get('CG_V200ANIM_WORK') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out'), 'partsgiac' if GIAC else 'partsemu')      # (the two run at once)
+from concurrent.futures import ThreadPoolExecutor
+import v200animemu as A
+VERB = '-v' in sys.argv
+passed = total = 0
+def check(name, ok, info=''):
+    global passed, total
+    total += 1
+    passed += bool(ok)
+    if not ok or VERB: print('%-4s %s %s' % ('ok' if ok else 'FAIL', name, info if not ok or VERB else ''))
+
+CG = os.path.join(A.HERE, '..')
+DIR = os.path.join(CG, 'parts-giac') if GIAC else CG
+G3A, ELF = (os.path.join(CG, 'CGOS-giac.g3a'), A.GIAC_ELF) if GIAC else (A.E.NORMAL, A.ELF)
+need = [p for p in A.missing() + [G3A, ELF, DIR + '/parts.json'] if not os.path.exists(p)]
+if need:
+    print('needs: %s' % need)
+    sys.exit(1)
+A.build()
+def sym(n):
+    try: return A.sym(n, ELF)
+    except KeyError: return next(v for k, v in A._sym[ELF].items() if k.startswith(n + '.'))       # (link-time optimised: name.lto_priv.0)
+FILE = {'python': 'CGPYTHON.CGP', 'maths': 'CGMATHS.CGP', 'further': 'CGFURTH.CGP', 'sciences': 'CGCHEM.CGP', 'biology': 'CGBIO.CGP', 'physics': 'CGPHYS.CGP', 'gcse': 'CGGCSE.CGP', 'cs': 'CGCS.CGP', 'disc': 'CGDISC.CGP', 'apps': 'CGAPPS.CGP'}
+def setting(n):                         # its number in set_v (settings.h's list, in order)
+    h = re.sub(r'/\*.*?\*/', '', open(os.path.join(CG, 'src', 'settings.h')).read(), flags=re.S)
+    return re.findall(r'SI_\w+', re.search(r'enum \{([^}]*SI_ANGLE.*?)\}', h, re.S).group(1)).index(n)
+data = lambda f: open(os.path.join(DIR, f), 'rb').read()
+
+#--- the files as the format says (docs/ARCHITECTURE.md)
+j = json.load(open(DIR + '/parts.json'))
+core = open(G3A, 'rb').read()
+if not GIAC: check('the core is under what every loader copies to RAM', len(core) - 0x7000 <= 0x370000, len(core))
+check('the core has the mark once', re.findall(rb'CGSET:([0-9a-f]{8})', core) == [j['set'].encode()])
+check('every part has its file', sorted(p['file'] for p in j['parts']) == sorted(f for f in os.listdir(DIR) if f.endswith('.CGP')))
+packs = []                              # as in part_list: [(pack, file)]
+for p in j['parts']:
+    b = data(p['file'])
+    size, head = struct.unpack('>II', b[8:16])
+    n = struct.unpack('>H', b[64:66])[0]
+    check('%s: header' % p['file'], b[:8] == b'CGPARTS\x01' and size == len(b) == p['size'] and head == 96 + 32 * n and b[16:24].decode() == j['set'])
+    check('%s: sums' % p['file'], struct.unpack('>I', b[92:96])[0] == zlib.crc32(b[:92] + b'\0' * 4 + b[96:head]) and struct.unpack('>I', b[68:72])[0] == zlib.crc32(b[head:]))
+    for i in range(n):
+        at, zlen, ln, crc, _ = struct.unpack('>5I', b[96 + 32 * i + 12:96 + 32 * i + 32])
+        packs.append((b[96 + 32 * i:96 + 32 * i + 12].rstrip(b'\0').decode(), p['file']))
+        check('%s: part %d' % (p['file'], i), at + zlen <= len(b) and zlib.crc32(b[at:at + zlen]) == crc and at % 4 == 0)
+
+#--- on the emulated calculator
+LET = dict(zip('ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'XTT FRAC SQRT POW SQUARE EXP COMMA SIN COS TAN LPAR RPAR 7 8 9 4 5 6 MUL DIV 1 2 3 PLUS MINUS 0'.split()))
+word = lambda w: ['press=CATALOG', 'wait=900'] + [x for c in w for x in ('press=' + LET[c], 'wait=900')]
+# how each file is opened from HOME, and a pack that is open then
+OPEN = {'python': ['press=POW', 'wait=2500', 'press=NEXTTAB', 'wait=4500'],
+        'maths': word('TANGENT') + ['press=DOWN', 'wait=600'] * 2 + ['press=OK', 'wait=3500'],
+        'sciences': word('TITRATION') + ['press=OK', 'wait=2500'],
+        'further': word('EIGENV') + ['press=OK', 'wait=3500'],
+        'biology': word('MITOTIC') + ['press=OK', 'wait=2500'],
+        'physics': word('PHOTON') + ['press=DOWN', 'wait=600', 'press=OK', 'wait=2500'],
+        'gcse': ['poke=%x:02' % (sym('set_v') + setting('SI_SUBJ') + 6)] + word('TAGGED') + ['press=OK', 'wait=2500'],       # (GCSE Maths is taken, with AQA)
+        'cs': word('TURING') + ['press=OK', 'wait=2500'],
+        'disc': word('KRUSKAL') + ['press=OK', 'wait=2500'],
+        'apps': ['press=COMMA', 'wait=2500']}
+PACK = {'python': 'pyplus', 'maths': 'solve', 'further': 'furth', 'sciences': 'chem', 'biology': 'bio', 'physics': 'phys', 'gcse': 'gcse', 'cs': 'cs', 'disc': 'disc', 'apps': 'apps'}
+DONE = ['peek=%x:4' % sym('late_%s_done' % n) for n, _ in packs]
+WHYS = ['peek=%x:%d' % (sym('part_failed'), len(packs))]
+def peeks(o): return [int(x.replace(' ', ''), 16) for x in re.findall(r'^peek \w+ ((?:\w\w ?)+)', o, re.M)]
+def calls(o):                           # when a watched function was called (the emulator can stop twice at one call, a slice of 1 ms apart)
+    t = sorted({float(t) for t in re.findall(r'^BP \w+ ([\d.]+) ', o, re.M)})
+    return [x for i, x in enumerate(t) if not i or x - t[i - 1] > 1.5]
+def opened(v): return {n for (n, _), x in zip(packs, v) if x}
+def why(v, n): return v >> 8 * (len(packs) - 1 - [p for p, _ in packs].index(n)) & 255
+# (how the test knows that a script ran, and ran right: 'right' ends in an error if the sum is wrong, 'wrong' if it is right)
+SCRIPTS = {k: os.path.join(A.WORK, 'job_%s.py' % k) for k in ('right', 'wrong')}
+for k, f in SCRIPTS.items(): open(f, 'w').write('n=0\nfor i in range(300): n+=i*i\nprint(n)\nif n%s8955050: 1/0\n' % ('!=' if k == 'right' else '=='))
+def other(good):
+    b = bytearray(good)
+    b[16:24] = b'00000000'
+    b[92:96] = b'\0' * 4
+    head = struct.unpack('>I', b[12:16])[0]
+    for i in range(struct.unpack('>H', b[64:66])[0]): b[struct.unpack('>I', b[96 + 32 * i + 12:96 + 32 * i + 16])[0] + 100] ^= 1       # (its code is not this build's)
+    b[92:96] = struct.pack('>I', zlib.crc32(bytes(b[:head])))
+    return bytes(b)
+def damaged(good):
+    b = bytearray(good)
+    for i in range(struct.unpack('>H', b[64:66])[0]):
+        at, zlen = struct.unpack('>II', b[96 + 32 * i + 12:96 + 32 * i + 20])
+        b[at + zlen // 2] ^= 0x10
+    return bytes(b)
+MAKE = {'there': lambda g: g, 'missing': None, 'other': other, 'damaged': damaged, 'short': lambda g: g[:len(g) // 3], 'empty': lambda g: b'\0' * 40}
+WHY = {'there': 0, 'missing': 1, 'other': 2, 'damaged': 3, 'short': 3, 'empty': 3}
+def variant(name, f):
+    p = os.path.join(A.WORK, '%s_%s' % (name, f))
+    b = MAKE[name](data(f))
+    if not os.path.exists(p) or open(p, 'rb').read() != b: open(p, 'wb').write(b)
+    return p
+def state(files=True, started=True):
+    """CG100+'s HOME with every part installed, or with none; started=False: the OS's menu, CG100+ not started yet"""
+    return A.installed('p_%d_%d' % (files, started), {}, g3a=G3A, files=((SCRIPTS['right'], 'module.py'),) + (tuple((variant('there', f), f) for f in FILE.values()) if files else ()), start=started, parts=False)
+START = ['launch=CGOS.g3a', 'wait=2500']
+def with_(name, which, more=()):
+    """the driver's steps to CG100+'s HOME with every part installed, but which's file as name says (more: and these files)"""
+    if name == 'there' and not more: return ['load=' + state()]
+    put = [] if name == 'there' else [(variant(name, FILE[which]), FILE[which])] if name != 'missing' else [(variant('there', f), f) for w, f in FILE.items() if w != which]
+    return ['load=' + state(name != 'missing', False)] + ['put=%s:%s' % p for p in put + list(more)] + START
+
+def run_python(name, plus, script='right'):
+    shot = os.path.join(A.WORK, 's_%s_%d_%s.png' % (name, plus, script))
+    o = A.drv(*with_(name, 'python', [(SCRIPTS[script], 'module.py')] if script != 'right' else []), 'poke=%x:%s' % (sym('os_extras'), '01' if plus else '00'),
+              *OPEN['python'], *DONE, 'peek=%x:1' % sym('mpy_ok'), *WHYS, 'shot=' + shot)
+    return peeks(o), o
+def run_other(name, which):
+    o = A.drv(*with_(name, which), *OPEN[which], *DONE, *WHYS, 'shot=%s/s_%s_%s.png' % (A.WORK, name, which))
+    return peeks(o), o
+for a in ((), (False,), (True, False), (False, False)): state(*a)
+names = ['there', 'missing', 'other', 'damaged'] + ([] if GIAC else ['short', 'empty'])
+jobs = [('py', n, p, 'right') for n in names for p in ((1,) if GIAC and n != 'there' else (1, 0))] + [('py', 'there', p, 'wrong') for p in (1, 0)]
+jobs += [('of', n, w) for n in names for w in ('maths', 'further', 'sciences', 'biology', 'physics', 'gcse', 'cs', 'disc', 'apps') if n != 'missing']
+ex = ThreadPoolExecutor(int(os.environ.get('CG_PARTS_JOBS', '4')))
+for job, (v, o) in zip(jobs, ex.map(lambda a: (run_python if a[0] == 'py' else run_other)(*a[1:]), jobs)):
+    kind, name, arg, *script = job
+    n = len(packs)
+    if kind == 'py':
+        pack, w = 'pyplus' if arg else 'python', '%s, %s' % (name, '1.29' if arg else '1.9.4')
+        if len(v) < n + 2: check(w + ': ran', False, o[-300:]); continue
+        if script == ['wrong']: check(w + ': the sum is right (2)', v[n] == 0, v); continue
+        if name == 'there': check(w + ': the sum is right (1)', v[n] == 1, v)
+    else:
+        pack, w = PACK[arg], '%s, %s' % (name, FILE[arg])
+        if len(v) < n + 1: check(w + ': ran', False, o[-300:]); continue
+    check(w + ': no crash', 'FAULT' not in o, o[-400:])
+    check(w + (': opened' if not WHY[name] else ': not opened'), (pack in opened(v)) == (not WHY[name]), v)
+    check(w + ': why', why(v[-1], pack) == WHY[name], v)
+
+#--- a file that isn't there: no row of it in the search, and no message; storage is asked when an app is opened or the search, not at each key
+rows = '%x' % sym('part_seen')
+fr = ['%x' % sym(n) for n in ('file_read_part', 'file_find')]
+o = A.drv('load=' + state(False), 'slice=1', *['bpt=%s:50' % f for f in fr], 't0', 'press=CATALOG', 'wait=900', 'peek=%s:%d' % (rows, len(packs)), *word('TITR')[2:], *DONE, 'shot=%s/s_none.png' % A.WORK)
+v = peeks(o)
+hits = calls(o)
+check('nothing installed: the search has looked once', v[:1] == [int('02' * len(packs), 16)] and len(hits) == 1 and hits[0] < 900, (v, hits))
+check('nothing installed: nothing opened', not opened(v[1:]) and 'FAULT' not in o, v)
+o = A.drv('load=' + state(), 'slice=1', *['bpt=%s:50' % f for f in fr], 't0', *word('TITR'), *DONE)
+check('all installed: the search opens no part, and HOME had looked for its icons', len(peeks(o)) == len(packs) and not opened(peeks(o)) and not calls(o), o[-300:])
+o = A.drv(*with_('missing', 'python'), 'press=POW', 'wait=2500', 'press=NEXTTAB', 'wait=2000', 'press=OK', 'wait=1000', 'slice=1', *['bpt=%s:50' % f for f in fr], 't0',
+          *[x for k in '1234' for x in ('press=' + k, 'wait=500')])
+check('missing: no file calls at a key', 't0' in o and not calls(o), o[-300:])
+
+#--- the numbers on the full-screen menus are the core's: Database and Distribution don't open Geometry and Financial's file (V200KIN173)
+o = A.drv('load=' + state(), 'press=SQRT', 'wait=2500', 'press=HOME', 'wait=1500', 'press=3', 'wait=1500', *DONE)
+check('a menu with numbers opens nothing of the apps', len(peeks(o)) == len(packs) and 'apps' not in opened(peeks(o)) and 'FAULT' not in o, o[-300:])
+
+#--- Calculate: a plain sum opens nothing and reads nothing; an equation opens the symbolic maths once; without it, one message and the sum before stands
+keys = lambda s: [x for k in s.split() for x in ('press=' + k, 'wait=400')]
+SUM, EQ = keys('1 PLUS 2 EXE') + ['wait=1500'], keys('XTT SQUARE SHIFT LPAR 9 EXE') + ['wait=3500']
+reads = ['slice=1', *['bpt=%s:50' % f for f in fr], 't0']
+o = A.drv('load=' + state(), 'press=OK', 'wait=2500', *reads, *SUM, *DONE)
+check('a plain sum opens nothing, reads nothing', not opened(peeks(o)) and 't0' in o and not calls(o), o[-300:])
+o = A.drv('load=' + state(), 'press=OK', 'wait=2500', *EQ, *DONE, *reads, *EQ, *DONE, 'peek=%x:4' % sym('cas_ans_len'), 'shot=%s/s_calc.png' % A.WORK)
+v = peeks(o)
+check('an equation in Calculate opens the symbolic maths only', len(v) == 2 * n + 1 and opened(v[:n]) == {'cas'} == opened(v[n:2 * n]) and 'FAULT' not in o, (v, o[-300:]))
+check('... has a symbolic Ans, and the second reads nothing', 0 < v[-1] < 4096 and not calls(o), (v, o[-300:]))
+o = A.drv('load=' + state(False), 'press=OK', 'wait=2500', *SUM, *EQ, 'press=BACK', 'wait=600', *DONE, 'peek=%x:4' % sym('cas_ans_len'), 'shot=%s/s_calc_none.png' % A.WORK)
+v = peeks(o)
+check('... and without its file nothing is opened, Ans stays the number', len(v) == n + 1 and not opened(v[:n]) and v[-1] == 0xffffffff and 'FAULT' not in o, (v, o[-300:]))
+
+o = A.drv(*with_('missing', 'maths'), 'poke=%x:01' % (sym('set_v') + setting('SI_HOMEQ')), 'press=HOME', 'wait=1500', 'press=BACK', 'wait=600', 'bpt=%x:9' % sym('can_not'), 't0', 'press=0', 'wait=1500', *DONE, 'shot=%s/s_question_none.png' % A.WORK,
+          'press=BACK', 'wait=600', *SUM, *DONE)
+check('Question without its file: said once, and CG100+ goes on', len(calls(o)) == 1 and len(peeks(o)) == 2 * n and not opened(peeks(o)[:n]) and 'FAULT' not in o, o[-300:])
+
+#--- its file is replaced by another build's, taken away or put there while CG100+ runs (its own file functions do it: a script may not touch these files)
+def swapped(name, which, before, after):
+    """before: keys; then which's file becomes name's; after: keys. The file is put there under another name and renamed by a call of file_rename"""
+    f = FILE[which]
+    path = [(variant('there', f), 'OTHER.TMP')] if name == 'comes' else [(variant(name, f), 'OTHER.TMP')] if name != 'missing' else []
+    calls = ([] if name == 'comes' else ['call=%x@%x:%s' % (sym('file_delete'), sym('key_wait_timeout'), f)]) + (['call=%x@%x:OTHER.TMP,%s' % (sym('file_rename'), sym('key_wait_timeout'), f)] if path else [])
+    return A.drv(*with_('missing' if name == 'comes' else 'there', which, path), *before, *DONE, *calls, *after, *DONE, *WHYS, 'shot=%s/s_swap_%s_%s.png' % (A.WORK, name, which))
+line = [x for k in ('1', 'PLUS', '2', 'EXE') for x in ('press=' + k, 'wait=300')] + ['wait=2500']
+for name in ('missing', 'other'):
+    o = swapped(name, 'python', OPEN['python'], line)
+    v = peeks(o)
+    check('its file %s while it is open: it goes on' % name, len(v) == 2 * n + 1 and 'pyplus' in opened(v[:n]) and 'pyplus' in opened(v[n:]) and 'FAULT' not in o and o.count('call ok') == (1 if name == 'missing' else 2), (v, o[-300:]))
+    o = swapped(name, 'python', [], OPEN['python'])
+    v = peeks(o)
+    check('its file %s before it is opened: said' % name, len(v) == 2 * n + 1 and not opened(v[n:]) and why(v[-1], 'pyplus') == WHY[name] and 'FAULT' not in o, (v, o[-300:]))
+o = swapped('comes', 'sciences', word('TITR') + ['press=BACK', 'wait=900'], OPEN['sciences'])
+v = peeks(o)
+check('a file that comes while CG100+ runs is found', len(v) == 2 * n + 1 and 'chem' in opened(v[n:]) and 'FAULT' not in o, (v, o[-300:]))
+
+#--- the core's own file is taken away while it runs (as when the loader got it over the cable, with no file at all), or has another name
+if not GIAC:
+    o = A.drv('load=' + state(), 'call=%x@%x:CGOS.g3a' % (sym('file_delete'), sym('key_wait_timeout')), 'ls', *OPEN['sciences'], *DONE)
+    check("the core's file is gone while it runs: parts open", 'call ok 0' in o and 'chem' in opened(peeks(o)) and 'FAULT' not in o, o[-300:])
+    o = A.drv('load=' + state(True, False), 'put=%s:PLUS.g3a' % G3A, 'launch=PLUS.g3a', 'wait=2500', *OPEN['sciences'], *DONE)
+    check('the core under another name: parts open', 'launch PLUS.g3a settled true' in o and 'chem' in opened(peeks(o)) and 'FAULT' not in o, o[-300:])
+
+#--- several at once, one after the other from HOME; storage is written in between (the settings, the script), what is open still runs
+every = [x for w in ('maths', 'python', 'sciences', 'maths') for x in OPEN[w] + DONE + ['shot=%s/s_all_%s.png' % (A.WORK, w), 'press=HOME', 'wait=1500']]
+o = A.drv('load=' + state(), *every)
+v, n = peeks(o), len(packs)
+got = [opened(v[i:i + n]) for i in range(0, len(v), n)]
+check('two files open at once', len(got) == 4 and {'pyplus', 'chem'} <= got[2] and 'FAULT' not in o, (got, o[-300:]))
+check('one after the other: each opens, closing what it needs the memory of', len(got) == 4 and 'solve' in got[0] and 'pyplus' in got[1] and 'solve' in got[3], got)
+
+#--- no memory: what is open and not in use is closed; too little even then is said, and all goes on once there is memory again
+o = A.drv('load=' + state(), 'peek=%x:64' % sym('arenas'))
+ptrs = struct.unpack('>16I', bytes.fromhex(re.search(r'^peek \w+ ((?:\w\w ?)+)', o, re.M).group(1).replace(' ', '')))
+ptrs = [p for p in ptrs if p]
+o = A.drv('load=' + state(), *['peek=%x:20' % p for p in ptrs])
+arenas = [struct.unpack('>5I', bytes.fromhex(x.replace(' ', ''))) for x in re.findall(r'^peek \w+ ((?:\w\w ?)+)', o, re.M)]
+o = A.drv('load=' + state(), *['peek=%x:4' % a[4] for a in arenas])
+ld1 = [p for p, x in zip(ptrs, re.findall(r'^peek \w+ ((?:\w\w ?)+)', o, re.M)) if bytes.fromhex(x.replace(' ', '')) == b'_ld1']
+check('the heap that parts use', len(ld1) == 1, ptrs)
+if ld1:
+    was = arenas[ptrs.index(ld1[0])][0]
+    none = struct.unpack('>I', bytes.fromhex(re.search(r'^peek \w+ ((?:\w\w ?)+)', A.drv('load=' + state(), 'peek=%x:4' % sym('kmalloc_arena_osheap')), re.M).group(1).replace(' ', '')))[0]
+    full, free = 'poke=%x:%08x' % (ld1[0], none), 'poke=%x:%08x' % (ld1[0], was)
+    home = ['press=HOME', 'wait=1500']
+    o = A.drv('load=' + state(), *OPEN['sciences'], *DONE, *home, full, 'bpt=%x:9' % sym('can_not'), *OPEN['maths'], *DONE, 'shot=%s/s_full.png' % A.WORK,
+              free, 'press=BACK', 'wait=900', *home, *OPEN['maths'], *DONE, 'shot=%s/s_free.png' % A.WORK, *home, *OPEN['sciences'], *DONE, 'shot=%s/s_again.png' % A.WORK)
+    v = peeks(o)
+    check('no memory: no crash', 'FAULT' not in o and len(v) == 4 * n, (v, o[-300:]))
+    if len(v) == 4 * n:
+        check('no memory: the one not in use was closed first', 'chem' in opened(v[:n]) and not opened(v[n:2 * n]), v)
+        check('no memory: said, once', len(calls(o)) == 1, v)
+        check('memory again: it opens', 'solve' in opened(v[2 * n:3 * n]), v)
+        check('memory again: the one that was closed opens too', 'chem' in opened(v[3 * n:]), v)
+#--- My Subjects (V200SUBJ): the installer's answers, put beside the parts, are taken over at the next start, saved, and deleted once they are;
+#    and what HOME reads for it shows no busy ring on the status bar
+from PIL import Image
+ring = lambda p: sum(x != (0, 0, 0) for x in Image.open(p).convert('RGB').crop((354, 1, 384, 22)).getdata())
+ANS = os.path.join(A.WORK, 'CGSUBJ.TXT')
+open(ANS, 'w', newline='').write('CG100+ subjects 1\r\nmaths=edexcel\r\nphysics\r\nastronomy=aqa\r\n')
+SHOT = '%s/s_subj_%%d.png' % A.WORK
+taken = 'peek=%x:7' % (sym('set_v') + setting('SI_SUBJ'))
+o = A.drv('load=' + state(True, False), 'put=%s:CGSUBJ.TXT' % ANS, *START, 'panel=' + SHOT % 1, taken, 'wait=9000', 'panel=' + SHOT % 2,
+          'press=HOME', 'wait=300', 'press=TOOLS', 'wait=500', 'press=OK', 'wait=3000', 'press=EXE', 'wait=3000', taken,       # (left, and started again from the loader's list)
+          'call=%x@%x:CGSUBJ.TXT' % (sym('file_size'), sym('key_wait_timeout')), 'press=DOWN', 'wait=600')
+v = peeks(o)
+check("the installer's answers: Edexcel and Physics, nothing else", v[:1] == [0x03010101020101], (['%x' % x for x in v], o[-300:]))
+check('... still so after the next start', v[1:] == v[:1] and 'FAULT' not in o, (['%x' % x for x in v], o[-300:]))
+check('... and the file is gone', re.search(r'call ok -\d', o), o[-600:])
+check('no busy ring on HOME after a start', not ring(SHOT % 1) and not ring(SHOT % 2), (ring(SHOT % 1), ring(SHOT % 2)))
+if VERB: print('pictures in', A.WORK)
+print('passed %d of %d' % (passed, total))

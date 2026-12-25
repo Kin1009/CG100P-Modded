@@ -16,8 +16,8 @@ The calculator only reads both, apart from Delete.
 is not there yet, so it is there to find the first time the calculator is plugged in.
 
 **Putting files there.** In My files, TOOLS > Add files (or OK on the empty list) says "Plug the USB cable into
-this calculator and a computer". When the cable goes in, CG100+ opens the OS's own Select Connection Mode;
-choose USB Flash and the calculator is a USB drive on the computer. Drag files into "My files", eject the
+this calculator and a computer". When the cable goes in, CG100+ starts the OS's own USB Flash (EXE starts it if the cable was
+in already), and the calculator is a USB drive on the computer. Drag files into "My files", eject the
 calculator on the computer (or unplug it after ending the connection there), and My files comes straight back
 with the new files listed. On an OS that CG100+ does not know (only 02.20 is), Add files gives the steps from
 Casio's HOME instead: exit CG100+, plug in, choose USB Flash, drag the files in, eject, open My Files again.
@@ -64,6 +64,15 @@ wrong; one that stops early shows the part that was there. Timings (cgemu, at th
 emulator takes for the calculator): a 3.2 MB 12-megapixel phone JPEG 7-8 s, a phone screenshot (1170 x 2532
 PNG) about 3 s, a 12-megapixel PNG about 14 s (every row of a PNG must be unpacked); a real calculator may be
 quicker (DEVICE-TODO).
+
+## Looking for words (V200NOTEFIND)
+
+A letter key in My files opens the search: letters, digits, [.] for a space. Files with all the words in their title come
+first, then the notes, formula sheets and tables that have them in their text, each with the line they stand in. Capitals,
+accents and apostrophes don't matter, `-` and `_` count as spaces, Greek letters go by their names (theta). PDFs and pictures
+are found by their title only. OK opens a file at the place; OK again goes to the next one; TOOLS > Find looks for another
+word in the open file. Nothing is kept on the storage: the files are read when the search runs (AC stops it), through one
+fixed buffer, so an edited or deleted file is never found by what it used to say.
 
 ## The CUDB folder (the installer)
 

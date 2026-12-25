@@ -136,7 +136,7 @@ check('solve(model=14): the reading in the Working', any(PI + ' inside sin: radi
 # --- Q8b
 r = rows(L['s:exceeds'])
 check('"exceeds" lists solve() first', bool(r) and r[0][0].startswith('solve()'), r[:3])
-check('Q8b hint names the > keys', has(L['q8b_hint'], '&gt; &lt;: CATALOG All&gt;Symbol') or has(L['q8b_hint'], '> <: CATALOG All>Symbol'), strings(L['q8b_hint'])[-2:])
+check('Q8b hint names the > keys', has(L['q8b_hint'], '|x|: SHIFT CATALOG, then the list'), strings(L['q8b_hint'])[-2:])
 check('Q8b answer: 300.22<T<408.78', has(L['q8b'], '300.22&lt;T&lt;408.78') or has(L['q8b'], '300.22<T<408.78'), strings(L['q8b']))
 check('Q8b answer: the pieces in two periods', has(L['q8b'], '{0' + LE + 'T') and (has(L['q8b'], '665.22&lt;T' + LE + '730}') or has(L['q8b'], '665.22<T' + LE + '730}')))
 check('Q8b row: Each lasts 108.55945', has(L['q8b'], 'Each lasts 108.55945'))
@@ -149,7 +149,7 @@ check('Q8b Working: the equation H = 14 (M1)', any(l.startswith('Equation:') and
 # --- Q4b
 r = rows(L['s:inequality'])
 check('"inequality" lists solve() first', bool(r) and r[0][0].startswith('solve()'), r[:3])
-check('Q4b hint names |x| once typing', has(L['q4b_hint'], '|x|: Numeric Calc'))
+check('Q4b hint names |x| once typing', has(L['q4b_hint'], '|x|: SHIFT CATALOG'))
 check('Q4b hint: the example while empty', has(L['q4b_empty'], 'equation: like 2ln'))
 check('Q4b answer {2<x<4}', has(L['q4b'], '{2&lt;' + X + '&lt;4}') or has(L['q4b'], '{2<' + X + '<4}'), strings(L['q4b'])[-3:])
 w = [l.replace('&lt;', '<').replace('&gt;', '>') for l in work(L['q4b_w'])]

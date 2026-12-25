@@ -19,6 +19,7 @@
 --sheets DIR: also writes a screenshot sheet per theme (DIR/<theme>.png) and one of all (DIR/all.png).
 Prints 'passed N of M'."""
 from tabline import norm
+import scratch
 import io, itertools, math, os, re, struct, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageDraw
@@ -168,7 +169,8 @@ check('System > CG100+ has a Theme row showing Light', rc == 0 and re.search(r'T
       and re.search(r'TEXT \d+ \d+ Light\n', log))
 rc, ppm, log = run('DOWN DOWN DOWN DOWN RIGHT RIGHT OK DOWN DOWN DOWN DOWN OK', vanilla=True)
 check('vanilla Display Settings: Casio\'s one row (no Theme, no Full Screen: SET2, they are in System > CG100+)',
-      rc == 0 and 'Theme' not in log and 'Full Screen' not in log and 'Backlight Level' in log)
+      rc == 0 and 'Theme' not in log and 'Full Screen' not in log and 'System Manager' in log
+      and ppm != run('DOWN DOWN DOWN DOWN RIGHT RIGHT OK DOWN DOWN DOWN DOWN', vanilla=True)[1])        # (V110KEYS: the slider itself, its words in the picture)
 rc, ppm, log = run(ROUTE + ' OK')
 # V103THEME2: one list, as System's (7 rows in view): the light themes, then the dark ones, then Femboy's two
 def is_dark(p):
@@ -221,13 +223,14 @@ def cg13(values, count, full=0, theme=None):
     for b in body: s = (s * 31 + b) & 0xffffffff
     return body + struct.pack('<I', s)
 factory = [0] * SI_COUNT
+NV = min(SI_COUNT, 80)          # (V200CARET: the values past the 80th have a part of their own, after these)
 with tempfile.TemporaryDirectory() as st:
-    open(os.path.join(st, 'CG100P.CFG'), 'wb').write(cg13(factory[:SI_COUNT - 1], SI_COUNT - 1, full=1))
+    open(os.path.join(st, 'CG100P.CFG'), 'wb').write(cg13(factory[:NV - 1], NV - 1, full=1))
     rc, ppm, log = run('', SIM_STORE=st, SIM_PANEL='1')
     check('a CG13 file from before themes loads (its Full Screen on)', rc == 0 and px(ppm, 2, 222) != 0, '%04x' % px(ppm, 2, 222))
     rc, ppm2, log = run(ROUTE, SIM_STORE=st)
     check('...in Light', re.search(r'TEXT \d+ \d+ Light\n', log) is not None)
-    open(os.path.join(st, 'CG100P.CFG'), 'wb').write(cg13(factory, SI_COUNT, full=1, theme=NTHEMES))
+    open(os.path.join(st, 'CG100P.CFG'), 'wb').write(cg13(factory[:NV], NV, full=1, theme=NTHEMES))
     rc, ppm, log = run('', SIM_STORE=st, SIM_PANEL='1')
     check('a theme past the list: the file is refused (factory)', rc == 0 and px(ppm, 2, 222) == 0)
     open(os.path.join(st, 'CG100P.CFG'), 'wb').write(struct.pack('<IBBBBBBBB', 0x43473132, 1, 0, 0, 0, 1, 0, 0, 0))

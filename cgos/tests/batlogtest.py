@@ -23,9 +23,10 @@ after a day; "one tick on one day is still too fast". This job measures only.
          BACK and HOME, Full Screen; Casio only (extras off): the OS's page, the log
          still recorded
   pc     bin/batlog reads the sim's "batlog" bytes and CG100P.VAR, writes the CSV
-  size   the calculator build under 3 MiB
+  size   the calculator build in what the loader copies to RAM (a file of 3,633,152 bytes)
     python3 tests/batlogtest.py [-v] [--record]"""
 import ctypes
+import scratch
 from conform import strip_keep          # V101FIX: the lists' right-hand strips are not compared
 import importlib.machinery
 import importlib.util
@@ -64,14 +65,11 @@ def src(*p):
 
 
 # bin/batlog as a module
-pc = None
-if os.path.exists(BIN):
-    ld = importlib.machinery.SourceFileLoader('batlog_pc', BIN)
-    spec = importlib.util.spec_from_loader('batlog_pc', ld)
-    pc = importlib.util.module_from_spec(spec)
-    ld.exec_module(pc)
-case('pc: ~/dev/cg100/bin/batlog is there and loads', pc is not None, BIN)
 TOOL = os.path.join(ROOT, 'cgos', 'tools', 'batlog.py')
+ld = importlib.machinery.SourceFileLoader('batlog_pc', BIN if os.path.exists(BIN) else TOOL)       # (the same program)
+pc = importlib.util.module_from_spec(importlib.util.spec_from_loader('batlog_pc', ld))
+ld.exec_module(pc)
+case('pc: ~/dev/cg100/bin/batlog is there and loads', os.path.exists(BIN), BIN)
 case('pc: ... the same file as the repo\'s cgos/tools/batlog.py (cp it to ~/dev/cg100/bin/batlog after a change)',
      os.path.exists(BIN) and os.path.exists(TOOL) and open(BIN, 'rb').read() == open(TOOL, 'rb').read())
 
@@ -297,7 +295,7 @@ case('lib: cg_battery_raw: not with the link open or in the sandbox; the OS cloc
      'cg_files_sandbox || cg_remote_open()' in fn and 'cg_clock_os();' in fn and 'GINT_CALL((void *)k->adc, 1)' in fn
      and 'gtlb' not in fn and re.search(r'GINT_CALL\(\(void \*\)k->adc, 1\)\);\s*cg_mark\(0\);\s*return v', fn) is not None)
 sy = src('lib', 'sys.c')
-case('lib: sys.c counts the sleeps (the tick sleep, the tickless wait, cg_sleep_ms)', sy.count('g_slept += cg_ms() - t0;') == 3)
+case('lib: sys.c counts the sleeps (the tick sleep, the tickless wait, cg_sleep_ms, cg_nap)', sy.count('g_slept += cg_ms() - t0;') == 4)
 rm = src('lib', 'remote.c')
 case('lib: remote.c answers "batlog" with the add-in\'s bytes as a "cg"/"batlog" message, or "batlog none"',
      '!strncmp(h.type, "batlog", 16)' in rm and 'out_begin("cg", "batlog", n);' in rm
@@ -436,7 +434,7 @@ case('file: a change (1+1 in Calculate) and an off: the pause save and nothing m
      n_with >= 1, n_with)
 saved = pc.decode(lg[-1][2]) if lg and pc else []
 case('file: the log saved in CG100P.VAR (record 11, after the state), the off entry in it',
-     lg and recs[-1][0] == 11 and [e['kind'] for e in saved][-1] == 3, [e['kind'] for e in saved])
+     lg and recs[-1][0] == 11 and [e['kind'] for e in saved][-1:] == [3], [e['kind'] for e in saved])
 case('file: ... its record is 8 + 16 x count bytes', lg and len(lg[-1][2]) == 8 + 16 * len(saved))
 _, err0 = sim('1 PLUS 1 EXE PAUSE=600000 SHIFT AC PAUSE=60000 ON PAUSE=10', 'calc', {'SIM_CLOCKLOG': '1'},
               store=tempfile.mkdtemp(prefix='batlogst0'))
@@ -566,7 +564,7 @@ if pc:
     case('pc: batlog FILE.bin -o out.csv: a header and one row per entry (%d)' % len(day),
          r.returncode == 0 and len(lines) == len(day) + 1 and lines[0].startswith('n,kind,clock,reading,'), r.stderr[-300:])
     case('pc: ... the rows: kind, clock, reading, minutes off on the ON row',
-         lines[1].startswith('1,start,2026-12-09 08:00:00,472,') and any(',on,2026-12-09 17:00:00,' in l and ',480,' in l
+         len(lines) > 1 and lines[1].startswith('1,start,2026-12-09 08:00:00,472,') and any(',on,2026-12-09 17:00:00,' in l and ',480,' in l
                                                                          for l in lines), lines[:2])
     case('pc: ... the summary printed: the screen\'s four lines', all(w in r.stdout for w in want), r.stdout)
     r = subprocess.run([sys.executable, BIN, '--summary', VAR], capture_output=True, text=True)
@@ -579,8 +577,8 @@ if pc:
 
 # --- size ---------------------------------------------------------------------------------------------
 g3a = os.path.join(ROOT, 'cgos', 'CGOS.g3a')
-case('size: CGOS.g3a under 3 MiB (%s B)' % (os.path.getsize(g3a) if os.path.exists(g3a) else '?'),
-     os.path.exists(g3a) and os.path.getsize(g3a) < 3 << 20)
+case('size: CGOS.g3a in what the loader copies to RAM (%s B)' % (os.path.getsize(g3a) if os.path.exists(g3a) else '?'),
+     os.path.exists(g3a) and os.path.getsize(g3a) <= 0x377000)
 case('size: the ring in RAM is 16 KiB (1024 x 16), the most the file grows by 16,398 B',
      'ring = malloc(BATLOG_N * sizeof *ring)' in src('cgos', 'src', 'batlog.c') and '#define BATLOG_N 1024' in src('cgos', 'src', 'batlog.h'))
 

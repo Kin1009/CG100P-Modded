@@ -58,6 +58,7 @@ static cx rebuild(cx a, cx const *v)
 /* every copy of the subtree u in a becomes w */
 static cx replace(cx a, cx u, cx w)
 {
+    if(cas_error) return a;                 /* (after an error a is no tree to walk: it may point to itself) */
     if(!c_cmp(a, u)) return w;
     int n = c_n(a);
     if(!n) return a;
@@ -71,6 +72,37 @@ static cx ln_abs(cx u) { return c_fn(F_LN, c_fn(F_ABS, u)); }
 
 //--- The table -----------------------------------------------------------------------------
 
+static bool quad_pf;            /* EDXCALC: 1/(2x\xe5\xc2+x-1) by partial fractions, not the ln formula (cas_integrate's second try) */
+/* V110FMPURE: Working for the inverse trig and hyperbolic results: b with its square completed (b = p X^2 + K),
+   the standard result, its a and u */
+/* sqrt(k^2) as k: a letter here is a positive length */
+static cx plain_root(cx e)
+{
+    if(c_type(e) == C_MUL) { cx r = c_int(1); for(int i = 0; i < c_n(e); i++) r = c_mul(r, plain_root(c_arg(e, i))); return r; }
+    if(c_type(e) == C_POW && !c_cmp(c_arg(e, 1), c_rat(1, 2)) && c_type(c_arg(e, 0)) == C_POW && c_is(c_arg(c_arg(e, 0), 1), 2)) return c_arg(c_arg(e, 0), 0);
+    return e;
+}
+void cas_square_rows(cx b, cx p, cx X, cx K, bool root)
+{
+    double pv = c_float(p), kv = c_float(K);
+    bool cen = c_type(X) == C_SYM, neg = pv < 0;
+    cx ap = neg ? c_neg(p) : p, q = cas_simplify(c_div(K, ap)), aa = cas_simplify(c_div(kv < 0 ? c_neg(K) : K, ap));
+    if(!cen || !c_is(ap, 1)) {
+        cas_work(cen ? "Take out the number:" : "Complete the square:", 0);
+        char t[60];
+        snprintf(t, sizeof t, c_is(ap, 1) ? neg ? "\x06" "0 = \x06" "2-%s" : "\x06" "0 = %s\x06" "2" : neg ? "\x06" "0 = \x06" "1(\x06" "2-%s)" : "\x06" "0 = \x06" "1(%s\x06" "2)",
+                 neg ? cen ? "\x06" "3\xe5\xc2" : "(\x06" "3)\xe5\xc2" : cen ? kv < 0 ? "\x06" "3\xe5\xc2-" : "\x06" "3\xe5\xc2+" : kv < 0 ? "(\x06" "3)\xe5\xc2-" : "(\x06" "3)\xe5\xc2+");
+        cas_work_text("", t, (cx[]){ b, ap, neg ? q : aa, X }, 4);
+    }
+    cas_work_text("", !root ? "\xe6\xbb\x01" "1\x02" "a\xe5\xc2+u\xe5\xc2\x03" "du = \x01" "1\x02" "a\x03" "arctan(\x01u\x02" "a\x03)"
+                      : neg ? "\xe6\xbb\x01" "1\x02\x05" "a\xe5\xc2-u\xe5\xc2\x03\x03" "du = arcsin(\x01u\x02" "a\x03)"
+                      : kv > 0 ? "\xe6\xbb\x01" "1\x02\x05" "u\xe5\xc2+a\xe5\xc2\x03\x03" "du = arsinh(\x01u\x02" "a\x03)"
+                      : "\xe6\xbb\x01" "1\x02\x05" "u\xe5\xc2-a\xe5\xc2\x03\x03" "du = arcosh(\x01u\x02" "a\x03)", NULL, 0);
+    cas_work_text("", "a = \x06" "0, u = \x06" "1", (cx[]){ plain_root(cas_simplify(c_sqrt(aa))), X }, 2);
+}
+static cx sq_Q, sq_p, sq_X, sq_K;           /* what quad_table used, for them */
+static bool sq_root;
+
 /* b = p X^2 + K with X = s + h: integrals of b^-1 and b^-1/2 */
 static cx quad_table(cx b, cx e, int s)
 {
@@ -83,11 +115,20 @@ static cx quad_table(cx b, cx e, int s)
     cx K = c_sub(c[0], c_div(c_mul(c[1], c[1]), c_mul(c_int(4), p)));
     double kv = c_float(K);
     if(c_type(K) != C_NUM) return 0;
+    if(!c_is(e, -1) ? !c_cmp(e, c_rat(-1, 2)) && (pv > 0 || kv > 0) && kv != 0 : pv * kv > 0) { sq_Q = b; sq_p = p; sq_X = X; sq_K = K; sq_root = !c_is(e, -1); }
     if(c_is(e, -1)) {
         if(kv == 0) return c_neg(c_pow(c_mul(p, X), c_int(-1)));
         if(pv * kv > 0)                         /* 1/sqrt(pK) atan(X sqrt(p/K)) */
             return c_mul(c_pow(c_sqrt(c_mul(p, K)), c_int(-1)), c_fn(F_ATAN, c_mul(X, c_sqrt(c_div(p, K)))));
         if(pv < 0) { p = c_neg(p); K = c_neg(K); }
+        if(quad_pf) return 0;
+        /* EDXCALC: 1/(2x\xe5\xc2+x-1): the roots are fractions but \x862 is not: its surds never came together. Partial
+           fractions do it (\x86-K a plain surd, 2x\xe5\xc2-2: the formula, as before) */
+        int64_t rp, rq, pp, pq;
+        cx rt = c_sqrt(cas_simplify(c_neg(c_div(K, p))));
+        cx k1 = c_sqrt(c_neg(K));
+        bool plain = c_type(k1) == C_POW && c_type(c_arg(k1, 0)) == C_NUM;
+        if(c_rational(rt, &rp, &rq) && !plain && !c_rational(c_sqrt(p), &pp, &pq)) return 0;
         cx sp = c_sqrt(p), sk = c_sqrt(c_neg(K));
         cx r = c_mul(c_pow(c_mul(c_int(2), c_mul(sp, sk)), c_int(-1)),
                      ln_abs(c_div(c_sub(c_mul(sp, X), sk), c_add(c_mul(sp, X), sk))));
@@ -615,10 +656,12 @@ static cx integ(cx f, int s)
     depth++;
     cx r = 0;
     do {
+        sq_Q = 0;
         if((r = table(f, s))) {
             if(wlog) {
                 wlog = false;
-                cas_work("Standard integral", 0);
+                if(sq_Q) cas_square_rows(sq_Q, sq_p, sq_X, sq_K, sq_root);     /* V110FMPURE */
+                else cas_work("Standard integral", 0);
                 if(trig_std && c_type(trig_arg) == C_SYM && c_kind(trig_arg) == s) {     /* V1TRIG: the result used, as the formula book prints it (of x itself) */
                     char t[80], nm[3] = "\x90";
                     int n = 0;
@@ -747,9 +790,21 @@ cx cas_integrate(cx f, int s)
     parts_top = false;
     wlog = true;
     int e0 = cas_error;
+    int nw = cas_work_n();
     cx F = integ(f, s);
     if(cas_error) { cas_error = e0; F = 0; }
-    if(!F || !checks(F, f, s)) { cas_error = e0; return 0; }
+    if(!F || !checks(F, f, s)) {
+        /* 1/(2x\xe5\xc2+x-1): the formula's surds do not come together; its brackets do */
+        cas_error = e0;
+        if(quad_pf) return 0;
+        depth = 0; method = NULL; parts_top = false; wlog = true;
+        cas_work_trim(nw);
+        quad_pf = true;
+        F = integ(f, s);
+        quad_pf = false;
+        if(cas_error) { cas_error = e0; F = 0; }
+        if(!F || !checks(F, f, s)) { cas_error = e0; return 0; }
+    }
     return F;
 }
 
@@ -1036,6 +1091,43 @@ static int abs_args(cx a, int s, cx *out, int n, int max)
     return n;
 }
 
+/* the zeros of a bottom g from a to b, a touch (x-1)^2 too: is f infinite there, as 1/h or faster? */
+static bool pole_of(cx g, cx f, int s, double a, double b, double *at)
+{
+    double w = (b - a) / 400, y0 = NAN, y1 = ival(g, s, a);
+    for(int i = 0; i <= 400; i++) {
+        double x = a + w * i, y2 = i < 400 ? ival(g, s, x + w) : NAN, c = NAN;
+        if(y1 == 0) c = x;
+        else if(y1 * y2 < 0) {
+            double l = x, h = x + w;
+            for(int k = 0; k < 50; k++) { c = (l + h) / 2; if(ival(g, s, c) * y1 > 0) l = c; else h = c; }
+        }
+        else if(y0 * y1 > 0 && y1 * y2 > 0 && fabs(y1) <= fabs(y0) && fabs(y1) <= fabs(y2)) {
+            double l = x - w, h = x + w;
+            for(int k = 0; k < 60; k++) { double p = l + (h - l) / 3, q = h - (h - l) / 3; if(fabs(ival(g, s, p)) < fabs(ival(g, s, q))) h = q; else l = p; }
+            c = (l + h) / 2;
+            if(fabs(ival(g, s, c)) > 1e-9 * (fabs(y0) + fabs(y2))) c = NAN;
+        }
+        y0 = y1; y1 = y2;
+        if(isnan(c)) continue;
+        for(int sd = -1; sd < 2; sd += 2) {         /* (inside the limits) */
+            double h = sd * w / 100;
+            if(c + h < a || c + h > b) continue;
+            if(fabs(ival(f, s, c + h / 1e4)) / 1e4 > 0.6 * fabs(ival(f, s, c + h))) { *at = c; return true; }
+        }
+    }
+    return false;
+}
+static bool pole_in(cx e, cx f, int s, double a, double b, double *at)
+{
+    if(c_free_of(e, s)) return false;
+    if(c_type(e) == C_POW && c_free_of(c_arg(e, 1), s) && cas_eval(c_arg(e, 1), NULL) < 0 && pole_of(c_arg(e, 0), f, s, a, b, at)) return true;
+    if(is_fn(e, F_TAN) && pole_of(c_fn(F_COS, c_arg(e, 0)), f, s, a, b, at)) return true;
+    for(int i = 0; i < c_n(e); i++) if(pole_in(c_arg(e, i), f, s, a, b, at)) return true;
+    return false;
+}
+bool cas_pole(cx f, int s, double a, double b, double *at) { return a < b ? pole_in(f, f, s, a, b, at) : a > b && pole_in(f, f, s, b, a, at); }
+
 /* PFIX3 (moved out of cas_defint): every sign change of g between a and b, up to max; exact from the
    roots in exact (a list), else p/q or a part of pi, else a decimal */
 static int sign_changes(cx g, int s, double a, double b, cx exact, cx *found, int max)
@@ -1238,6 +1330,78 @@ static void parts_limits(cx F, int s, cx lo, cx hi)
     cas_work_mark_asis();
 }
 
+/* EDXCALC: the integrand's other letters (∫(Ax)dx from 0 to 2). They have no value here, so f is looked at with
+   sample ones, set k of LT_SETS: positive (a constant in a question nearly always is), then negative.
+   f's value at x with set k; the number of its letters is returned by letters_in */
+enum { LT_POS = 4, LT_SETS = 6 };
+static int letters_in(cx f, int s)
+{
+    int n = 0;
+    for(int q = 0; q < S_COUNT; q++) if(q != s && q != S_PI && q != S_E && q != S_I && q != S_INF && !c_free_of(f, q)) n++;
+    return n;
+}
+static double lval(cx f, int s, double x, int k)
+{
+    static double const base[LT_SETS] = { 0.37, 1.61, 5.23, 17.9, -0.83, -6.7 };
+    double sv[S_COUNT];
+    for(int i = 0; i < S_COUNT; i++) sv[i] = base[k] * (1 + 0.13 * (i % 9));
+    sv[s] = x;
+    return cas_eval(f, sv);
+}
+/* 0: f has a value all the way for every positive set (*neg: for the negative ones too); 3: for none; 4: for some */
+static int letters_defined(cx f, int s, double a, double b, bool *neg)
+{
+    int ok = 0;
+    *neg = true;
+    for(int k = 0; k < LT_SETS; k++) {
+        bool good = true;
+        double p = 0;
+        for(int i = 0; i <= 400 && good; i++) {
+            double v = lval(f, s, a + (b - a) * (i + 0.5 * (i == 0) - 0.5 * (i == 400)) / 400, k);
+            if(!isfinite(v)) good = false;
+            /* 1/(x-A): it jumps from one side of 0 to the other, far out on both */
+            else if(i && (v < 0) != (p < 0)) {
+                double l = a + (b - a) * (i - 1 + 0.5 * (i == 1)) / 400, r = a + (b - a) * (i - 0.5 * (i == 400)) / 400, lv = p;
+                for(int j = 0; j < 50; j++) {
+                    double m = (l + r) / 2, mv = lval(f, s, m, k);
+                    if((mv < 0) == (lv < 0)) { l = m; lv = mv; } else r = m;
+                }
+                if(fabs(lv) > 1e6) good = false;
+            }
+            p = v;
+        }
+        if(k < LT_POS) ok += good;
+        else if(!good) *neg = false;
+    }
+    return ok == LT_POS ? 0 : ok || *neg ? 4 : 3;
+}
+/* 0^(N+1), from x^N at 0: its value hangs on the letter */
+static bool zero_pow(cx f)
+{
+    int t = c_type(f);
+    if(t == C_POW && c_is(c_arg(f, 0), 0)) return true;
+    if(t == C_NUM || t == C_SYM || t == C_FLT) return false;
+    for(int i = 0; i < c_n(f); i++) if(zero_pow(c_arg(f, i))) return true;
+    return false;
+}
+/* the answer against Simpson's rule with the sample letters in both */
+static bool letters_check(cx f, int s, cx total, double a, double b)
+{
+    for(int k = 0; k < LT_POS; k++) {
+        double sum[2], tv = lval(total, s, 0, k);
+        for(int c = 0; c < 2; c++) {
+            int n = c ? 1000 : 500;
+            double h = (b - a) / n;
+            sum[c] = lval(f, s, a + h * 1e-9, k) + lval(f, s, b - h * 1e-9, k);
+            for(int i = 1; i < n; i++) sum[c] += (i % 2 ? 4 : 2) * lval(f, s, a + i * h, k);
+            sum[c] *= h / 3;
+        }
+        if(!isfinite(tv)) return false;
+        if(isfinite(sum[1]) && fabs(sum[1] - sum[0]) < 1e-5 * (1 + fabs(sum[1])) && fabs(sum[1] - tv) > 1e-3 * (1 + fabs(sum[1]))) return false;
+    }
+    return true;
+}
+
 cx cas_defint(cx f, int s, cx lo, cx hi, int *status)
 {
     *status = 2;
@@ -1248,15 +1412,24 @@ cx cas_defint(cx f, int s, cx lo, cx hi, int *status)
     if(ib && b < 0) return 0;
     /* defined all the way (the finite part, a wide window of an infinite one) */
     double wa = ia ? fmin(-60, b - 60) : a, wb = ib ? fmax(60, a + 60) : b;
-    for(int i = 0; i <= 400; i++) {
+    int nl = letters_in(f, s);
+    bool negok = true;
+    if(nl) {
+        int st = letters_defined(f, s, wa, wb, &negok);
+        if(st) { *status = st; return 0; }
+    }
+    for(int i = 0; i <= 400 && !nl; i++) {
         double x = wa + (wb - wa) * (i + 0.5 * (i == 0) - 0.5 * (i == 400)) / 400;
         if(!isfinite(ival(f, s, x))) { *status = 3; return 0; }
     }
+    double pl;
+    if(!nl && cas_pole(f, s, wa, wb, &pl)) { *status = 3; return 0; }      /* (1/(x-1) from 0 to 3: between two of those) */
     /* breakpoints: where the inside of an |..| is 0 */
     enum { MAXB = 12 };
     cx inside[4], bp[MAXB + 2];
     double bx[MAXB + 2];
     int na = abs_args(f, s, inside, 0, 4), nb = 0;
+    for(int i = 0; i < na; i++) if(letters_in(inside[i], s)) return 0;      /* EDXCALC: |x-A|: where it turns is not known */
     bp[nb] = lo; bx[nb++] = a;
     for(int i = 0; i < na; i++) {
         int e0 = cas_error, nw0 = cas_work_n();
@@ -1337,7 +1510,10 @@ cx cas_defint(cx f, int s, cx lo, cx hi, int *status)
     }
     total = cas_simplify(total);
     if(cas_error || !total) return 0;
-    if(!ia && !ib && b - a <= 200 && cas_main_symbol(total) < 0) {
+    if(nl && zero_pow(total)) { *status = 4; return 0; }
+    if(nl && !ia && !ib && !letters_check(f, s, total, a, b)) return 0;
+    if(nl && !negok) cas_work("For letters that are positive", 0);
+    if(!ia && !ib && b - a <= 200 && !nl && cas_main_symbol(total) < 0) {
         /* the answer against Simpson's rule: one that disagrees is refused */
         double h = (b - a) / 2000, ends = ival(f, s, a + h * 1e-9) + ival(f, s, b - h * 1e-9), tv = cas_eval(total, NULL), odd = 0, even = 0, quarter = 0;
         for(int k = 1; k < 2000; k++) {
@@ -1924,6 +2100,8 @@ cx cas_area_region(cx f, int s, cx lo, cx hi, int mode, cx g)
         double x = a + (b - a) * (i + 0.5 * (i == 0) - 0.5 * (i == 400)) / 400;
         if(!isfinite(ival(f, s, x))) { cas_area_why = "Curve undefined between From, To"; return 0; }
     }
+    double pl;
+    if(cas_pole(f, s, a, b, &pl)) { cas_area_why = "Curve undefined between From, To"; return 0; }
     int e0 = cas_error, nw0 = cas_work_n();
     cx k = 0;
     if(mode == 2) {

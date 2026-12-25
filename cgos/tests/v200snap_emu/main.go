@@ -254,6 +254,22 @@ func main() {
 				clock += time.Second
 			}
 			fmt.Println("long", sec, "asleep", e.Asleep())
+		case "sliceus":
+			d, _ := strconv.Atoi(v)
+			slice = time.Duration(d) * time.Microsecond
+		case "awake":
+			// MS: how much of it the CPU was awake (looked at every 20 us), V200CARET
+			d, _ := strconv.Atoi(v)
+			old, on, all := slice, 0, 0
+			slice = 20 * time.Microsecond
+			for end := clock + time.Duration(d)*time.Millisecond; clock < end; all++ {
+				run(e, slice)
+				if !e.Asleep() {
+					on++
+				}
+			}
+			slice = old
+			fmt.Printf("AWAKE %.3f ms of %d\n", float64(on)*float64(d)/float64(max(all, 1)), d)
 		case "settle":
 			fmt.Println("settled", settle(e, 10*time.Second, 1000*time.Millisecond))
 		case "shot":
@@ -294,6 +310,33 @@ func main() {
 			}
 			_, err := e.WriteMemory(uint32(a), buf, false)
 			fmt.Println("poke", as, len(buf), err)
+		case "heap":
+			// V200CORE: heap=START: the free bytes of a gint heap (its blocks from START on, kmalloc/arena_gint.c), and the largest free block
+			a, _ := strconv.ParseUint(v, 16, 32)
+			free, most, blocks := 0, 0, 0
+			first := uint32(a) + 68
+			if s := make([]byte, 4); true { // (its statistics are between, if it keeps some)
+				e.ReadMemory(uint32(a)+64, s, false)
+				if s[0] != 0 {
+					first += 28
+				}
+			}
+			for p := first; blocks < 200000; blocks++ {
+				h := make([]byte, 4)
+				if _, err := e.ReadMemory(p, h, false); err != nil {
+					break
+				}
+				n := int(h[1])<<16 | int(h[2])<<8 | int(h[3])
+				if h[0]&2 == 0 {
+					free += n
+					most = max(most, n)
+				}
+				if h[0]&4 != 0 {
+					break
+				}
+				p += 4 + uint32(n)
+			}
+			fmt.Println("heap free", free, "largest", most, "blocks", blocks+1)
 		case "seq":
 			// a panel every N ms for M slices, written when the frame changes
 			ns, ms, _ := strings.Cut(v, ":")
@@ -619,6 +662,93 @@ func main() {
 			// a key tap with no settling (for seq)
 			r, c, _ := cg50emu.CG100Key(v)
 			e.InjectKey(r, c)
+		case "call":
+			// V200CORE: call=FN@AT:STRING,STRING: the add-in's function at FN called with these texts, the next time the add-in comes to AT
+			// (a function it calls while it waits for a key); prints what it returned
+			as, ts, _ := strings.Cut(v, ":")
+			fs, hs, _ := strings.Cut(as, "@")
+			fn, _ := strconv.ParseUint(fs, 16, 32)
+			at, _ := strconv.ParseUint(hs, 16, 32)
+			id := e.AddBreakpoint(uint32(at))
+			var was cg50emu.Regs
+			state := 0
+			for i := 0; i < 200000 && state < 2 && e.Fault() == ""; i++ {
+				e.Step(10000)
+				s, ok := e.Stopped()
+				if !ok {
+					continue
+				}
+				r := e.Registers()
+				if s.Reason == cg50emu.StopBreakpoint && state == 0 {
+					was = r
+					sp := r.R[15] - 1024
+					for k, t := range strings.Split(ts, ",") {
+						a := sp + 256*uint32(k+1)
+						e.WriteMemory(a, append([]byte(t), 0), false)
+						e.SetRegister(fmt.Sprintf("r%d", 4+k), a)
+					}
+					e.SetRegister("r15", sp)
+					e.SetRegister("pr", uint32(at))
+					e.SetRegister("pc", uint32(fn))
+					state = 1
+				} else if s.Reason == cg50emu.StopBreakpoint && r.R[15] == was.R[15]-1024 {
+					fmt.Println("call ok", int32(r.R[0]))
+					for k := range r.R {
+						e.SetRegister(fmt.Sprintf("r%d", k), was.R[k])
+					}
+					e.SetRegister("pr", was.PR)
+					state = 2
+				}
+				e.Continue()
+			}
+			e.RemoveBreakpoint(id)
+			if state < 2 {
+				fmt.Println("call failed", state, e.Fault())
+			}
+		case "work", "acat":
+			// work=KEY:MAX: from KEY's press to the first 30 ms asleep; acat=KEY:N:MAX: AC tapped N ms after KEY, from AC to asleep
+			p := strings.Split(v, ":")
+			r, c, _ := cg50emu.CG100Key(p[0])
+			r0, c0 := r, c
+			e.KeyDown(r0, c0)
+			max, _ := strconv.Atoi(p[len(p)-1])
+			from := 260
+			if k == "acat" {
+				n, _ := strconv.Atoi(p[1])
+				for i := 0; i < n; i += 5 {
+					run(e, 5*time.Millisecond)
+					if i == 110 {
+						e.KeyUp(r0, c0)
+					}
+				}
+				r, c, _ = cg50emu.CG100Key("AC")
+				e.KeyDown(r, c)
+				from = 0
+			}
+			t, sl, changed := 0, 0, -1
+			g := e.FrameGen()
+			for t = 0; t < max; t += 5 {
+				if k == "acat" && t == 40 || k == "work" && t == 110 {
+					e.KeyUp(r, c)
+				}
+				run(e, 5*time.Millisecond)
+				if e.Asleep() {
+					sl++
+				} else {
+					sl = 0
+				}
+				if e.Fault() != "" {
+					break
+				}
+				if h := e.FrameGen(); h != g {
+					g = h
+					changed = t + 5
+				}
+				if sl >= 6 && t >= from {
+					break
+				}
+			}
+			fmt.Printf("%s %s %d ms, last frame %d\n", strings.ToUpper(k), v, t+5-sl*5, changed)
 		case "launch":
 			i, err := e.LoaderIndex(v)
 			if err != nil || i < 0 {

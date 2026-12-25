@@ -238,7 +238,7 @@ static void sym(int i, int y, bool lit)
     int w, h;
     uint16_t const *p = db_img(DBI_CSYM, &w, &h);
     if(!p) return;
-    for(int r = 0; r < 24; r++) for(int c = 0; c < 72; c++) {
+    for(int r = 0; r < 24 && FR_Y + y + r < DHEIGHT; r++) for(int c = 0; c < 72; c++) {
         uint16_t v = p[(24 * i + r) * w + c];
         if(lit) v = v == OS_WHITE ? OS_BLACK : OS_WHITE;
         gint_vram[DWIDTH * (FR_Y + y + r) + FR_X + c] = v;
@@ -322,8 +322,8 @@ static void draw_list(void)
         os_text(FR_X + at_mid_x(18 * ((22 - os_text_width(OSF_MATH, "No Data") / 18) / 2)), FR_Y + 96, OSF_MATH, OS_BLACK, "No Data");
         return;
     }
-    for(int r = 0; r < 7 && top + r < nrows; r++) {
-        int i = rows_of[top + r], y = 48 + 24 * r;
+    for(int r = 0, y = 48; r < nrows - top && page_row(y, 24, 48, TO_PAGE); r++, y += 24, page_row_end()) {
+        int i = rows_of[top + r];
         bool lit = top + r == sel && !editing;
         uint16_t fg = lit ? OS_WHITE : OS_BLACK;
         if(lit) lit_bar(y);
@@ -355,7 +355,8 @@ static void draw_cats(void)
         int y = 48 + 24 * r;
         bool lit = r == cat;
         if(lit) lit_bar(y);
-        os_text(FR_X + 18, FR_Y + y, OSF_MATH, lit ? OS_WHITE : OS_BLACK, cat_names[r]);
+        menu_number(1, y + 5, r, lit ? OS_WHITE : OS_BLACK);
+        os_text(FR_X + MENU_X, FR_Y + y, OSF_MATH, lit ? OS_WHITE : OS_BLACK, cat_names[r]);
         db_chevron(y, lit ? OS_WHITE : OS_BLACK);
     }
 }
@@ -397,7 +398,7 @@ static void describe(int i)
     draw_list();
     popup_dim();
     db_panel(DBI_CDLG, 26, 46);
-    db_blit(DBI_CD00 + i, 29, 49, 0, -1);
+    db_over(DBI_CD00 + i, 29, 49);
     if(lang_cur) description_words(i);
     dupdate();
     key_wait_release();
@@ -623,8 +624,8 @@ static bool list_run(bool resume)
         if(k == K_HOME) return true;
         if(k == K_BACK) { in_list = false; return false; }
         if(!nrows) continue;
-        if(k == K_UP) sel = (sel + nrows - 1) % nrows;
-        if(k == K_DOWN) sel = (sel + 1) % nrows;
+        if(k == K_UP) sel = list_step(k, sel, nrows);
+        if(k == K_DOWN) sel = list_step(k, sel, nrows);
         sel = list_page(k, sel, top, 7, nrows);
         if(k == K_OK || k == K_EXE) describe(rows_of[sel]);
         if(k == K_TOOLS) tools();
@@ -664,10 +665,12 @@ bool db_const_run(void)
         int k = key_wait();
         if(k == K_HOME) return true;
         if(k == K_BACK) return false;
-        if(k == K_UP) cat = (cat + 5) % 6;
-        if(k == K_DOWN) cat = (cat + 1) % 6;
+        if(k == K_UP) cat = list_step(k, cat, 6);
+        if(k == K_DOWN) cat = list_step(k, cat, 6);
         cat = list_page(k, cat, 0, 6, 6);
-        if(k == K_OK || k == K_RIGHT || k == K_EXE) {
+        int at = menu_num_key(k, 6);
+        if(at >= 0) cat = at;
+        if(at >= 0 || k == K_OK || k == K_RIGHT || k == K_EXE) {
             if(list_run(false)) return true;
             key_wait_release();
         }

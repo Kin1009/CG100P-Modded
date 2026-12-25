@@ -192,8 +192,9 @@ bool gt_point_working(int kind, int fi, int fb, double x, double y)
     ex_trig = has_trig(txt) || has_trig(txt + 256);
     int keep_npc = npc;
     npc = -1;
+    work_begin();               /* V200STOP */
     cas_work_reset();
-    if(cas_init(0, 0, 0)) {
+    if(cas_here()) {
         cas_reset();
         cx f = cas_parse(txt), g = 0, xe = 0, ye = 0;
         if(f && !cas_error) {
@@ -253,10 +254,20 @@ bool gt_point_working(int kind, int fi, int fb, double x, double y)
     npc = keep_npc;
     ex_trig = was;
     free(txt);
-    if(!found) { cas_work_reset(); return false; }
     cas_work_rows = NULL;
     cas_work_nrows = 0;
-    cas_render_work();
+    if(found && !work_halted()) cas_render_work();
+    int how = work_end();
+    if(how) {
+        for(int i = 0; i < cas_work_nrows; i++) m2_free(cas_work_rows[i]);
+        free(cas_work_rows);
+        cas_work_rows = NULL;
+        cas_work_nrows = 0;
+        cas_work_reset();
+        work_break(how, gt_behind_graph);
+        return true;
+    }
+    if(!found) { cas_work_reset(); return false; }
     bool shown = false;
     if(cas_work_rows) {
         snprintf(working_title, sizeof working_title, "Working: %s", titles[kind]);
@@ -300,7 +311,7 @@ void gt_exact_point(int kind, int fi, int fb, double x, double y, char *xs, char
     if(fb >= 0) m2_to_ascii(gt_fn[fb].e, txt + 256, 256);
     ex_trig = has_trig(txt) || has_trig(txt + 256);
     cas_work_reset();
-    if(cas_init(0, 0, 0)) {
+    if(cas_here()) {
         if(ex_keep) { cas_error = 0; cas_why = NULL; }      /* PERF2: the session of the points before (gt_exact_points) */
         else cas_reset();
         cx f = cas_parse(txt), g = 0, xe = 0, ye = 0;
@@ -358,6 +369,7 @@ static int kept_gen = -1, kept_npc;
 void gt_exact_begin(void) { kept_gen = -1; }
 void gt_exact_one(int kind, int fi, int fb, double x, double y, char *xs, char *ys, int size)
 {
+    work_begin();
     ex_keep = kept_gen >= 0 && kept_gen == cas_gen;
     npc = ex_keep ? kept_npc : 0;
     cas_mem_hit = 0;
@@ -371,6 +383,7 @@ void gt_exact_one(int kind, int fi, int fb, double x, double y, char *xs, char *
     kept_npc = npc;
     ex_keep = false;
     npc = -1;
+    if(work_end()) { xs[0] = ys[0] = 0; kept_gen = -1; }      /* V200STOP: AC here: the decimals on the screen stay, no more to come */
 }
 
 //--- V110TRACE: asymptotes, exactly (CG100+) -----------------------------------------------
@@ -391,7 +404,7 @@ static cx asym_f(int fi)
     m2_to_ascii(gt_fn[fi].e, txt, sizeof txt);
     txt[255] = 0;
     ex_trig = has_trig(txt);
-    if(!cas_init(0, 0, 0)) return 0;
+    if(!cas_here()) return 0;
     cas_reset();
     cx f = cas_parse(txt);
     if(!f || cas_error) return 0;

@@ -14,10 +14,11 @@ Then the screens in distref/ (below), and distmath.h's values against
 distvalues.txt (word "values" for those alone)."""
 import json, sys, numpy as np, subprocess, io, os
 from PIL import Image, ImageDraw
+from ref_index import scrape
 from conform import cursor_mask, list_strip_mask
 KNOWN = ('wf1', 'wf2', 'wf3', 'wf4', 'survey', 'survey2')
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
-entries = [x for x in json.load(open('ref/scrape/index.json'))
+entries = [x for x in scrape('Distribution/')
            if x['path'].startswith('Distribution/') and x['path'].split('/')[1] in KNOWN]
 # the survey began on Select with Binomial picked, holding wf3's range values
 SURVEY = 'OK OK 2 DOWN DOWN 2 EXE 5 EXE 1 0 EXE 0 DOT 3 EXE BACK'.split()
@@ -45,6 +46,10 @@ def sim_keys(x):
     if 'png' in x: return x['keys']
     wf = x['path'].split('/')[1]
     k = x['keys'][1:]
+    if '/tab3' in x['path']:
+        # (tab3 is NEXTTAB on the last tab, which does nothing; the bar was away since the Settings frames, as below)
+        i = len(k) - 1 - k[::-1].index('NEXTTAB')
+        k = k[:i] + ['SETTINGS', 'BACK'] + k[i:]
     if wf == 'survey2':
         return k if '/tab0/' in x['path'] else SURVEY + k
     if wf == 'survey':

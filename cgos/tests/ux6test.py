@@ -18,6 +18,7 @@ Run without SIM_VANILLA (all of it is extras); the vanilla checks set SIM_VANILL
     tests/ux6test.py [word ...] [--update] [-v]
 """
 import io, os, re, shutil, subprocess, sys, tempfile
+import scratch
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = os.environ.get('COST_SIM', '../sim/build/sim')
 src = open('../tools/mkcatalog.py', encoding='latin1').read()
@@ -95,9 +96,9 @@ def frame(name, app, keys, store=None):
         os.makedirs('ux6_frames', exist_ok=True); im.save(path)
     check('frame ' + name, os.path.exists(path) and Image.open(path).convert('RGB').tobytes() == im.tobytes(), '(%s)' % keys)
 
-# Error Reasons on (V110FIXES: Calculate's Settings, the row above the last; kept in CG100P.CFG), in a folder copied for each run
+# Error Reasons on (V110FIXES: Calculate's Settings, third from the last; kept in CG100P.CFG), in a folder copied for each run
 REASONS = tempfile.mkdtemp(prefix='ux6r')
-run('os', '1 SETTINGS UP UP OK BACK HOME', store=REASONS)
+run('os', '1 SETTINGS UP UP UP OK BACK HOME', store=REASONS)
 COPIES = []
 def reasons():
     d = tempfile.mkdtemp(prefix='ux6s')
@@ -160,15 +161,15 @@ for w, cmd in (('CUBIC ROOTS', 'solve'), ('COMPLEX ROOTS', 'zsolve'), ('HARMONIC
 
 # ---- 2. the binomial test from Distribution ---------------------------------------------------------------
 BT = 'OK OK 3 DOWN DOWN 2 1 EXE 2 5 EXE 0 DOT 7 EXE'             # Binomial, P(X>=21), n 25, p 0.7
-BTF = BT + ' TOOLS 3 OK 3'                                      # H1: 3 increased (the question's word)
+BTF = BT + ' TOOLS 4 OK 3'                                      # H1: 3 increased (the question's word)
 BTR = BTF + ' DOWN DOWN DOWN DOWN 0 DOT 0 2 5 EXE NEXTTAB'      # Level 0.025, Execute
 frame('dist-tools', 'dist', BT + ' TOOLS')
 frame('dist-binom-form', 'dist', BTF)
 frame('dist-binom-result', 'dist', BTR)
 frame('dist-binom-back', 'dist', BTR + ' BACK BACK')
 has('binomial form: H1 increased picked, p put in', 'dist', BTF, 'p>0.7')
-has('binomial form: H1 not from the X>= tail, starts at p not equal', 'dist', BT + ' TOOLS 3', 'p\\x110.7')
-lacks('binomial form: no p>0.7 before H1 is picked', 'dist', BT + ' TOOLS 3', 'p>0.7', vanilla=False)
+has('binomial form: H1 not from the X>= tail, starts at p not equal', 'dist', BT + ' TOOLS 4', 'p\\x110.7')
+lacks('binomial form: no p>0.7 before H1 is picked', 'dist', BT + ' TOOLS 4', 'p>0.7', vanilla=False)
 has('binomial form: x put in', 'dist', BTF, '21')
 has('binomial result: P(X>=21) named', 'dist', BTR, 'P(X\\x1221)')
 has('binomial result: the value', 'dist', BTR, '0.09047191')
@@ -178,7 +179,7 @@ lacks('vanilla: no Hypothesis Test in Distribution', 'dist', BT + ' TOOLS', 'Hyp
 # the data or the Tail row (X<= here). Values from python3 math.comb: P(X>=21)=0.090472, P(X>=23)=0.0089605,
 # P(X<=11)=0.0059940, P(X<=12)=0.017470, so two-tailed at 2.5%: CR X<=11 or X>=23 (actual level 0.014955).
 # V4 (AQA Nov20 Q18(b)(i)): the region's boundary probabilities in place of Sig, so the decision is on the next page.
-NOV = 'HOME 3 OK DOWN DOWN DOWN 2 5 EXE 0 DOT 7 EXE TOOLS DOWN DOWN OK'   # Binomial n 25 p 0.7 > Hypothesis Test
+NOV = 'HOME 3 OK DOWN DOWN DOWN 2 5 EXE 0 DOT 7 EXE TOOLS DOWN DOWN DOWN OK'   # Binomial n 25 p 0.7 > Hypothesis Test
 NOVR = ' DOWN DOWN 2 1 EXE DOWN 0 DOT 0 2 5 EXE NEXTTAB'                               # x 21, Level 0.025, Execute
 has('Q17 from HOME: binomial H1 starts at p not equal, not p< from the Tail', 'os', NOV, 'H1 | : | p\\x110.7')
 lacks('Q17 from HOME: binomial H1 not one-sided before it is picked', 'os', NOV, 'p<0.7', vanilla=False)
@@ -246,7 +247,7 @@ lacks('recur: no Invalid Setting after u1', 'recur', RX + ' OK 4 0 0 EXE NEXTTAB
 RFORM = 'UP OK 2 2 DOWN 2 MUL CATALOG 1 2 PLUS 1 EXE 1 EXE UP UP UP'
 s = reasons(); frame('recur-reason-start', 'recur', RFORM + ' OK 4 0 EXE 5 EXE BACK NEXTTAB', store=s)
 s = reasons(); has('recur reason: Start', 'recur', RFORM + ' OK 4 0 EXE 5 EXE BACK NEXTTAB', 'Table Start 0 is before u', store=s)
-s = reasons(); has('recur reason: End', 'recur', RFORM + ' OK 4 3 EXE 1 EXE BACK NEXTTAB', 'Table End must be > Start', store=s)
+s = reasons(); has('recur reason: End', 'recur', RFORM + ' OK 4 3 EXE 1 EXE', 'Table End must be > Start', store=s)
 s = reasons(); frame('gt-reason', 'gt', 'UP OK 1 4 DOWN 2 EXE PREVTAB', store=s)
 s = reasons(); has('gt reason: the row', 'gt', 'UP OK 1 4 DOWN 2 EXE PREVTAB', 'Table: turn row 1 off', store=s)
 lacks('vanilla: no x note', 'recur', RX, 'CATALOG > Recursion')

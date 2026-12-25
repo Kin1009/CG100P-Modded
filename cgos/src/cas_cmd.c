@@ -3,15 +3,18 @@
    numeric evaluator; letters in it are symbols, whatever the variables hold. */
 #include "board.h"
 #include "cas.h"
+#include "gcse_on.h"
 #include "math2d.h"
 #include "eval.h"
 #include <string.h>
 #include <math.h>
 #include <stdlib.h>
+#include <ctype.h>
 #include <stdio.h>
 #include "binomtest.h"
 #include "giac_fb.h"
 #include "advanced.h"
+#include "parts.h"
 
 enum { OP_EXPAND, OP_DIFF, OP_SIMPLIFY, OP_FACTOR, OP_SOLVE, OP_TOGETHER, OP_VALUE, OP_INTEGRATE, OP_TRIGSOLVE, OP_SIMULT, OP_PARTFRAC, OP_SERIES, OP_BINOMIAL, OP_RFORM, OP_DSOLVE, OP_DSOLVE2, OP_BINOMTEST,
        OP_COMPSQ, OP_POLYDIV, OP_SUMSERIES, OP_NEWTON, OP_TRAP, OP_IMPLICIT, OP_PARAMDIFF, OP_VERIFY,
@@ -33,7 +36,7 @@ static struct { char const *name; int op; } const cmds[] = {
     { "giac(", OP_GIAC },
 };
 
-static bool typed_logs;          /* PFIX4: the line has log( or log_a( typed: answers keep logs (cas_show_logb) */
+bool cas_typed_logs;          /* PFIX4: the line has log( or log_a( typed: answers keep logs (cas_show_logb) */
 static int count_ln(cx a)
 {
     int n = c_type(a) == C_FN && c_kind(a) == F_LN && !c_free_of(a, S_X) ? 1 : 0;
@@ -52,6 +55,14 @@ static int arg_symbol(char const **s, int def)
     if(c_type(v) == C_SYM && c_kind(v) < S_PI) return c_kind(v);
     *s = back;                  /* not a letter: the letter was left out and this is the next value (integrate(f, 0, 1)) */
     return def;
+}
+
+/* the letter of an expression: as typed, else its own. x typed (or put there by a form) for something with no x in it:
+   its own too (EDXFIX5: the expansion of (1+3t)^(1/2) "in x" was itself) */
+static int var_in(char const **s, cx a)
+{
+    int m = cas_main_symbol(a), v = arg_symbol(s, m < 0 ? S_X : m);
+    return v == S_X && m >= 0 ? m : v;
 }
 
 /* Ans as the evaluator left it (a number, exact where it was exact) */
@@ -113,11 +124,11 @@ static bool definite_ok(cx f, int v, cx lo, cx hi)
 
 /* NOV2FIX2: y = u^n: dy/du, dy/dx put together; 1/sin, 1/cos typed as cosec, sec: ending in those (AQA Jun22 Q15a) */
 static bool diff_recip;                 /* the line typed has cosec(, sec( or cot( */
-static int work_recip;                  /* V1TRIG: the Working shown with cas_show_recip (cas_line): 1 every row,
+int cas_work_recip;                  /* V1TRIG: the Working shown with cas_show_recip (cas_line): 1 every row,
                                            2 the first and last rows with a value only (Show That's tan = sin/cos rows stay) */
 static bool row_recip(int i)
 {
-    if(work_recip != 2) return work_recip == 1;
+    if(cas_work_recip != 2) return cas_work_recip == 1;
     int first = -1, last = -1;
     for(int k = 0; k < cas_work_n(); k++) if(cas_work_expr(k) && !cas_work_txt(k)[0]) { if(first < 0) first = k; last = k; }
     return i == first || i == last;
@@ -142,7 +153,7 @@ static void chain_power(cx a, cx u, int v)
     cas_work_text("", t, &N, 1);
     snprintf(t, sizeof t, "dy/d%s=%s(\x06" "1)\x04%s\x03\x06" "2", nm, n == -1 ? "-" : "\x06" "0", e1);
     cas_work_text("", t, (cx[]){ N, u, du }, 3);
-    if(work_recip && n < 0 && c_type(u) == C_FN && (c_kind(u) == F_SIN || c_kind(u) == F_COS)
+    if(cas_work_recip && n < 0 && c_type(u) == C_FN && (c_kind(u) == F_SIN || c_kind(u) == F_COS)
        && !(n == -1 && diff_recip && !c_cmp(c_arg(u, 0), c_sym(v)))) {
         /* V1TRIG: a power of sin or cos ends on the printed form: = 2sec(x)²tan(x) */
         int e0 = cas_error;
@@ -281,7 +292,7 @@ static void log_diff(cx a, int v)
             cx t = c_arg(a, i);
             int64_t e;
             if(c_free_of(t, v)) { k = c_mul(k, t); continue; }
-            bool rt = work_recip && c_type(t) == C_POW && c_type(c_arg(t, 0)) == C_FN
+            bool rt = cas_work_recip && c_type(t) == C_POW && c_type(c_arg(t, 0)) == C_FN
                       && (c_kind(c_arg(t, 0)) == F_SIN || c_kind(c_arg(t, 0)) == F_COS);     /* V1TRIG: x sec x by the product rule, v=sec x */
             if(!rt && c_type(t) == C_POW && c_integer(c_arg(t, 1), &e) && e < 0 && !c_free_of(c_arg(t, 0), v)) { w = c_mul(w, c_powi(c_arg(t, 0), (int)-e)); quot = true; continue; }
             u = c_mul(u, t);
@@ -303,7 +314,7 @@ static void log_diff(cx a, int v)
         }
         if(!c_is(k, 1) && nf == 1) { log_diff(u, v); return; }
     }
-    if(work_recip && recip_chain(a, v)) return;     /* V1TRIG */
+    if(cas_work_recip && recip_chain(a, v)) return;     /* V1TRIG */
     cx inner = 0, cc[2];
     if(c_type(a) == C_POW) {
         if(!c_free_of(c_arg(a, 0), v) && c_free_of(c_arg(a, 1), v)) inner = c_arg(a, 0);
@@ -408,6 +419,54 @@ static bool log_term(cx t, cx *k, cx *g, int64_t *base)
     return *g != 0;
 }
 #define LOGEQ_MAX 6
+/* V110MATHS3: a product equal to 0, one factor of it not a polynomial ((x^2-8x)ln x = 0: 7357/3 Jun24 Q11): each factor 0 in
+   turn, a root where another factor has no value left out. 0: not such a product */
+static cx product_solve(cx a, int v)
+{
+    cx f = c_type(a) == C_REL ? c_kind(a) == R_EQ ? c_is(c_arg(a, 1), 0) ? c_arg(a, 0) : c_sub(c_arg(a, 0), c_arg(a, 1)) : 0 : a, out[12];
+    int n = 0, nf = 0, nw = cas_work_n();
+    if(!f || c_type(f) != C_MUL) return 0;
+    for(int i = 0; i < c_n(f); i++) {
+        cx g = c_arg(f, i);
+        if(c_free_of(g, v)) { for(int s = 0; s <= S_R; s++) if(!c_free_of(g, s)) return 0; continue; }
+        for(int s = 0; s <= S_R; s++) if(s != v && !c_free_of(g, s)) return 0;
+        nf++;
+    }
+    if(nf < 2) return 0;
+    cas_work("A product is 0 when one of its factors is 0", 0);
+    for(int i = 0; i < c_n(f); i++) {
+        cx g = c_arg(f, i);
+        if(c_free_of(g, v) || !cas_drop_never0(g, v) || c_free_of(cas_drop_never0(g, v), v)) continue;      /* (e^x is never 0) */
+        int w1 = cas_work_n();
+        cx r = cas_solve_more(g, v);
+        cas_work_trim(w1);
+        if(cas_error || !r || c_type(r) != C_LIST || c_has_float(r)) { cas_error = 0; cas_work_trim(nw); return 0; }
+        cx k[3];
+        int nk = c_n(r);
+        if(nk > 3) { cas_work_trim(nw); return 0; }
+        for(int j = 0; j < nk; j++) k[j] = c_type(c_arg(r, j)) == C_REL ? c_arg(c_arg(r, j), 1) : c_arg(r, j);
+        char const *V = v == S_X ? "\x90" : NULL;
+        char t[80];
+        if(V && nk) {
+            int len = snprintf(t, sizeof t, "\x06" "0 = 0: ");
+            for(int j = 0; j < nk; j++) len += snprintf(t + len, sizeof t - len, "%s%s = \x06%d", j ? " or " : "", V, j + 1);
+            cas_work_text("", t, (cx[]){ g, k[0], nk > 1 ? k[1] : 0, nk > 2 ? k[2] : 0 }, nk + 1);
+        }
+        for(int j = 0; j < nk; j++) {
+            bool bad = false, had = false;
+            double sv[S_COUNT];
+            for(int s = 0; s < S_COUNT; s++) sv[s] = NAN;
+            sv[v] = cas_eval(k[j], NULL);
+            for(int q = 0; q < c_n(f); q++) if(!isfinite(cas_eval(c_arg(f, q), sv))) bad = true;
+            for(int q = 0; q < n; q++) if(!c_cmp(out[q], k[j])) had = true;
+            if(bad && V) { snprintf(t, sizeof t, "(not %s = \x06" "0: no value there)", V); cas_work_text("", t, &k[j], 1); }
+            if(!bad && !had && n < 12) out[n++] = k[j];
+        }
+    }
+    for(int i = 1; i < n; i++) for(int j = i; j > 0 && cas_eval(out[j], NULL) < cas_eval(out[j - 1], NULL); j--) { cx t = out[j]; out[j] = out[j - 1]; out[j - 1] = t; }
+    if(!n || cas_error) { cas_error = 0; cas_work_trim(nw); return 0; }
+    return c_list(out, n);
+}
 /* one side as a single log's inside: the product of g^k; gs[]: the insides that hold the unknown */
 static bool log_side(cx side, int v, int64_t *base, cx *prod, cx *gs, int *ng)
 {
@@ -654,8 +713,9 @@ static bool args_check(int h, char const *name, char const *s)
     return true;
 }
 
-static bool work_ascending;      /* the Working of a series is written in rising powers too */
-static bool work_posfirst;       /* PFIX1: Show That: sums lead with a positive term */
+bool cas_work_ascending;      /* the Working of a series is written in rising powers too */
+bool cas_rows_posfirst;                 /* V110FMMECH: the same for rows a type of Solve a Question writes itself */
+bool cas_work_posfirst;       /* PFIX1: Show That: sums lead with a positive term */
 static bool pf_ans;              /* NOV1FIX2: A=1/8, B=1/8 (the letters of a partial-fraction identity) */
 
 /* UX3: what CG100+ could not do, and where to go instead (no guessed cause) */
@@ -840,6 +900,16 @@ static void set_note(cx r, int v)
     cas_work_text("In set notation:", t, ref, c_n(r) + 1);
     answer_note(t, ref, c_n(r) + 1);
 }
+/* cas_solve_scaled's answer is for a constant above 0: said under it, the letter as the screen draws it */
+static void scaled_note(cx a, int v)
+{
+    for(int k = 0; k < 26; k++) {
+        if(k == v || c_free_of(a, k)) continue;
+        char l = m2_shown_letter('A' + k);
+        snprintf(cas_note, sizeof cas_note, "for %c>0", l);
+        for(int d = 0; d < 2; d++) for(char *p = d ? cas_area_note_dec : cas_area_note; *p; p++) if(*p == 'A' + k) *p = l;
+    }
+}
 /* EDXALG: ax\xe5\xc2+bx+c=0 with a letter (4-3x\xe5\xc2=2x\xe5\xc2-6x+k): which k give real roots */
 static void letter_roots(cx eq, int v)
 {
@@ -888,6 +958,7 @@ static bool giac_command(char const *s, expr_t *out, int *code)
     }
     int r = giac_line(s, text, sizeof text);
     if(r == GIAC_LINE_SYNTAX) { *code = EV_SYNTAX; return true; }
+    if(r == GIAC_LINE_BREAK && cas_stopped()) { *code = EV_STOP; return true; }       /* V200STOP: calc.c says Break */
     if(r == GIAC_LINE_BREAK) { *code = EV_MATH; ev_reason = "Stopped (AC)"; return true; }
     if(r != GIAC_LINE_OK) {
         static char why[72];
@@ -896,7 +967,7 @@ static bool giac_command(char const *s, expr_t *out, int *code)
         ev_reason = why;
         return true;
     }
-    if(!cas_init(0, 0, 0)) { *code = EV_MATH; ev_reason = "Not enough memory for symbolic maths"; return true; }
+    if(!cas_init(0, 0, 0)) { *code = EV_MEMORY; ev_reason = "Not enough memory for symbolic maths"; return true; }
     cas_reset();
     cx a = strchr(text, '.') ? 0 : giac_parse(text);
     /* numbers giac kept apart (ifactor: 2^2*3) stay apart: as text, not the one number CG100+ makes of them */
@@ -950,9 +1021,76 @@ static bool letter_stops(cx a, int v, int *code)
     return false;
 }
 
+/* does the line divide by a letter, or take a root, a logarithm or a tan of one: some values have no answer there */
+static bool gaps_in(char const *p)
+{
+    static char const *const fn[] = { "sqrt(", "ln(", "log", "tan(", "sec(", "cosec(", "cot(", "/", "^(" };
+    for(; *p; p++) for(unsigned i = 0; i < sizeof fn / sizeof *fn; i++) {
+        size_t n = strlen(fn[i]);
+        if(strncmp(p, fn[i], n)) continue;
+        bool up = i == 8, neg = false, letter = false;
+        char const *q = p + n;
+        int d = i < 7 && i != 2 ? 1 : up ? 1 : 0;
+        for(bool any = false; *q; q++) {
+            if(*q == '(') d++;
+            else if(*q == ')' && --d <= 0) break;
+            else if(!d && any && !isalnum((unsigned char)*q) && *q != '.') break;
+            if(*q == '-' || *q == '/') neg = true;
+            if(isalpha((unsigned char)*q) || (uint8_t)*q > 127) letter = true;
+            any = true;
+        }
+        if(up ? neg && !letter : letter) return true;
+    }
+    return false;
+}
+/* an equation, or an inequality (all), that every value fits: the answer in words */
+static bool said_always(expr_t *out, int *code, char const *line, int v, bool proved)
+{
+    char t[32], l[3] = { (char)('A' + v), 0, 0 };
+    if(v == S_X) l[0] = '\x90';
+    if(v == S_THETA) { l[0] = '\xe6'; l[1] = '\x47'; }
+    if(v == S_R) l[0] = 'r';
+    if(v == S_N) l[0] = 'n';
+    snprintf(t, sizeof t, "True for every %s", l);
+    if(!proved) cas_work("Equal at every value tried (not proved by algebra)", 0);
+    if(gaps_in(line)) {
+        snprintf(cas_note, sizeof cas_note, "Where both sides have a value");
+        cas_work("Every value that both sides have an answer for", 0);
+    }
+    cursor_t c = { out, 0 };
+    m2_insert_string(&c, t);
+    *code = EV_OK;
+    return true;
+}
+/* both sides the same whatever v is, or v gone from it: said, and done */
+static bool equal_sides(cx a, int v, char const *line, expr_t *out, int *code)
+{
+    bool rel = c_type(a) == C_REL;
+    if(rel && c_kind(a) != R_EQ) return false;
+    cx l = rel ? c_arg(a, 0) : a, r = rel ? c_arg(a, 1) : c_int(0);
+    int e0 = cas_error, k = cas_always(l, r, v);
+    if(k == 1 || k == 2) {
+        cx one = k == 1 && !gaps_in(line) ? cas_expand(l) : 0, two = one ? cas_expand(r) : 0;
+        if(two && c_type(two) == C_NUM) one = two;          /* sin²x+cos²x=1: both are 1 */
+        if(cas_error) { cas_error = e0; one = 0; }
+        if(one && rel) cas_work("Both sides are", one);
+        return said_always(out, code, line, v, k == 1);
+    }
+    if(k == 3) { *code = EV_MATH; ev_reason = "True for a range of x, not for\nevery x: draw both sides"; return true; }
+    cx d = cas_expand(c_sub(l, r));
+    if(cas_error) { cas_error = e0; return false; }
+    if(!c_free_of(a, v) && c_free_of(d, v) && unknowns(d)) {        /* 2x+A = 2x+B */
+        cas_work("The letter cancels out. Left with", c_rel(R_EQ, d, c_int(0)));
+        *code = EV_MATH;
+        ev_reason = "The unknown cancels out: this is\nonly about the other letters";
+        return true;
+    }
+    return false;
+}
+
 static bool cas_line_(char const *ascii, expr_t *out, int *code)
 {
-    work_posfirst = !strncmp(ascii, "showthat(", 9);
+    cas_work_posfirst = !strncmp(ascii, "showthat(", 9);
     pf_ans = false;
     log_eq_shown = false;
     bool ascending = false;
@@ -970,11 +1108,11 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
        which nothing simplifies (cas_transf_name) */
     static char named[420];
     bool fnamed = false;
-    if(op == OP_TRANSF && s[0] >= 'A' && s[0] <= 'Z' && !strncmp(s + 1, "(x),", 4)) {
-        int k = 0;
+    if(op == OP_TRANSF && s[0] >= 'A' && s[0] <= 'Z' && s[1] == '(' && !strncmp(s + 3, "),", 2) && (s[2] == 'x' || (s[2] >= 'A' && s[2] <= 'Z' && s[2] != s[0]))) {
+        int k = 0;                      /* (F(X) with ALPHA X, F(T): that letter is the variable) */
         for(char const *p = s + 5; *p && k < (int)sizeof named - 10; p++) {
             if(*p == s[0] && p[1] == '(') { memcpy(named + k, "acosh", 5); k += 5; fnamed = true; }
-            else named[k++] = *p;
+            else named[k++] = *p == s[2] ? 'x' : *p;
         }
         named[k] = 0;
         if(fnamed) s = named;
@@ -983,10 +1121,12 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
     cas_number_ans = number_ans;
     *code = EV_SYNTAX;
     ev_reason = NULL;
-    if(!cas_init(0, 0, 0)) { *code = EV_MATH; ev_reason = "Not enough memory for symbolic maths"; return true; }
+    if(!cas_init(0, 0, 0)) { *code = EV_MEMORY; ev_reason = "Not enough memory for symbolic maths"; return true; }
     cas_reset();
     cas_angle_unit = ev_angle == ANGLE_DEG ? 1 : ev_angle == ANGLE_GRA ? 2 : 0;
+    cas_chain = op == OP_SOLVE;             /* GCSE: -4<2x+1<=9 */
     cx a = cas_parse_arg(&s), r = 0;
+    cas_chain = false;
     int pi_kind = a && op == OP_SOLVE && cas_angle_unit ? cas_pi_in_trig(a) : -1;
     if(pi_kind >= 0) {
         /* NOV4FIX2: π inside sin (a model in t: sin(2π(t+101.75)/365)) is in radians whatever the setting,
@@ -1015,13 +1155,13 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
         case OP_SIMPLIFY: {
             int nw0 = cas_work_n();
             r = cas_simplify_more(a);       /* CQ1 */
-            if(r && !cas_error && typed_logs) {     /* PFIX4: logs of one base as one log (log_3(2x) - log_3(x) = log_3 2) */
+            if(r && !cas_error && cas_typed_logs) {     /* PFIX4: logs of one base as one log (log_3(2x) - log_3(x) = log_3 2) */
                 int nw = cas_work_n(), e0 = cas_error;
                 cx c = cas_logcombine(r);
                 if(c && !cas_error && count_ln(c) < count_ln(r)) r = c;
                 else { cas_work_trim(nw); cas_error = e0; }
             }
-            if(r && !cas_error && !typed_logs && giac_on()) {
+            if(r && !cas_error && !cas_typed_logs && giac_on()) {
                 /* GIAC1: CG100+'s answer untidy (2/sin x came out as a long fraction): giac's form when it is much
                    shorter and equals what was typed at 8 points (giac_fb.c); CG100+'s Working led to its own */
                 cx g = giac_simplify(a, r);
@@ -1049,30 +1189,87 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 return true;
             }
             r = cas_factor(a);
+            if(r && !cas_error && unknowns(a) > 1) {        /* GCSE: 3x^2(5x+y), (a-b)(a+b): it came back unchanged */
+                cx t = cas_factor_letters(a);
+                if(t) r = t;
+                if(t && c_type(t) == C_ADD) strcpy(cas_note, "It does not factorise");
+            }
             break; }
         case OP_SOLVE: {
+            if(*s == ',' && c_type(a) == C_REL && c_kind(a) != R_EQ) {     /* GCSE: x^2>49, 5x^2-31x>72 was a "Syntax ERROR" */
+                char const *t = s + 1;
+                int e0 = cas_error;
+                cx b = cas_parse_arg(&t);
+                cas_error = e0;
+                if(b && c_type(b) == C_REL && c_kind(b) != R_EQ) {
+                    *code = EV_MATH;
+                    ev_reason = gcse_on() ? "One inequality at a time here.\nBoth: GCSE Maths > Inequality" : "One inequality at a time:\nkeep where both are true";
+                    return true;
+                }
+            }
             int v = arg_symbol(&s, cas_main_symbol(a));
+            if(v >= 0 && c_type(a) == C_REL && c_type(c_arg(a, 0)) == C_REL) {      /* lo < m v + c < hi */
+                cx f = c_arg(c_arg(a, 0), 1), lo = c_arg(c_arg(a, 0), 0), hi = c_arg(a, 1), c[2];
+                int k0 = c_kind(c_arg(a, 0)), k1 = c_kind(a);
+                bool ok = !cas_error && cas_poly(cas_expand(f), v, c, 1) == 1 && !cas_has_letter(c[1]) && !cas_has_letter(c[0]) && !cas_has_letter(lo) && !cas_has_letter(hi);
+                if(!ok) { if(cas_error) break; *code = EV_MATH; ev_reason = "Solve each side on its own:\nkeep where both are true"; return true; }
+                double m = cas_eval(c[1], NULL);
+                if(!(cas_eval(lo, NULL) < cas_eval(hi, NULL)) && !(cas_eval(lo, NULL) == cas_eval(hi, NULL) && k0 == R_LE && k1 == R_LE)) {
+                    cursor_t w = { out, 0 };
+                    m2_insert_string(&w, "No Solution");
+                    *code = EV_OK;
+                    return true;
+                }
+                if(!c_is(c[0], 0)) {
+                    lo = cas_simplify(c_sub(lo, c[0])); hi = cas_simplify(c_sub(hi, c[0]));
+                    cas_work(cas_eval(c[0], NULL) < 0 ? "Add to all three parts:" : "Subtract from all three parts:", c_rel(k1, c_rel(k0, lo, c_mul(c[1], c_sym(v))), hi));
+                }
+                lo = cas_simplify(c_div(lo, c[1])); hi = cas_simplify(c_div(hi, c[1]));
+                if(m < 0) { cx t = lo; lo = hi; hi = t; int k = k0; k0 = k1; k1 = k; }
+                r = c_rel(k1, c_rel(k0, lo, c_sym(v)), hi);
+                if(!c_is(c[1], 1)) cas_work(m < 0 ? "Divide all three, the signs turn round:" : "Divide all three parts:", r);
+                break;
+            }
+            if(!cas_error && !unknowns(a) && (c_type(a) == C_REL || c_is(a, 0))) {      /* 0x = 0, x-x, 1 < 3: no letter left */
+                char const *q = strchr(ascii, '(');
+                int w = v >= 0 ? v : strchr(q, 'x') ? S_X : -1, k = c_type(a) == C_REL ? c_kind(a) : R_EQ;
+                for(; w < 0 && *q; q++) if(*q >= 'A' && *q <= 'Z' && !isalnum((unsigned char)q[1]) && !isalnum((unsigned char)q[-1])) w = *q - 'A';
+                double d = c_type(a) == C_REL ? cas_eval(c_arg(a, 0), NULL) - cas_eval(c_arg(a, 1), NULL) : 0;
+                if(isfinite(d)) {
+                    if(fabs(d) < 1e-12) d = 0;
+                    bool so = k == R_EQ ? d == 0 : k == R_LT ? d < 0 : k == R_GT ? d > 0 : k == R_LE ? d <= 0 : k == R_GE ? d >= 0 : d != 0;
+                    if(so && w >= 0) return said_always(out, code, ascii, w, true);
+                    cursor_t c = { out, 0 };
+                    m2_insert_string(&c, so ? "Always True" : "No Solution");
+                    *code = EV_OK;
+                    return true;
+                }
+            }
+            if(v >= 0 && !cas_error && equal_sides(a, v, ascii + 6, out, code)) return true;
             if(v >= 0 && c_type(a) == C_REL && c_kind(a) != R_EQ) {
                 /* an inequality: the pieces where it holds */
                 bool all = false;
-                if(unknowns(a) > 1) {   /* EDXALG: it said No Solution for x+Y<3 */
+                bool letter = unknowns(a) == 2 && cas_edx && cas_edx() && (r = cas_solve_scaled(a, v, &all)) != 0;
+                if(!letter && unknowns(a) > 1) {   /* EDXALG: it said No Solution for x+Y<3 */
                     *code = EV_MATH;
                     ev_reason = cas_edx && cas_edx() ? "Two letters: can't solve this.\nTo prove one: Show That" : "Can't solve this:\nmore than one unknown";
                     return true;
                 }
-                r = cas_solve_ineq(a, v, &all);
+                if(!letter) r = cas_solve_ineq(a, v, &all);
                 if(r && cas_ineq_note[0]) { strcpy(cas_area_note, cas_ineq_note); strcpy(cas_area_note_dec, cas_ineq_note); }     /* NOV4FIX2 */
                 if(!r) { if(!cas_error) { *code = EV_MATH; ev_reason = "Cannot solve this inequality exactly"; return true; } break; }
                 if(all || c_n(r) == 0) {
                     cursor_t c = { out, 0 };
                     m2_insert_string(&c, all ? "All Real Numbers" : "No Solution");
+                    if(all && gaps_in(ascii + 6)) snprintf(cas_note, sizeof cas_note, "Where both sides have a value");
                     *code = EV_OK;
                     return true;
                 }
                 if(!cas_area_note[0]) set_note(r, v);
+                if(letter) scaled_note(a, v);
                 break;
             }
-            if(v >= 0 && !cas_error && c_type(a) == C_REL && (r = cas_pf_letters(a, v)) != 0) { work_posfirst = pf_ans = true; break; }     /* NOV1FIX2: find A and B (4-3x as printed) */
+            if(v >= 0 && !cas_error && c_type(a) == C_REL && (r = cas_pf_letters(a, v)) != 0) { cas_work_posfirst = pf_ans = true; break; }     /* NOV1FIX2: find A and B (4-3x as printed) */
             if(v >= 0 && !cas_error) {
                 int nw = cas_work_n();
                 if(ev_complex == 1) {
@@ -1083,16 +1280,18 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                     if(cas_error) { cas_error = e1; r = 0; cas_work_trim(nw); }
                 }
                 eq_sym = v;
-                bool eqw = false, said_num = false, by_giac = false;
+                bool eqw = false, said_num = false, by_giac = false, every = false;
+                if(!r && !cas_error && !ev_complex && c_type(a) == C_REL && unknowns(a) == 2 && cas_edx && cas_edx() && (r = cas_solve_scaled(a, v, &every)) != 0) { eqw = true; scaled_note(a, v); }
                 if(!r && !cas_error && !ev_complex) {
                     /* V101WORK: logs, exponentials, hidden quadratics, modulus, fractions, nCr as the mark scheme works
                        them, each root checked (cas_eqw.c); its last line is the answer, as log_eq's */
                     r = cas_eqwork(a, v, ascii);
                     if(r) log_eq_shown = eqw = true;
                 }
-                if(!r && !cas_error && typed_logs) r = log_eq(a, v);  /* NOV1FIX3: logs of one base: the laws, the quadratic, the roots checked */
+                if(!r && !cas_error && cas_typed_logs) r = log_eq(a, v);  /* NOV1FIX3: logs of one base: the laws, the quadratic, the roots checked */
                 if(!r && !cas_error) r = cas_solve_trig(a, v);       /* CQ1: the unknown inside sin/cos/tan: every root in one turn, as trigsolve( */
                 if(!r && !cas_error) { log_solve(a, v); r = cas_solve_more(a, v); }
+                if(!r && !cas_error) { cas_work_trim(nw); r = product_solve(a, v); }       /* V110MATHS3 */
                 if(!r && !cas_error) {
                     /* CQ1: no exact method: every real root by sign changes */
                     cas_work_trim(nw);
@@ -1166,7 +1365,9 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
         case OP_DIFF: {
             /* NOV3FIX2: an equation (x+y)²=4y+2x+8 is not a function: never 0, say where it goes */
             if(c_type(a) == C_REL) { *code = EV_MATH; ev_reason = DIFF_EQ_WHY; return true; }
-            int v = arg_symbol(&s, S_X);
+            bool own = *s != ',' && cas_main_symbol(a) >= 0;     /* EDXFIX5: diff(U^2) was 0 */
+            int v = arg_symbol(&s, own ? cas_main_symbol(a) : S_X);
+            if(own && v != S_X && v < 26) snprintf(cas_note, sizeof cas_note, "d/d%c", 'A' + v);
             int64_t nd = 1;
             if(v >= 0 && *s == ',') {           /* AS2: diff(f, x, 2): the second derivative */
                 s++;
@@ -1183,10 +1384,12 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 if(r && !cas_error) { r = cas_simplify(r); cas_work(i == 1 ? "Differentiate again: d\xe5\xc2y/dx\xe5\xc2=" : "Differentiate again:", r); }
             }
             if(r && !cas_error && c_type(a) != C_ADD) r = cas_exp_collect(cas_top_common(cas_one_fraction(r), v));     /* CQ1: a quotient's answer as one fraction; WA1: its top factorised */
+            if(r && !cas_error && v >= 0 && cas_edx && cas_edx() && c_type(a) != C_ADD) r = cas_root_cancel(r, v);     /* EDXFIX2 */
+            if(r && !cas_error && v >= 0) r = cas_log_tidy(r, v);     /* V110FMPURE: 10-10 ln(200/(200-x)), not over (200-x)^2 */
             break; }
         case OP_SMALLANGLE: {
             /* PFIX1: smallangle(f[, x]): sin, cos, tan of kx replaced, the mark scheme's lines in the Working */
-            int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
+            int v = var_in(&s, a);
             if(v < 0 || cas_error) break;
             r = cas_smallangle(a, v);
             ascending = true;                   /* NOV2FIX2: A+Bx+Cx², as the question asks */
@@ -1194,7 +1397,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             break; }
         case OP_SERIES: case OP_BINOMIAL: {
             /* series(f[, x[, n]]) / binomial(f[, x[, n]]): terms up to x^n (default x^3) */
-            int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
+            int v = var_in(&s, a);
             int64_t n = 3;
             if(*s == ',') {
                 s++;
@@ -1297,9 +1500,10 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             int ne = 1;
             while(*s == ',' && ne < 7) { s++; e[ne] = cas_parse_arg(&s); if(!e[ne]) break; ne++; }
             if(cas_error) break;
+            cas_k2_why = NULL;
             r = cas_k2(op - OP_INTSUB, e, ne, &indefinite);
             ascending = op == OP_DETANK || op == OP_DERATES;            /* 200-T, 4/25-9V\xe5\xc2/100: constants first, as printed */
-            if(!r && !cas_error) { *code = EV_MATH; ev_reason = cas_k2_usage[op - OP_INTSUB]; return true; }
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = cas_k2_why ? cas_k2_why : cas_k2_usage[op - OP_INTSUB]; return true; }
             break; }
         case OP_LEASTN: {
             /* leastn(p, t): least n with P(at least one success) > t */
@@ -1332,9 +1536,13 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             if(cas_error) break;
             int v = cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X;
             int64_t k = 3;
-            if(op == OP_BINTERM) { if(ne == 1) r = cas_binterm(a, v, e[0]); }
+            if(op == OP_BINTERM) {              /* V200BINOM: with a bracket in front, any power; the coefficient given: its letter */
+                if(ne == 1) r = cas_binterm(a, v, e[0]);
+                if(!r && ne && !cas_error) { cas_work_reset(); r = cas_bincoef(a, v, e[0], ne > 1 ? e[1] : 0); }
+                if(!r && !cas_error && cas_coef_why) { *code = EV_MATH; ev_reason = cas_coef_why; return true; }
+            }
             else if(!ne || c_integer(e[0], &k)) r = cas_seriesx(a, v, (int)k, ne > 1 ? e[1] : 0);
-            if(!r && !cas_error) { *code = EV_MATH; ev_reason = op == OP_BINTERM ? "binterm((ax^m+bx^k)^n, power of x)" : "seriesx(f[, highest power 1-8[, x or a surd]])"; return true; }
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = op == OP_BINTERM ? "binterm((ax^m+bx^k)^n, power of x[, coefficient])" : "seriesx(f[, highest power 1-8[, x or a surd]])"; return true; }
             ascending = true;
             break; }
         case OP_ROOTMAP: {
@@ -1451,8 +1659,9 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             if(*s == ')') s++;
             int v = cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X;
             int k = cas_transf(a, b, v);
-            static char const *const word[8] = { "Not Found", "Translation", "Stretch (y)", "Stretch (x)",
-                "Reflection (x-axis)", "Reflection (y-axis)", "Same Curve", "Stretch (y), Translation" };
+            static char const *const word[13] = { "Not Found", "Translation", "Stretch (y)", "Stretch (x)",
+                "Reflection (x-axis)", "Reflection (y-axis)", "Same Curve", "Stretch (y), Translation",
+                "Stretch (x), Stretch (y)", "Stretch (x), Translation", "Three: See Working", "Reflection, Then More", "Reflection, Translation" };
             cursor_t c = { out, 0 };
             m2_insert_string(&c, word[k]);
             *code = EV_OK;
@@ -1511,7 +1720,15 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                             : op == OP_VPLANE ? "vplane(P, Q, R)" : "vdist(point, line point, line direction)";
             if(ne != need) { *code = EV_MATH; ev_reason = use; return true; }
             int kind = 0;
-            if(op == OP_VANGLE) r = cas_vangle(a, e[0]);
+            if(op == OP_VANGLE) {
+                r = cas_vangle(a, e[0]);
+                /* EDXFIX5: in the Angle setting, as Casio's Angle( is (a triangle's own form asks for degrees) */
+                double k = cas_vangle_corner || !r || c_type(r) != C_FLT || ev_angle == ANGLE_DEG ? 1 : ev_angle == ANGLE_RAD ? 0.017453292519943295 : 10 / 9.;
+                char const *un = k == 1 ? "\x9c" : k < 1 ? " rad" : " gra";
+                if(k != 1) { r = c_flt(c_float(r) * k); cas_work(k < 1 ? "\xe6\x47 (radians)=" : "\xe6\x47 (gradians)=", r); }
+                if(r && cas_vangle_other > 0) snprintf(cas_note, sizeof cas_note, k < 1 ? "If a=AB, b=BC: angle ABC=%.4f%s" : "If a=AB, b=BC: angle ABC=%.2f%s", cas_vangle_other * k, un);
+                else if(k != 1) snprintf(cas_note, sizeof cas_note, "In%s", un);
+            }
             if(op == OP_VMEET) r = cas_vmeet(a, e[0], e[1], e[2], &kind);
             if(op == OP_VPLANE) r = cas_vplane(a, e[0], e[1]);
             if(op == OP_VDIST) r = cas_vdist(a, e[0], e[1]);
@@ -1541,7 +1758,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             if(!ps || cas_error) break;
             r = cas_dtable(a, ps);
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = board()->edx && c_type(a) == C_LIST && c_type(ps) == C_LIST && c_n(a) == c_n(ps)
-                                                         ? "At most 2 letters. For x times p constant, use Solve a Question" : "Two lists of the same length; at most 2 letters"; return true; }
+                                                         ? "More than 2 letters: Solve a Question, Further: Discrete X" : "Two lists of the same length; at most 2 letters"; return true; }
             break; }
         case OP_CPDF: {
             /* cpdf(f, from, to) */
@@ -1594,7 +1811,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Cannot put f into g"; return true; }
             break; }
         case OP_FIRSTP: {
-            int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
+            int v = var_in(&s, a);
             if(v < 0 || cas_error) break;
             r = cas_firstp(a, v);
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = "No derivative found"; return true; }
@@ -1630,7 +1847,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             *code = EV_OK;
             return true; }
         case OP_STATPTS: {
-            int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
+            int v = var_in(&s, a);
             if(v < 0 || cas_error) break;
             if(!c_free_of(a, S_X) && !c_free_of(a, 24) && v == S_X) {
                 /* PFIX4: a curve in x and Y (x^2Y+4Y^3=8x): implicit differentiation */
@@ -1667,6 +1884,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             }
             if(*s != ',') { *code = EV_MATH; ev_reason = "showthat(start, the result to reach)"; return true; }
             s++;
+            char const *to = s;
             cx b = cas_parse_arg(&s);
             if(!b || cas_error) break;
             if(*s == ')') s++;
@@ -1684,6 +1902,14 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 m2_insert_string(&c, "Cannot Reach Form");
                 *code = EV_OK;
                 return true;
+            }
+            /* EDXFIX5: cos x cot x = cos x (cos x/sin x), the step the scheme marks (the CAS has no cot of its own) */
+            for(int i = 0; cas_edx && cas_edx() && c_type(b) == C_MUL && strstr(to, "cot(") && i < c_n(b); i++) {
+                cx d = c_arg(b, i), sn = c_type(d) == C_POW && c_is(c_arg(d, 1), -1) ? c_arg(d, 0) : 0;
+                if(!sn || c_type(sn) != C_FN || c_kind(sn) != F_SIN) continue;
+                cx cs = c_fn(F_COS, c_arg(sn, 0)), rest = cas_simplify(c_div(c_mul(b, sn), cs));
+                if(!cas_error && !c_is(rest, 1)) cas_work_text("The target:", "\x06" "0 cot(\x06" "1) = \x06" "0 \xa9 \x01\x06" "2\x02\x06" "3\x03 = \x06" "4", (cx[]){ rest, c_arg(sn, 0), cs, sn, b }, 5);
+                break;
             }
             int ok = cas_showthat(a, b, v, &w);
             if(ok == 0 && !showthat_no_eq) {
@@ -1733,7 +1959,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = at ? "No limit found" : "limit(f, value) or limit(f, x, value)"; return true; }
             break; }
         case OP_INVERSE: {
-            int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
+            int v = var_in(&s, a);
             if(v < 0 || cas_error) break;
             if(*s == ',') {
                 /* EDXALG: inverse(f, 3/2) = f\xe5\xca(3/2); inverse(f, 0<=x<=4): on f's own domain */
@@ -1775,8 +2001,10 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             if(!r && !cas_error) { cas_work("No surd left in the bottom", 0); r = cas_simplify(a); }
             break;
         case OP_LOGCOMBINE:
+            cas_log_one = true;
             r = cas_logcombine(a);
-            if(!r && !cas_error) { *code = EV_MATH; ev_reason = typed_logs ? "No two logs of one base to combine" : "No ln terms to combine"; return true; }
+            cas_log_one = false;
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = cas_typed_logs ? "No two logs of one base to combine" : "No ln terms to combine"; return true; }
             break;
         case OP_SIGNCHANGE: {
             /* signchange(f, a, b): f(a), f(b), and is there a root between */
@@ -1802,15 +2030,17 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             ev_num_text(fb, 6, '-', nb, sizeof nb);
             snprintf(t, sizeof t, "f(%s)=%s", xa, na); cas_work(t, 0);
             snprintf(t, sizeof t, "f(%s)=%s", xb, nb); cas_work(t, 0);
-            if(jump) cas_work("f is not continuous between them: no conclusion", 0);
+            bool za = fabs(fa) < 1e-12, zb = fabs(fb) < 1e-12;
+            if(za || zb) { snprintf(t, sizeof t, "f(%s)=0: x=%s is itself a root", za ? xa : xb, za ? xa : xb); cas_work(t, 0); snprintf(t, sizeof t, "Root at %s", za ? xa : xb); }
+            else if(jump) cas_work("f is not continuous between them: no conclusion", 0);
             else if(k) cas_work("Continuous and the sign changes: a root lies between", 0);
             else cas_work("Same sign: no root shown (there may be an even number)", 0);
             cursor_t c = { out, 0 };
-            m2_insert_string(&c, jump ? "Not Continuous" : k ? "Sign Change" : "No Sign Change");
+            m2_insert_string(&c, za || zb ? t : jump ? "Not Continuous" : k ? "Sign Change" : "No Sign Change");
             *code = EV_OK;
             return true; }
         case OP_COMPSQ: {
-            int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
+            int v = var_in(&s, a);
             if(v >= 0 && !cas_error) r = cas_compsq(a, v);
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Give a quadratic"; return true; }
             break; }
@@ -1825,7 +2055,8 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             int64_t k = 0;
             char const *usage = NULL;
             if(op == OP_NEWTON && (letter_stops(a, v, code) || (ne && letter_stops(e[0], -1, code)))) return true;
-            if(op == OP_TRAP && (letter_stops(a, c_type(a) == C_LIST ? -1 : v, code) || (ne > 1 && (letter_stops(e[0], -1, code) || letter_stops(e[1], -1, code))))) return true;
+            /* (EDXCALC: letters among a table's y values are carried: trap_letters) */
+            if(op == OP_TRAP && ((c_type(a) != C_LIST && letter_stops(a, v, code)) || (ne > 1 && (letter_stops(e[0], -1, code) || letter_stops(e[1], -1, code))))) return true;
             if(op == OP_POLYDIV) { if(ne == 1) r = cas_polydiv(a, e[0], v); usage = "polydiv(polynomial, divisor)"; }
             if(op == OP_PARAMDIFF) {
                 if(ne == 1 || ne == 2) { if(cas_main_symbol(a) < 0) v = cas_main_symbol(e[0]); r = cas_paramdiff(a, e[0], v < 0 ? 19 : v); }
@@ -1848,7 +2079,10 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             }
             if(op == OP_TRAP) {
                 if(ne == 3 && c_type(a) == C_LIST) { if(c_integer(e[2], &k) && k == c_n(a) - 1) r = cas_trap_list(a, e[0], e[1]); }  /* NOV0FIX2: a table's y values */
-                else if(ne == 3 && c_integer(e[2], &k) && k >= 1 && k <= 200) r = cas_trap(a, v, e[0], e[1], (int)k);
+                else if(ne == 3 && c_integer(e[2], &k) && k >= 1 && k <= 200) {
+                    r = cas_trap(a, v, e[0], e[1], (int)k);
+                    if(r && ev_angle != ANGLE_RAD && cas_has_trig(a, v)) cas_work("x is in radians, as in all calculus: 90\x9c is \xe6\x4f/2", 0);
+                }
                 usage = "trap(f, from, to, strips); {y values}: strips one fewer";
             }
             if(op == OP_VERIFY) {
@@ -1863,6 +2097,11 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                     if(ok == 1) snprintf(t, sizeof t, "Identity");
                     else if(ok == 2) { snprintf(t, sizeof t, "Identity"); cas_work("Equal at every value tried (not proved by algebra)", 0); }
                     else snprintf(t, sizeof t, "Not an identity");
+                    if(!ok) {               /* GCSE: letters to find in one side ((a-3)x^2+2b = 5x^2+12) */
+                        cx t = cas_target_letters(a, e[0], v);
+                        if(!t) t = cas_target_letters(e[0], a, v);
+                        if(t) { cas_work_reset(); cas_work("An identity when:", t); r = t; break; }
+                    }
                     if(!ok) { char u[64]; snprintf(u, sizeof u, "They differ at %s", num); cas_work(u, 0); }
                     cursor_t c = { out, 0 };
                     m2_insert_string(&c, t);
@@ -1876,6 +2115,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             /* implicit(F(x, Y) = 0[, at]): dY/dx; NOV3FIX2: at a point, x=.., or y=0 (meets the x-axis) */
             cx at = 0;
             if(*s == ',') { s++; at = cas_parse_arg(&s); if(!at) break; }
+            if(c_free_of(a, S_X)) a = cas_subst(a, 23, c_sym(S_X));      /* EDXFIX5: X by ALPHA was a constant: 0 */
             if(!cas_error) r = cas_implicit(a, S_X, 24);
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Give an equation in x and Y"; return true; }
             if(r && at && !cas_error) {
@@ -1892,7 +2132,10 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             int dep = 0, ind = 0;
             cx formed = cas_de_take(a, &dep, &ind);      /* dsolve(Ans) after deprop, detank, deforce, derates */
             if(formed) a = formed;
-            r = cas_dsolve(a, S_X, 24, x0, y0);
+            /* EDXCALC: dy/dt with t typed as T, and no x: T is the time, not a constant */
+            bool in_t = !formed && c_free_of(a, S_X) && !c_free_of(a, 19);
+            if(in_t) cas_work("T is the variable: dY/dT=", a);
+            r = cas_dsolve(a, in_t ? 19 : S_X, 24, x0, y0);
             if(r && formed && !cas_error) r = cas_de_back(r, dep, ind);
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Not separable or linear in Y"; return true; }
             break; }
@@ -1908,7 +2151,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             break; }
         case OP_RFORM: {
             /* rform(a sin x + b cos x[, x[, k]]): k 1 R sin(x+a), 2 R sin(x-a), 3 R cos(x+a), 4 R cos(x-a) */
-            int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
+            int v = var_in(&s, a);
             int64_t k = 0;
             if(*s == ',') { s++; cx kk = cas_parse_arg(&s); if(!kk || !c_integer(kk, &k) || k < 1 || k > 4) { *code = EV_MATH; ev_reason = "Form 1 Rsin(x+a), 2 Rsin(x-a), 3 Rcos(x+a), 4 Rcos(x-a)"; return true; } }
             if(v < 0 || cas_error) break;
@@ -1919,7 +2162,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             if(r && c_type(r) == C_ADD) cas_show_kfirst = true;     /* NOV1FIX3: 7+√17cos(t+α), the constant first as printed */
             break; }
         case OP_PARTFRAC: {
-            int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
+            int v = var_in(&s, a);
             if(v < 0 || cas_error) break;
             r = cas_partfrac(a, v);
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Not a fraction with a bottom that factorises"; return true; }
@@ -1941,7 +2184,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             break; }
         case OP_TRIGSOLVE: {
             /* trigsolve(eq[, x[, from, to]]): every root in the interval, in the angle unit */
-            int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
+            int v = var_in(&s, a);
             cx half = ev_angle == ANGLE_DEG ? c_int(180) : ev_angle == ANGLE_GRA ? c_int(200) : c_sym(S_PI);
             cx lo = c_int(0), hi = c_mul(c_int(2), half);
             if(*s == ',') { s++; lo = cas_parse_arg(&s); if(*s != ',') break; s++; hi = cas_parse_arg(&s); }
@@ -1959,6 +2202,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 ev_reason = why;
                 return true;
             }
+            if(equal_sides(a, v, ascii + 10, out, code)) return true;
             r = cas_trigsolve(a, v, lo, hi, half);
             if(r && !cas_error && c_n(r) == 0) {
                 if(letter_stops(a, v, code)) return true;       /* (sin x = K has roots, for some K) */
@@ -1983,7 +2227,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                     *code = EV_OK;
                     return true;
                 }
-                if(!r && !cas_error && st != 3 && (cas_has_letter(lo) || cas_has_letter(hi))) {
+                if(!r && !cas_error && st < 3 && (cas_has_letter(lo) || cas_has_letter(hi))) {
                     /* AS2: a letter as a limit (the integral from 1 to k = 18): F(k) - F(1) */
                     cx F = cas_integrate(a, v);
                     if(!F && !cas_error) F = giac_integrate(a, v);      /* GIAC1 */
@@ -2005,7 +2249,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 }
                 if(!r && !cas_error) {
                     *code = EV_MATH;
-                    ev_reason = st == 3 ? "The function is undefined between the limits" : "No exact integral found";
+                    ev_reason = st >= 3 ? "The function is undefined between the limits" : "No exact integral found";
                     return true;
                 }
                 break;
@@ -2037,15 +2281,25 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
     }
     if(*s == ')') s++;
     if(!r || *s || cas_error) {
+        if(cas_stopped()) { *code = EV_MATH; return true; }     /* V200STOP: nobody reads a cause, and a may be half made */
         /* UX3: a cause only when it is known (1/0 typed); otherwise what failed and the other route */
-        if(cas_error == CAS_MATH) { *code = EV_MATH; ev_reason = typed_why ? typed_why : cant_do(op, a); }
+        if(cas_error == CAS_MATH) { *code = EV_MATH; ev_reason = typed_why ? typed_why : a ? cant_do(op, a) : NULL; }
         if(cas_error == CAS_MEMORY) { *code = EV_MATH; ev_reason = "The expression is too large to work on"; }
         return true;
     }
     cas_last = r;
+    if(cas_edx && cas_edx() && op == OP_INTEGRATE && !indefinite) {      /* EDXCALC: "in the form ln k": 2 ln 3 is ln 9 */
+        int64_t k = 0, p = 0, q = 1;
+        cx l = c_type(r) == C_MUL && c_n(r) == 2 && c_type(c_arg(r, 1)) == C_FN && c_kind(c_arg(r, 1)) == F_LN ? c_arg(c_arg(r, 1), 0) : 0;
+        if(l && c_integer(c_arg(r, 0), &k) && k > 1 && k < 10 && c_rational(l, &p, &q) && p > 0) {
+            cx w = c_powi(l, (int)k);
+            if(!cas_error && w) cas_work_text("", "= ln(\x06" "0)", &w, 1);
+            cas_error = 0;
+        }
+    }
     if(!cas_keep_ans) cas_set_ans(r);
-    work_ascending = ascending;
-    cas_show_logb = typed_logs && (op == OP_LOGCOMBINE || op == OP_SIMPLIFY || log_eq_shown);     /* PFIX4: log_3 2, not ln 2/ln 3 */
+    cas_work_ascending = ascending;
+    cas_show_logb = cas_typed_logs && (op == OP_LOGCOMBINE || op == OP_SIMPLIFY || log_eq_shown);     /* PFIX4: log_3 2, not ln 2/ln 3 */
     cas_show_ascending = ascending;
     cas_show(r, out);
     cas_show_ascending = false;
@@ -2130,6 +2384,7 @@ static void put_taught_(cursor_t *c, int i)
     while(1) {
         unsigned char ch = (unsigned char)*t;
         if(ch == ' ' && depth > 0) { t++; continue; }      /* no spaces inside a fraction, power or root */
+        if(ch == '~' && depth > 0) { if(n < (int)sizeof run) run[n++] = ' '; t++; continue; }     /* V110MATHS3: but between words, "half~the~chord" */
         if(ch && ch > 6) {
             int len = (ch == 0xE5 || ch == 0xE6 || ch == 0xE7 || ch == 0x7F || ch == 0xF7) && t[1] ? 2 : 1;
             if(n + len < (int)sizeof run) { memcpy(run + n, t, len); n += len; }
@@ -2147,15 +2402,17 @@ static void put_taught_(cursor_t *c, int i)
         slot = false;
         if(ch == 3) { m2_right(c); depth--; }
         else if(ch == 4) { m2_insert_template(c, IT_POW); depth++; }
-        else if(ch == 5) { m2_insert_template(c, IT_SQRT); depth++; }
+        else if(ch == 5) { m2_insert_template(c, IT_SQRT); depth++; slot = true; }     /* V110FMPURE: nor alone under a root */
         else if(ch == 6 && *t) {
             cx v = cas_work_ref(i, (unsigned char)*t++ - '0');
             if(!v) continue;
             expr_t *e = m2_new(NULL, 0, false);
             if(!e) continue;
             cas_show(v, e);
-            /* (after "=", ",", ":" or "(" a value needs no brackets unless it is raised to a power) */
-            bool sep = !last || last == '=' || last == ',' || last == ':' || last == '(' || last == '|';     /* PFIX3: |-3pi| */
+            /* (after "=", ",", ":", "(" or an inequality a value needs no brackets unless it is raised to a power) */
+            bool sep = !last || last == '=' || last == ',' || last == ':' || last == '(' || last == '|'     /* PFIX3: |-3pi| */
+                || last == '<' || last == '>' || last == 0x10 || last == 0x12;
+            if(c_type(v) == C_ADD && (*t == '(' || (unsigned char)*t == 0xA9)) sep = false;     /* EDXFIX9: = (1+ln 2)(x-2) */
             bool br = ref_brackets(v, *t == 4) && (*t == 4 || !sep) && !(slot_was && (*t == 2 || *t == 3));
             last = 'a';
             if(br) m2_insert_char(c, '(');
@@ -2184,7 +2441,7 @@ void cas_work_row_text(int i, char *out, int size)
     if(!row) return;
     bool w0 = cas_show_work, p0 = cas_show_posfirst, r0 = cas_show_recip;      /* PFIX1: as cas_render_work shows it */
     cas_show_work = true;
-    cas_show_posfirst = work_posfirst;
+    cas_show_posfirst = cas_work_posfirst || cas_rows_posfirst;
     cas_show_recip = row_recip(i);      /* V1TRIG */
     cursor_t c = { row, 0 };
     put_taught(&c, i);
@@ -2200,7 +2457,7 @@ void cas_render_work(void)
 {
     bool w0 = cas_show_work, p0 = cas_show_posfirst, r0 = cas_show_recip;
     cas_show_work = true;
-    cas_show_posfirst = work_posfirst;
+    cas_show_posfirst = cas_work_posfirst || cas_rows_posfirst;
     render_work_();
     cas_show_work = w0;
     cas_show_posfirst = p0;
@@ -2216,6 +2473,12 @@ static void render_work_(void)
     for(int i = 0; i < n; i++) {
         expr_t *row = m2_new(NULL, 0, false);
         cas_show_recip = row_recip(i);              /* V1TRIG */
+        if(o && cas_work_txt(i)[0] && cas_work_label(i)[0] == CAS_CONT[0]) {        /* V200BINOM: a long line's next piece */
+            cursor_t c = { rows[o - 1], rows[o - 1]->n };
+            put_taught(&c, i);
+            m2_free(row);
+            continue;
+        }
         if(cas_work_txt(i)[0]) {                    /* UX4: "label: the taught line" */
             cursor_t c = { row, 0 };
             m2_insert_string(&c, cas_work_label(i));
@@ -2439,20 +2702,17 @@ static bool recip_line(char const *a)
 {
     return !strncmp(a, "diff(", 5) || !strncmp(a, "integrate(", 10) || strstr(a, "sec(") || strstr(a, "cot(") || strstr(a, "tan(");
 }
-/* NOV1FIX3: the line is a CG+ command (its arguments read in printed notation, calc.c) */
-bool cas_is_command(char const *ascii)
-{
-    for(unsigned i = 0; i < sizeof cmds / sizeof *cmds; i++) if(!strncmp(ascii, cmds[i].name, strlen(cmds[i].name))) return true;
-    return false;
-}
-bool cas_line(char const *ascii, expr_t *out, int *code)
+/* V200CORE: the commands' names, for cas_line and cas_is_command in the core (cas_core.c) */
+PART_KEEP(cas_cmds) = { cmds, sizeof cmds / sizeof *cmds, sizeof *cmds, .texts = 1, .text = { 0 } };
+/* cas_line's, for a line that is one of them, giac( or has a symbolic Ans in it */
+bool cas_line_run(char const *ascii, expr_t *out, int *code)
 {
     static char const *const paren[] = { "vmag(", "vratio(", "vpar(", "vpgram(", "quadtp(", "gradpt(" };
     bool was = cas_show_paren;
     for(unsigned i = 0; i < sizeof paren / sizeof *paren; i++) if(!strncmp(ascii, paren[i], strlen(paren[i]))) cas_show_paren = true;
     bool rc0 = cas_show_recip;
     cas_show_recip = recip_line(ascii);
-    work_recip = !cas_show_recip ? 0 : !strncmp(ascii, "diff(", 5) || !strncmp(ascii, "integrate(", 10) || !strncmp(ascii, "simplify(", 9) ? 1 : 2;
+    cas_work_recip = !cas_show_recip ? 0 : !strncmp(ascii, "diff(", 5) || !strncmp(ascii, "integrate(", 10) || !strncmp(ascii, "simplify(", 9) ? 1 : 2;
     bool r = cas_line_main(ascii, out, code);
     cas_show_recip = rc0;
     cas_show_paren = was;
@@ -2480,7 +2740,7 @@ static bool cas_line_main(char const *ascii, expr_t *out, int *code)
             ascii = sums;
         }
     }
-    typed_logs = strstr(ascii, "logb(") || strstr(ascii, "log(");      /* PFIX4 */
+    cas_typed_logs = strstr(ascii, "logb(") || strstr(ascii, "log(");      /* PFIX4 */
     cas_show_logb = false;
     cas_note[0] = 0;
     cas_area_note[0] = cas_area_note_dec[0] = 0;
@@ -2489,7 +2749,7 @@ static bool cas_line_main(char const *ascii, expr_t *out, int *code)
     cas_work_reset();
     cas_work_rows = NULL;
     cas_work_nrows = 0;
-    work_ascending = false;
+    cas_work_ascending = false;
     cas_reason_show = false;
     /* a command: its arguments in the forms the keypad types, checked against the help table */
     char fixed[400];
@@ -2534,7 +2794,7 @@ static bool cas_line_main(char const *ascii, expr_t *out, int *code)
         cas_reason_show = true;
     }
     if(r && *code && ev_reason) cas_reason_show = true;     /* a command's own reason is always shown */
-    cas_show_ascending = work_ascending;
+    cas_show_ascending = cas_work_ascending;
     if(r && *code == EV_OK) cas_render_work();
     if(r && *code == EV_OK && !strncmp(ascii, "pcart(", 6)) {
         cas_big_x(out);

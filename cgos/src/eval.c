@@ -24,6 +24,7 @@
 
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
@@ -105,7 +106,7 @@ static bool norm(int64_t pp, int64_t qq, int64_t *p_, int64_t *q_)
 
 static value_t inexact(double d)
 {
-    value_t v;
+    value_t v; v.dec = 0;
     memset(&v, 0, sizeof v);
     v.d = d;
     return v;
@@ -448,7 +449,7 @@ static value_t atrig(int fn, value_t x)
     if(fn < 2 && (x.d < -1 || x.d > 1)) { err = EV_NONREAL, ev_reason = "sin\xe5\xca/cos\xe5\xca need a value from -1 to 1"; return inexact(0); }
     double r = fn == 0 ? asin(x.d) : fn == 1 ? acos(x.d) : atan(x.d);
     double k = r / M_PI * 12;
-    value_t out;
+    value_t out; out.dec = 0;
     if(x.exact && fabs(k - round(k)) < 1e-9) {
         int64_t kk = llround(k);
         if(ev_angle == ANGLE_RAD) { out = v_mul(rational(kk, 12), pi_value()); }
@@ -524,6 +525,24 @@ static value_t expr(void);
    inner: the error is the value's own (a function, a root), not an operator's between two values */
 static char const *ev_err_p;
 static bool ev_err_inner;
+/* V200STOP: the outermost sum, product, integral or derivative going round: a stop leaves the cursor before what it works out, as Casio's */
+static char const *ev_loop;
+/* AC or SHIFT AC while someone waits (busy.c work_stop; the host harnesses have none) */
+extern uint8_t work_on __attribute__((weak));
+bool work_look(void) __attribute__((weak));
+#ifndef __sh__
+#define STOPPED() (work_look && work_on && work_look())
+#else
+#define STOPPED() (work_on && work_look())
+#endif
+bool ev_stopped(void) { return STOPPED(); }
+static value_t stopped(void)
+{
+    if(!err && !ev_err_p) { ev_err_p = ev_loop; ev_err_inner = false; }
+    return ev_fail(EV_STOP, NULL);
+}
+#define LOOP_IN(f) char const *loop_was = ev_loop; if(!ev_loop) ev_loop = (f)
+#define LOOP_OUT() ev_loop = loop_was
 #define ERR_AT(in) do { if(err && !ev_err_p) { ev_err_p = p; ev_err_inner = (in); } } while(0)
 int ev_error_at(char const *ascii, bool *inner)
 {
@@ -591,6 +610,7 @@ static void skip_fn(char const *f)
     char const *r0 = ev_reason;
     expr();
     if(!err || err == EV_SYNTAX || e0) return;
+    if(err == EV_STOP) return;
     err = e0, ev_reason = r0;
     int depth = 0;
     for(p = f; *p; p++) {
@@ -663,6 +683,7 @@ static double integrate(char const *f, double a, double b)
    Settings > Angle says (A-level calculus is radian calculus; the CAS screens work that way). It applies when
    the text takes sin, cos or tan (or an inverse) of something with the variable in it. ev_calc_note is set
    when the rule changed the value under Deg / Gra (Calculate shows "Calculus: x in radians" under it). */
+extern char const fn_why_integer[], fn_why_range[], fn_why_big[];       /* fn_prob.c: the OS's own words for them */
 bool os_extras __attribute__((weak)) = false;     /* apps.c's own wins; host harnesses: Casio's rule */
 bool ev_calc_note;
 static bool name_at(char const *s, char const *f, int var)
@@ -800,14 +821,23 @@ static value_t fn_apply(int fn, value_t const *a)
         return a[0].d < 0 ? v_neg(a[0]) : a[0]; }
     case 14: case 15: {
         int64_t x1, d1, x2, d2;
-        if(!is_rational(a[0], &x1, &d1) || !is_rational(a[1], &x2, &d2) || d1 != 1 || d2 != 1) { err = EV_MATH, ev_reason = "GCD/LCM need whole numbers"; return inexact(0); }
+        /* KINBIG (measured, OS 02.20): ten digits at most, in the answer too; the extras go as far as they can */
+        bool r1 = is_rational(a[0], &x1, &d1), r2 = is_rational(a[1], &x2, &d2);
+        for(int i = 0; i < 2; i++)
+            if(fabs(a[i].d) >= 1e10 && !(os_extras && (i ? r2 : r1))) return ev_fail(EV_MATH, fn_why_range);
+        if(!r1 || !r2 || d1 != 1 || d2 != 1) return ev_fail(EV_MATH, fn_why_integer);
         int64_t g = gcd64(x1, x2);
         if(fn == 14) return rational(g, 1);
         if(g == 0) return rational(0, 1);
+        double m = fabs((double)(x1 / g) * (double)x2);         /* (past 2^63 the product went round) */
+        if(m >= 1e10 && !os_extras) return ev_fail(EV_MATH, fn_why_big);
+        if(m >= 1e18) return inexact(m);
         return rational((x1 < 0 ? -x1 : x1) / g * (x2 < 0 ? -x2 : x2), 1); }
-    case 16: return rational((int64_t)trunc(a[0].d), 1);
-    case 17: return v_sub(a[0], rational((int64_t)trunc(a[0].d), 1));
-    case 18: return rational((int64_t)floor(a[0].d), 1);
+    case 16: case 17: case 18:
+        if(fabs(a[0].d) >= 1e18) return fn == 17 ? rational(0, 1) : a[0];       /* KINBIG: Int(10^50) was -9.2x10^18 */
+        if(fn == 16) return rational((int64_t)trunc(a[0].d), 1);
+        if(fn == 17) return v_sub(a[0], rational((int64_t)trunc(a[0].d), 1));
+        return rational((int64_t)floor(a[0].d), 1);
     case 19: return inexact(sinh(a[0].d));
     case 20: return inexact(cosh(a[0].d));
     case 21: return inexact(tanh(a[0].d));
@@ -854,6 +884,7 @@ static value_t primary(void)
         value_t old = ev_vars[vi], sum = rational(0, 1);
         uint32_t bound = ev_bind(vi);
         char const *save = p;
+        LOOP_IN(f);
         int was = ev_calc_rad_begin(f, f_end, vi);  /* UX7 */
         for(int64_t k = (int64_t)lo.d; k <= (int64_t)hi.d && !err; k++) {
             ev_vars[vi] = rational(k, 1);
@@ -869,8 +900,9 @@ static value_t primary(void)
                 p = f;
                 s2 = v_add(s2, expr());
             }
-            if(!e0) { ev_calc_rad_note(sum.d, s2.d, !err); err = EV_OK; }
+            if(!e0) { ev_calc_rad_note(sum.d, s2.d, !err); if(err != EV_STOP) err = EV_OK; }
         }
+        LOOP_OUT();
         p = save;
         ev_vars[vi] = old;
         ev_unbind(bound);
@@ -898,7 +930,7 @@ static value_t primary(void)
                 double s1 = (eval_at(f, a + h) - eval_at(f, a - h)) / (2 * h);
                 double s2 = (eval_at(f, a + h / 2) - eval_at(f, a - h / 2)) / h;
                 ev_calc_rad_note(d, (4 * s2 - s1) / 3, !err);
-                err = EV_OK;
+                if(err != EV_STOP) err = EV_OK;
             }
         }
         if(err) return inexact(0);
@@ -919,11 +951,13 @@ static value_t primary(void)
         if(*p == ')') p++;
         if(err) return inexact(0);
         int was = ev_calc_rad_begin(f, f_end, 26);     /* UX7 */
+        LOOP_IN(f);
         double r = integrate(f, lo.d, hi.d);
         if(was != ev_angle) {
             ev_angle = was;
-            if(!err) { double r2 = integrate(f, lo.d, hi.d); ev_calc_rad_note(r, r2, !err); err = EV_OK; }
+            if(!err) { double r2 = integrate(f, lo.d, hi.d); ev_calc_rad_note(r, r2, !err); if(err != EV_STOP) err = EV_OK; }
         }
+        LOOP_OUT();
         if(err) return inexact(0);
         saw_exact = true;
         return rationalise_calc(r);
@@ -942,7 +976,8 @@ static value_t primary(void)
         p += n;
         char const *fn_at = p - n;              /* LST1 */
         value_t a[3];
-        if(args(a, 3) != fns[i].nargs) { err = EV_SYNTAX, ev_reason = "Wrong number of values for this function"; return inexact(0); }
+        int got = args(a, 3);               /* KINBIG (measured): GCD(1/0,3) is Math ERROR, not Syntax ERROR */
+        if(!err && got != fns[i].nargs) { err = EV_SYNTAX, ev_reason = "Wrong number of values for this function"; return inexact(0); }
         if(err) return inexact(0);              /* CX1: the first error stands (OS: ln(√(-2)) is Non-Real ERROR) */
         if(!err && lst_any(a, fns[i].nargs)) return lst_each(fn_at, a, fns[i].nargs, ev_again);    /* LST1 */
         if(fns[i].fn == 13 && a[0].kind) return mat_abs(a[0]);
@@ -972,12 +1007,34 @@ static value_t primary(void)
     return number();
 }
 
+/* V200BINOM: the letters the line s reads from memory (bit 0-25 A-Z, 26 x, 27 theta, 28 r), its names read as primary() reads them */
+uint32_t ev_letters_in(char const *s)
+{
+    char const *save = p;
+    uint32_t seen = 0;
+    for(p = s; *p; ) {
+        int len = 0, vi;
+        for(unsigned i = 0; i < sizeof fns / sizeof *fns && !len; i++)
+            if(!strncmp(p, fns[i].name, strlen(fns[i].name))) len = (int)strlen(fns[i].name);
+        for(int i = 0; i < next_ext; i++)
+            if(ext[i].len > len && !strncmp(p, ext[i].name, ext[i].len)) len = ext[i].len;
+        static char const *const own[] = { "sigma(", "deriv(", "integ(", "pi", "Ans", "deg" };
+        for(unsigned i = 0; i < sizeof own / sizeof *own && !len; i++)
+            if(!strncmp(p, own[i], strlen(own[i]))) len = (int)strlen(own[i]);
+        if(!len && (vi = var_index(p, &len)) >= 0) seen |= 1u << vi;
+        p += len > 0 ? len : 1;
+    }
+    p = save;
+    return seen;
+}
+
 /* Postfix: the sexagesimal mark, a°b°c° = a + b/60 + c/3600; n! */
 /* LST1: n! of one element of a list (as the loop in postfix() works it out) */
 static value_t fact_of(value_t v)
 {
     int64_t n, d;
-    if(!is_rational(v, &n, &d) || d != 1 || n < 0 || n > 69) { err = EV_MATH, ev_reason = "n! needs a whole number from 0 to 69"; return inexact(0); }
+    if(!is_rational(v, &n, &d) || d != 1 || n < 0 || n > 69) /* KINBIG (measured, OS 02.20): the OS's words for a decimal and for a negative; 70! is Math ERROR */
+        return ev_fail(EV_MATH, v.d != floor(v.d) ? fn_why_integer : v.d < 0 ? fn_why_range : "n! needs a whole number from 0 to 69");
     value_t r = rational(1, 1);
     double f = 1;
     for(int64_t k = 2; k <= n; k++) { r = v_mul(r, rational(k, 1)); f *= (double)k; }
@@ -995,15 +1052,7 @@ static value_t postfix(void)
     while(*p == '!') {                          /* WA1: always n! ("3! = 4"); not-equal is "<>" (math2d.c) */
         p++;
         if(v.kind == EVK_LIST) { v = lst_postfix(fact_of, v); continue; }      /* LST1 */
-        int64_t n, d;
-        if(!is_rational(v, &n, &d) || d != 1 || n < 0 || n > 69) { err = EV_MATH, ev_reason = "n! needs a whole number from 0 to 69"; return inexact(0); }
-        value_t r = rational(1, 1);
-        for(int64_t k = 2; k <= n; k++) r = v_mul(r, rational(k, 1));
-        double f = 1;
-        for(int64_t k = 2; k <= n; k++) f *= (double)k;
-        if(!r.exact) r = inexact(f);
-        r.d = f;
-        v = r;
+        v = fact_of(v);
     }
     for(int xi; !err && (xi = ext_find(X_POSTFIX, 0)) >= 0; ) {
         p += ext[xi].len;
@@ -1032,8 +1081,10 @@ static value_t power(void)
     value_t b = postfix();
     if(*p == '^') {
         p++;
+        bool neg = false;                       /* V110KEYS (measured): 2^-3 on a one-line field, 2^--3 and 2^+3 too */
+        for(; *p == '-' || *p == '~' || *p == '+'; p++) neg ^= *p != '+';
         value_t e = power();
-        return v_pow(b, e);
+        return v_pow(b, neg ? v_neg(e) : e);
     }
     return b;
 }
@@ -1128,11 +1179,9 @@ static value_t sum(void)
 
 static value_t level13(void) { return infix_level(13, sum); }        /* relations */
 static value_t level14(void) { return infix_level(14, level13); }    /* And */
-bool ev_can_stop;
-bool os_off_asked(void) __attribute__((weak));      /* keywait.c's; not in the host harnesses */
 static value_t expr(void)                                           /* Or, Xor */
 {
-    if(ev_can_stop && os_off_asked && os_off_asked()) return ev_fail(EV_STOP, NULL);
+    if(STOPPED()) return stopped();
     return infix_level(15, level14);
 }
 
@@ -1290,6 +1339,7 @@ char const *ev_message(int code)
     case EV_NEEDLIST: return "Input value must be a list";
     case EV_POLAR:   return "Invalid Polar Form";                   /* CX1 */
     case EV_STACK:   return "Stack ERROR";                          /* GT4 */
+    case EV_STOP:    return "Break";                                /* V200STOP */
     default:         return "Math ERROR";
     }
 }
@@ -1297,6 +1347,10 @@ char const *ev_message(int code)
 static void show(value_t v, int mode, expr_t *out);
 static value_t rationalise_fit(double v, double tol, double maxq, double maxp);
 bool ev_last_auto;
+/* V200STOP: the letter the last ev_line stored in (-1: none), and what it was: Calculate puts it back if AC comes while
+   the answer's exact form is still being worked out */
+int ev_stored = -1;
+value_t ev_stored_was;
 
 int ev_line(char const *ascii, expr_t *out)
 {
@@ -1304,6 +1358,8 @@ int ev_line(char const *ascii, expr_t *out)
     if(!ext_ready) { ext_ready = true; ev_init(); }
     p = ascii;
     ev_err_p = NULL;
+    ev_loop = NULL;
+    ev_stored = -1;
     ovf = false;
     ev_reason = NULL;
     err = EV_OK;
@@ -1314,12 +1370,14 @@ int ev_line(char const *ascii, expr_t *out)
     ev_busy++;
     value_t v = expr();
     ev_busy--;
+    ev_loop = NULL;
+    if(!err && STOPPED()) stopped();     /* (AC as the last term went by: nothing is stored) */
     if(!err && ((*p == '`' && p[1] == '>') || (*p == '>' && store_target(p + 1)))) {     /* WA1: the store "→" is "`>" (math2d.c); ">" before a variable is the relation */
         p += *p == '>' ? 1 : 2;
         if(!lst_store(&p, &v, expr) && !mat_store(&p, &v, expr)) {     /* LST1: lst_store first */
             int len, vi = var_index(p, &len);
             if(vi < 0) err = EV_SYNTAX;
-            else { p += len; ev_vars[vi] = v; }
+            else { p += len; ev_stored = vi; ev_stored_was = ev_vars[vi]; ev_vars[vi] = v; }
         }
     }
     if(!err && *p) err = EV_SYNTAX, ev_reason = "Something is in the wrong place";
@@ -1428,16 +1486,33 @@ static void show(value_t v, int mode, expr_t *out)
     }
 }
 
-/* ENG: mantissa and an exponent that is a multiple of 3 (rev: one step up,
-   mantissa cut to 10 digits); written with the superscript exponent */
-static void eng(double v, bool rev, cursor_t *c)
+/* ENG: mantissa and an exponent that is a multiple of 3 (rev: the one above,
+   mantissa cut to 10 digits); written with the superscript exponent.
+   V110KEYS (measured): on a value already shown this way (was: its exponent)
+   each moves it three places on, as far as the ten digits go */
+#define ENG_NONE 1000
+static int eng_shown(expr_t const *e)
+{
+    for(int i = 0; i + 3 < e->n; i++)
+        if(e->it[i].kind == IT_CHAR && e->it[i].code == 0xE6FC) {
+            int x = (e->it[i + 2].code - 0xE5C0) * 10 + e->it[i + 3].code - 0xE5C0;
+            return e->it[i + 1].code == 0xE6FE ? -x : x;
+        }
+    return ENG_NONE;
+}
+static void eng(double v, bool rev, int was, cursor_t *c)
 {
     char buf[64];
     int n = 0;
     if(v < 0) { buf[n++] = (char)0x87; v = -v; }
     int e = v == 0 ? 0 : (int)floor(log10(v));
     int e3 = (e >= 0 ? e / 3 : -((-e + 2) / 3)) * 3;
-    if(rev) e3 += 3;
+    if(rev && e3 != e) e3 += 3;
+    if(was != ENG_NONE && v != 0) {
+        e3 = was + (rev ? 3 : -3);
+        double t = v / pow(10, e3) * (1 + 1e-12);
+        if(e3 > 99 || e3 < -99 || t >= 1e10 || t < 1e-9) e3 = was;
+    }
     double m = v / pow(10, e3);
     /* 10 significant digits (ENG rounds, reverse ENG cuts) */
     int ip = (int)floor(m), id = ip ? (int)floor(log10(ip)) + 1 : 1;
@@ -1495,6 +1570,7 @@ void ev_show(value_t v, int mode, expr_t *out)
         frac_flip = false;
         return;
     }
+    int was = eng_shown(out);
     m2_clear(out);
     cursor_t c = { out, 0 };
     if(mode == 4) {
@@ -1503,7 +1579,7 @@ void ev_show(value_t v, int mode, expr_t *out)
         sexa(v.d, &c);
         return;
     }
-    eng(v.d, mode == 6, &c);
+    eng(v.d, mode == 6, was, &c);
 }
 
 /* As ev_show's exact form, but a fraction whose two terms are both negative keeps the signs on top, (-1-√22)/3,
@@ -1621,7 +1697,12 @@ static bool ec_postfix(void)
 static bool ec_power(void)
 {
     if(!ec_postfix()) return false;
-    if(*p == '^') { p++; return ec_power() && ec_step(EC_POW, 0, 0, 2, 1); }
+    if(*p == '^') {
+        p++;
+        bool neg = false;                       /* (as power()) */
+        for(; *p == '-' || *p == '~' || *p == '+'; p++) neg ^= *p != '+';
+        return ec_power() && (!neg || ec_step(EC_NEG, 0, 0, 1, 1)) && ec_step(EC_POW, 0, 0, 2, 1);
+    }
     return true;
 }
 static bool ec_unary(void)
@@ -1868,11 +1949,193 @@ int ev_box(char const *ascii, double x0, double x1, double y0, double y1, double
     return EV_BOX_OK | (iv_fl & (EV_BOX_PART | EV_BOX_JUMP));
 }
 
+/* V200G3D (eval.h): a line over a grid of two letters. The steps of the line cache as a list of nodes, each with the letters
+   it depends on: what has none is worked out once (a value_t: a power's exact exponent counts), what has one of them once
+   for each of its values, and only the rest at every point. In doubles, by the rules of the same functions: NAN where they
+   set an error. What is not one of the few written out below goes through fn_apply and v_pow themselves. */
+typedef struct {
+    uint8_t k, fn, dep;             /* EC_*; dep: 1 the first letter, 2 the second */
+    int8_t a[3];                    /* its arguments, nodes before it */
+    int8_t at;                      /* dep 0: its value_t; else its row of values */
+} gn_t;
+struct ev_grid {
+    int8_t lu, lv;
+    uint8_t n;
+    int16_t nv;
+    int cx;                         /* Complex Mode */
+    double deg;                     /* an angle to radians */
+    gn_t *g;
+    value_t *c;
+    double const *V;                /* the second letter's values (the caller's) */
+    double *r;                      /* n rows of nv + 1: the values, the last for one point */
+    char *text;
+};
+static double gr_op(ev_grid_t const *g, gn_t const *q, double x, double y, double z)
+{
+    if(isnan(x) || (q->a[1] >= 0 && isnan(y)) || (q->a[2] >= 0 && isnan(z))) return NAN;
+    double r;
+    switch(q->k) {
+    case EC_NEG: return -x;
+    case EC_ADD: return x + y;
+    case EC_SUB: return x - y;
+    case EC_MUL: return x * y;
+    case EC_DIV: return y == 0 ? NAN : x / y;
+    case EC_POW:
+        if(x == 0 && y <= 0) return NAN;
+        if(y == 2) r = x * x;
+        else if(y == 3) r = x * x * x;
+        else if(x > 0 || y == floor(y)) r = pow(x, y);
+        else break;
+        return fabs(r) >= 1e100 ? NAN : r;
+    case EC_FN:
+        switch(q->fn) {
+        case 4: return sin(x * g->deg);
+        case 5: return cos(x * g->deg);
+        case 7: return x < 0 ? NAN : sqrt(x);
+        case 8: return x <= 0 ? NAN : log(x);
+        case 13: return fabs(x);
+        }
+    }
+    value_t a[3];
+    double const d[3] = { x, y, z };
+    for(int k = 0; k < 3; k++) a[k] = q->a[k] >= 0 && !g->g[q->a[k]].dep ? g->c[g->g[q->a[k]].at] : inexact(d[k]);
+    int was = err;
+    err = EV_OK;
+    value_t v = q->k == EC_POW ? v_pow(a[0], a[1]) : fn_apply(q->fn, a);
+    bool bad = err || v.im || v.kind;
+    err = was;
+    ovf = false;
+    return bad ? NAN : v.d;
+}
+/* nodes that depend on what is in dep, for the values from..to - 1 of the second letter */
+static void gr_run(ev_grid_t *g, int dep, int from, int to)
+{
+    int w = g->nv + 1;
+    for(int i = 0; i < g->n; i++) {
+        gn_t const *q = &g->g[i];
+        if(q->dep != dep || q->k == EC_VAR) continue;
+        double const *p[3];
+        double c[3];
+        int s[3];
+        for(int k = 0; k < 3; k++) {
+            gn_t const *a = q->a[k] < 0 ? NULL : &g->g[q->a[k]];
+            c[k] = a && !a->dep ? g->c[a->at].d : 0;
+            s[k] = a && a->dep & 2;
+            p[k] = a && a->dep ? g->r + a->at * w + (s[k] ? from : 0) : &c[k];
+        }
+        double *o = g->r + q->at * w + (dep & 2 ? from : 0);
+        for(int j = dep & 2 ? from : to - 1; j < to; j++, o++) {
+            *o = gr_op(g, q, *p[0], *p[1], *p[2]);
+            p[0] += s[0]; p[1] += s[1]; p[2] += s[2];
+        }
+    }
+}
+void ev_grid_close(ev_grid_t *g)
+{
+    if(!g) return;
+    free(g->g); free(g->c); free(g->r); free(g->text); free(g);
+}
+ev_grid_t *ev_grid_open(char const *ascii, int lu, int lv, double const *V, int nv)
+{
+    if(!ext_ready) { ext_ready = true; ev_init(); }
+    ec_line_t const *l = lt_on ? NULL : ec_find(ascii);
+    if(!l) return NULL;
+    ev_grid_t *g = calloc(1, sizeof *g);
+    if(!g) return NULL;
+    int nc = 0, nr = 0, sp = 0;
+    int8_t st[EC_DEPTH];
+    g->lu = lu; g->lv = lv; g->nv = nv; g->V = V; g->n = l->n;
+    g->cx = ev_complex;
+    g->deg = ev_angle == ANGLE_DEG ? M_PI / 180 : ev_angle == ANGLE_GRA ? M_PI / 200 : 1;
+    g->g = calloc(l->n, sizeof *g->g);
+    g->c = calloc(l->n, sizeof *g->c);
+    g->text = strdup(ascii);
+    if(!g->g || !g->c || !g->text) { ev_grid_close(g); return NULL; }
+    int was = err;
+    bool ok = true;
+    err = EV_OK;
+    for(int i = 0; i < l->n && ok; i++) {
+        gn_t *q = &g->g[i];
+        int a = l->s[i].a, na = l->s[i].k == EC_FN ? l->s[i].b : l->s[i].k == EC_NEG ? 1 : l->s[i].k <= EC_VAR ? 0 : 2;
+        q->k = l->s[i].k; q->fn = a;
+        q->a[0] = q->a[1] = q->a[2] = -1;
+        sp -= na;
+        for(int k = 0; k < na; k++) { q->a[k] = st[sp + k]; q->dep |= g->g[st[sp + k]].dep; }
+        if(q->k == EC_VAR) q->dep = a == lu ? 1 : a == lv ? 2 : 0;
+        if(q->dep) q->at = nr++;
+        else {                      /* the same for every point */
+            value_t x[3], *v = &g->c[q->at = nc++];
+            for(int k = 0; k < na; k++) x[k] = g->c[g->g[q->a[k]].at];
+            switch(q->k) {
+            case EC_CONST: *v = l->c[a]; break;
+            case EC_VAR: *v = ev_vars[a]; break;
+            case EC_NEG: *v = v_neg(x[0]); break;
+            case EC_ADD: *v = v_add(x[0], x[1]); break;
+            case EC_SUB: *v = v_sub(x[0], x[1]); break;
+            case EC_MUL: *v = v_mul(x[0], x[1]); break;
+            case EC_DIV: *v = v_div(x[0], x[1]); break;
+            case EC_POW: *v = v_pow(x[0], x[1]); break;
+            default: *v = fn_apply(a, x);
+            }
+            ok = !err && !v->im && !v->kind;        /* (an error everywhere: ev_value says which) */
+        }
+        st[sp++] = i;
+    }
+    err = was;
+    ovf = false;
+    g->r = ok ? malloc((nr ? nr : 1) * (nv + 1) * sizeof(double)) : NULL;
+    if(!g->r) { ev_grid_close(g); return NULL; }
+    for(int i = 0; i < g->n; i++) if(g->g[i].k == EC_VAR && g->g[i].dep == 2)
+        for(int j = 0; j < nv; j++) g->r[g->g[i].at * (nv + 1) + j] = V[j];
+    gr_run(g, 2, 0, nv);
+    return g;
+}
+/* a complex number on the way may end as a real one: there the line itself is asked */
+static double gr_again(ev_grid_t const *g, double u, double v)
+{
+    double r;
+    value_t ku = ev_vars[g->lu], kv = ku;
+    ev_vars[g->lu] = inexact(u);
+    if(g->lv >= 0) { kv = ev_vars[g->lv]; ev_vars[g->lv] = inexact(v); }
+    bool ok = ev_value(g->text, &r) && isfinite(r);
+    if(g->lv >= 0) ev_vars[g->lv] = kv;
+    ev_vars[g->lu] = ku;
+    return ok ? r : NAN;
+}
+static void gr_first(ev_grid_t *g, double u)      /* what depends on the first letter alone */
+{
+    for(int i = 0; i < g->n; i++) if(g->g[i].k == EC_VAR && g->g[i].dep == 1) g->r[g->g[i].at * (g->nv + 1)] = u;
+    gr_run(g, 1, 0, 1);
+}
+void ev_grid_row(ev_grid_t *g, double u, double *out)
+{
+    gn_t const *q = &g->g[g->n - 1];
+    gr_first(g, u);
+    gr_run(g, 3, 0, g->nv);
+    for(int j = 0; j < g->nv; j++) {
+        double r = q->dep ? g->r[q->at * (g->nv + 1) + (q->dep & 2 ? j : 0)] : g->c[q->at].d;
+        out[j] = isfinite(r) ? r : g->cx ? gr_again(g, u, g->lv < 0 ? 0 : g->V[j]) : NAN;
+    }
+}
+double ev_grid_point(ev_grid_t *g, double u, double v)
+{
+    gn_t const *q = &g->g[g->n - 1];
+    int w = g->nv + 1;
+    for(int i = 0; i < g->n; i++) if(g->g[i].k == EC_VAR && g->g[i].dep == 2) g->r[g->g[i].at * w + g->nv] = v;
+    gr_first(g, u);
+    gr_run(g, 2, g->nv, w);
+    gr_run(g, 3, g->nv, w);
+    double r = q->dep ? g->r[q->at * w + (q->dep & 2 ? g->nv : 0)] : g->c[q->at].d;
+    if(isfinite(r)) return r;
+    return g->cx ? gr_again(g, u, v) : NAN;
+}
+
 int ev_value_err;
 bool ev_value(char const *ascii, double *out)
 {
     COST(COST_EVAL);
     if(!ext_ready) { ext_ready = true; ev_init(); }
+    if(STOPPED()) { ev_value_err = EV_STOP; *out = 0; return false; }      /* V200STOP */
     char const *sp = p;
     int se = err;
     p = ascii;
@@ -1882,7 +2145,7 @@ bool ev_value(char const *ascii, double *out)
     ec_line_t const *l = lt_on ? NULL : ec_find(ascii);      /* OPT1: read once (above) */
     if(!ev_busy) mat_begin();
     ev_busy++;
-    value_t v;
+    value_t v; v.dec = 0;
     char const *sr = ev_reason;
     if(!l || !ec_run(l, &v)) {
         if(l) { ovf = false; err = EV_OK; saw_decimal = saw_exact = false; ev_reason = sr; }   /* an error: the reading's own */
@@ -1924,6 +2187,7 @@ void ev_num_text(double v, int sig, char neg, char *out, int size)
     if(v < 0) { buf[n++] = neg; v = -v; }
     int e = (int)floor(log10(v));
     double scaled = v / pow(10, e - (sig - 1));
+    if(neg == '-' && sig < 10) scaled *= 1 + 1e-13;     /* EDXFIX9: a Working's 2.675 to 3 figures is 2.68 (Casio's own display: as measured) */
     long long m = (long long)(scaled + 0.5);
     long long lim = 1; for(int i = 0; i < sig; i++) lim *= 10;
     if(m >= lim) { m /= 10; e++; }

@@ -213,10 +213,20 @@ static int value_before(char const *t, int i)
         i = j - 1;
     }
 }
+/* (V110KEYS, measured: one value, 1⌟2π is (1⌟2)π and 1⌟2(3) is 1.5) */
 static int value_after(char const *t, int i)
 {
-    if(t[i] == '~') i++;
-    while(isalnum((unsigned char)t[i]) || t[i] == '.') i++;
+    while(t[i] == '~' || t[i] == '-' || t[i] == '+' || t[i] == '$') i++;
+    if((t[i] >= '0' && t[i] <= '9') || t[i] == '.') {
+        while((t[i] >= '0' && t[i] <= '9') || t[i] == '.') i++;
+        return i;
+    }
+    if(!strncmp(t + i, "pi", 2)) return i + 2;
+    if((t[i] == 'e' || (t[i] >= 'A' && t[i] <= 'Z')) && !(t[i + 1] >= 'a' && t[i + 1] <= 'z')) {
+        for(i++; t[i] == '$' || (t[i] >= '0' && t[i] <= '9'); ) i++;    /* (a cell: B12, $B$12) */
+        return i;
+    }
+    while(isalnum((unsigned char)t[i]) || t[i] == '.' || t[i] == '_') i++;
     if(t[i] == '(') {
         int depth = 0;
         for(; t[i]; i++) { if(t[i] == '(') depth++; if(t[i] == ')' && !--depth) return i + 1; }
@@ -224,6 +234,64 @@ static int value_after(char const *t, int i)
     return i;
 }
 static void roots_ascii(char *out, int size);
+static int powers_after(char const *t, int i);
+/* V110KEYS (measured in Spreadsheet and Distribution): powers on one line go left to right, 2^3^2 is 64 (the evaluator's
+   own a^(b)^(c), of nested templates, is a^(b^c)): each but the last gets brackets */
+/* the whole part of a⌟b⌟c: one value with its powers (2π⌟1⌟6 is 2(π+1⌟6)) */
+static int whole_before(char const *t, int i)
+{
+    int j = i;
+    if(j > 0 && t[j - 1] == ')') {
+        int depth = 0;
+        while(j > 0) { j--; if(t[j] == ')') depth++; if(t[j] == '(' && !--depth) break; }
+        while(j > 0 && (isalpha((unsigned char)t[j - 1]) || t[j - 1] == '_')) j--;
+    }
+    else {
+        while(j > 0 && ((t[j - 1] >= '0' && t[j - 1] <= '9') || t[j - 1] == '.' || t[j - 1] == '$')) j--;
+        if(j == i || (j > 0 && t[j - 1] >= 'A' && t[j - 1] <= 'Z')) {
+            if(j > 0 && t[j - 1] >= 'A' && t[j - 1] <= 'Z') j--;
+            else while(j > 0 && isalpha((unsigned char)t[j - 1])) j--;
+            while(j > 0 && t[j - 1] == '$') j--;
+        }
+    }
+    return j > 1 && j < i && t[j - 1] == '^' ? whole_before(t, j - 1) : j;
+}
+/* a value and its powers: 4⌟3² is 4⌟9 */
+static int powers_after(char const *t, int i)
+{
+    int b = value_after(t, i);
+    for(int j; b > i && t[b] == '^' && (j = value_after(t, b + 1)) > b + 1; ) b = j;
+    return b;
+}
+/* e^( is a function on one line: e^(1)² is e² (math2d.c writes it as `e() */
+static void exp_ascii(char *out, int size)
+{
+    for(char *m; (m = strstr(out, "`e(")); ) {
+        int at = m - out, b = value_after(out, at + 2), len = strlen(out);
+        if(len + 3 > size) { m[0] = ' '; return; }
+        memmove(out + b + 2, out + b, len - b + 1);
+        out[b + 1] = ')';
+        memmove(out + at + 4, out + at + 3, b - at - 3);
+        memcpy(out + at, "(e^(", 4);
+    }
+}
+static void powers_ascii(char *out, int size)
+{
+    for(int i = 0; out[i]; i++) {
+        if(out[i] != '^') continue;
+        int j = i + 1;
+        if(out[j] == '~' || out[j] == '-' || out[j] == '+') continue;       /* (a sign takes the powers after it: 4^-1^9 is 4^-(1^9)) */
+        int a = value_before(out, i), b = value_after(out, j), len = strlen(out);
+        while(!strncmp(out + b, "^(+", 3)) b = value_after(out, b + 1);      /* (² and ⁻¹ go first: 2^3² is 512) */
+        if(a == i || b == j || out[b] != '^' || len + 3 > size) continue;
+        memmove(out + b + 2, out + b, len - b + 1);
+        memmove(out + a + 1, out + a, b - a);
+        out[a] = '(';
+        out[b + 1] = ')';
+        i = b + 1;                              /* (the next ^ is at b + 2) */
+    }
+    for(char *m; (m = strstr(out, "^(+")); ) memmove(m + 2, m + 3, strlen(m + 2));
+}
 
 /* V110AUDITMATHS (measured in Spreadsheet, Statistics, Equation and Financial): after an error the cursor is where the
    reading stopped, as in Calculate; a line that is a value, only not the kind asked for, has it at its end */
@@ -245,22 +313,79 @@ void sh_err_cursor(cursor_t *c, expr_t *e)
     else if(off >= 0 && !m2_ascii_cursor(e, a, off, inner && rc != EV_SYNTAX, c)) *c = (cursor_t){ e, 0 };
 }
 
+/* V110KEYS (measured): what the OS writes as a fraction in a cell: a line with the fraction mark, no decimal point,
+   and no ÷ of two plain numbers (1⌟3 and 1⌟3÷2, not 1÷3, 6÷4 or 1⌟3+1÷7) */
+bool sh_decimal(expr_t const *e)
+{
+    bool mark = false;
+    for(int i = 0; i < e->n; i++) {
+        item_t const *it = &e->it[i];
+        if(it->kind == IT_FRAC || it->kind == IT_MIXED || (it->kind == IT_CHAR && it->code == 0xBB)) { mark = true; continue; }
+        if(it->kind != IT_CHAR) continue;
+        if(it->code == '.') return true;
+        if(it->code != 0xB9) continue;
+        int a = i - 1, b = i + 1;
+        while(a >= 0 && e->it[a].kind == IT_CHAR && e->it[a].code >= '0' && e->it[a].code <= '9') a--;
+        while(b < e->n && e->it[b].kind == IT_CHAR && e->it[b].code >= '0' && e->it[b].code <= '9') b++;
+        bool l = a >= 0 && a < i && (e->it[a].kind == IT_FRAC || (e->it[a].kind == IT_CHAR && (e->it[a].code == 0xBB || e->it[a].code == ')')));
+        bool r = b < e->n && (e->it[b].kind == IT_FRAC || (e->it[b].kind == IT_CHAR && (e->it[b].code == 0xBB || e->it[b].code == '(')));
+        if(!l && !r) return true;
+    }
+    return !mark;
+}
+
 void sh_ascii(expr_t const *e, char *out, int size)
 {
+    /* V110KEYS (measured): a digit straight after a bracket or a ² is a Syntax ERROR, before a fraction or ×10 too */
+    for(int i = 1; i < e->n; i++) {
+        int p = e->it[i - 1].kind == IT_CHAR ? e->it[i - 1].code : 0, d = e->it[i].kind == IT_CHAR ? e->it[i].code : 0;
+        if(((d >= '0' && d <= '9') || d == '.') && (p == ')' || p == 0xE5C2 || p == 0xE5CA)) { snprintf(out, size, ")"); return; }
+    }
+    /* V110KEYS (measured): ×10 with no number before it is a Syntax ERROR */
+    for(int i = 0; i < e->n && !os_extras && !set_x10_sci(); i++) {      /* (×10 Key on Sci Notation: ×10 3 alone is 1000) */
+        if(e->it[i].kind != IT_CHAR || e->it[i].code != 0x0F) continue;
+        int p = i ? e->it[i - 1].code : 0;
+        int j = i - 1;                          /* (2×10 2×10 2 is one too) */
+        while(j >= 0 && e->it[j].kind == IT_CHAR && e->it[j].code >= '0' && e->it[j].code <= '9') j--;
+        if(!i || e->it[i - 1].kind != IT_CHAR || !((p >= '0' && p <= '9') || p == '.')
+            || (j >= 0 && e->it[j].kind == IT_CHAR && e->it[j].code == 0x0F)) { snprintf(out, size, ")"); return; }
+    }
     m2_frac_mark = true;
     m2_to_ascii(e, out, size);
     m2_frac_mark = false;
     char *m;
     while((m = strstr(out, "^-"))) m[1] = '~';      /* 2^-3 */
+    while((m = strstr(out, "`/-"))) m[2] = '~';     /* (V110KEYS, measured: 5⌟-2) */
+    exp_ascii(out, size);
     roots_ascii(out, size);
     while((m = strstr(out, "`/"))) {
-        int at = m - out, a = value_before(out, at), b = value_after(out, at + 2), c = b;
+        while(m[2] == '~') {                    /* (V110KEYS, measured: a sign takes the fraction after it: 2⌟-2⌟4 is 2⌟-(2⌟4)) */
+            int b = powers_after(out, m - out + 2);
+            if(strncmp(out + b, "`/", 2)) break;
+            m = out + b;
+        }
+        int at = m - out, a = value_before(out, at), b = powers_after(out, at + 2), c = b;
         if(a == at || b == at + 2) { m[0] = ' '; continue; }       /* a side missing: Syntax ERROR */
-        bool mixed = out[b] == '`' && out[b + 1] == '/' && (c = value_after(out, b + 2)) > b + 2;
+        bool mixed = out[b] == '`' && out[b + 1] == '/' && (c = powers_after(out, b + 2)) > b + 2;
+        if(mixed && out[c] == '`') { m[0] = ' '; continue; }        /* (1⌟2⌟3⌟4) */
+        if(mixed) a = whole_before(out, at);
+        bool named = mixed && !(out[a] >= '0' && out[a] <= '9') && out[a] != '.';   /* a whole part under 0 counts down: mixed( */
         char t[400];
         snprintf(t, sizeof t, "%s", out + at + 2);
         int n1 = b - at - 2, len = strlen(out);
         if(len + 10 >= size || len >= (int)sizeof t) { m[0] = ' '; continue; }
+        if(named) {
+            memmove(out + a + 6, out + a, at - a);
+            memcpy(out + a, "mixed(", 6);
+            int n = at + 6;
+            out[n++] = ',';
+            memcpy(out + n, t, n1); n += n1;
+            out[n++] = ',';
+            memcpy(out + n, t + (b - at), c - b - 2); n += c - b - 2;
+            out[n++] = ')';
+            strcpy(out + n, t + (c - at - 2));
+            continue;
+        }
         /* (( a )/( b )), or (( a )+( b )/( c )) */
         memmove(out + a + 2, out + a, at - a);
         out[a] = out[a + 1] = '(';
@@ -274,6 +399,7 @@ void sh_ascii(expr_t const *e, char *out, int size)
         out[n++] = ')'; out[n++] = ')';
         strcpy(out + n, t + (c - at - 2));
     }
+    powers_ascii(out, size);
 }
 
 /* V110AUDITMATHS: 3 x-th root 8: the value on its left as for a fraction, one value on its right (2^3 root 8 is 8^(1/8), 3 root 2^3 is
@@ -282,7 +408,7 @@ static void roots_ascii(char *out, int size)
 {
     char *m;
     while((m = strstr(out, "`v"))) {
-        int at = m - out, a = value_before(out, at), b = value_after(out, at + 2), len = strlen(out);
+        int at = m - out, a = value_before(out, at), b = powers_after(out, at + 2), len = strlen(out);     /* (3ˣ√-5^0 is -1) */
         char t[400];
         if(a == at || b == at + 2 || len + 8 >= size || len >= (int)sizeof t) { m[0] = ' '; continue; }
         memcpy(t, out, len + 1);
@@ -358,8 +484,16 @@ void sh_recalc(void)
 {
     value_t keep = ev_ans;
     for(int i = 0; i < sh_count; i++) sh_cell[i].state = sh_cell[i].kind == CK_FORM ? ST_NONE : ST_DONE;
-    for(int i = 0; i < sh_count; i++) if(sh_cell[i].state == ST_NONE) compute(&sh_cell[i]);
+    work_begin();
+    for(int i = 0; i < sh_count; i++)
+        if(sh_cell[i].state == ST_NONE) { if(work_stop()) break; compute(&sh_cell[i]); }
+    int how = work_end();
     ev_ans = keep;
+    if(!how) return;
+    /* V200STOP: AC: the cells not worked out say so (their old numbers would be wrong ones); Tools > Recalculate goes on */
+    for(int i = 0; i < sh_count; i++)
+        if(sh_cell[i].kind == CK_FORM && (sh_cell[i].state != ST_DONE || sh_cell[i].err == EV_STOP)) { sh_cell[i].state = ST_DONE; sh_cell[i].err = EV_STOP; }
+    work_break(how, NULL);
 }
 
 /* The evaluator's names for references and ranges, and the Catalog's Cell functions */
@@ -521,7 +655,7 @@ int sh_enter(int c, int r, expr_t const *e)
             ev_ans = keep;
         }
         x = sh_find(c, r);
-        return x->err;
+        return x->err == EV_STOP ? EV_OK : x->err;     /* (stopped: sh_recalc said so) */
     }
     char a[400], t[800];
     sh_ascii(e, a, sizeof a);
@@ -603,7 +737,7 @@ void sh_cell_text(sh_cell_t const *x, char *out, int size, bool *left)
         *left = true;
         return;
     }
-    if(x->kind == CK_FORM && x->err) { snprintf(out, size, "ERROR"); return; }
+    if(x->kind == CK_FORM && x->err) { snprintf(out, size, x->err == EV_STOP ? "Break" : "ERROR"); return; }
     vars_element_text(x->v, out, size);
 }
 

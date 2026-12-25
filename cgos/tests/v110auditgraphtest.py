@@ -67,6 +67,14 @@ text('Modify: Copy over a row that is off, not one that is on', AB + 'TOOLS 4 TO
 text('View Window: a digit after SHIFT picks no row', '5 XTT EXE NEXTTAB EXE TOOLS SHIFT 3', ['Graph Solve'], ['coordinates'])
 text('conic: sin in a value', '8 OK NEXTTAB SIN 1 EXE', ['0.0174524'])
 
+# (FIXPEEK) Casio's edge of the hidden tab bar at the bottom right of a moved graph: there with the + off, not with it on
+CORNER = [(keys, plus) for keys in ('RIGHT', 'DOWN DOWN', 'PLUS') for plus in (False, True)]
+def corner(c):
+    keys, plus = c
+    im = Image.open(io.BytesIO(sim('HOME 5 XTT SQUARE EXE NEXTTAB OK ' + keys, **({} if plus else dict(SIM_VANILLA='1'))).stdout)).convert('RGB')
+    dark = sum(sum(im.getpixel((x, 213))) < 60 for x in range(340, 376))
+    want = 'no edge' if plus else 'the edge'
+    return 'tab edge, + ' + ('on' if plus else 'off'), keys, None if (dark < 6 if plus else dark == 36) else '%s wanted, %d of 36 black' % (want, dark)
 def words(c):
     name, keys, want, no, env = c
     try:
@@ -81,7 +89,7 @@ def words(c):
 if __name__ == '__main__':
     lines = [l.rstrip('\n') for l in open(os.path.join(REF, 'keys.txt')) if l.strip()]
     with ThreadPoolExecutor(int(os.environ.get('JOBS', '8'))) as ex:
-        res = list(ex.map(frame, lines)) + list(ex.map(words, CHECKS))
+        res = list(ex.map(frame, lines)) + list(ex.map(words, CHECKS)) + list(ex.map(corner, CORNER))
     ok = 0
     for n, keys, why in res:
         if why: print('FAIL', n, keys, '->', why)

@@ -16,6 +16,7 @@
    MANY; + off: no Inverse / Composite in TOOLS; Casio's Sketch > Inverse kept.
 Prints 'passed N of M'."""
 import hashlib, os, re, subprocess, sys
+import mathsonly                 # (only the maths parts: its searches are about maths)
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
@@ -73,7 +74,7 @@ CAS = [  # (name, command, vanilla, must contain, must not contain)
      ['= 5<=F0<=6', 'Set notation: {y : 5 %s y %s 6}' % (LE, LE), 'Interval: [5, 6]', 'Greatest value at x = 1: f = 6'], []),
     ('range x/(x^2+1): both turning points', 'fnrange(x/(x^(2)+1))', False, ['= (-1/2)<=F0<=(1/2)', 'Greatest value at x = 1: f = (1)/(2)'], []),
     ('range: From after To, the true reason', 'fnrange(x^(2),1,0)', False, ['Math ERROR', 'From must be less than To'], ['not continuous']),
-    ('range of sin over all x: honest', 'fnrange(sin(x))', False, ['Math ERROR', 'f has no limit at an end: give From, To'], []),
+    ('range of sin over all x: honest', 'fnrange(sin(x))', False, ['Math ERROR', 'where f goes at an', 'end: give From, To'], []),
     ('inverse of x^2+5: not one-to-one (Q12b)', 'inverse(x^(2)+5)', False,
      ['= [(((-5)+x)**(1/2)),x>=5]', 'f is not one-to-one: f(%s1) = f(1) = 6' % NEG, 'So f has no inverse for all real x',
       'On x %s 0: f%s(x) = %s(%s-5), x %s 5' % (GE, INV, RT, X, GE), 'On x %s 0: f%s(x) = %s%s(%s-5), x %s 5' % (LE, INV, NEG, RT, X, GE)],

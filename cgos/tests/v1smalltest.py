@@ -19,6 +19,7 @@
     tests/v1smalltest.py [word ...]       only the checks whose name has a word
 """
 import os, re, subprocess, sys, tempfile, concurrent.futures
+import scratch
 from conform import strip_keep          # V101FIX: the lists' right-hand strips are not compared
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = os.environ.get('V1SMALL_SIM', '../sim/build/sim')
@@ -79,9 +80,10 @@ POLY = [
     ('poly-surd-double', P4 + coefs(1, 0, -4, 0, 4), ('\\x90=\\x86(2)', '2')),
     ('poly-surd-double-2nd', P4 + coefs(1, 0, -4, 0, 4) + ' DOWN', ('\\x90=\\x87\\x86(2)', '2')),
     ('poly-surd-decimal', P4 + coefs(1, 0, -4, 0, 4) + ' FORMAT', ('\\x90=1.414213562', '2')),
-    ('poly-complex-double', A_BI + ' ' + P4[5:] + coefs(1, 4, 14, 20, 25), ('\\x90=\\x871+2\\x7fP', '2')),
-    ('poly-complex-double-2nd', A_BI + ' ' + P4[5:] + coefs(1, 4, 14, 20, 25) + ' DOWN', ('\\x90=\\x871-2\\x7fP', '2')),
-    ('poly-complex-i-double', A_BI + ' ' + P4[5:] + coefs(1, 0, 2, 0, 1), ('\\x90=\\x7fP', '2')),
+    # (P4[7:]: in Equation already; its 2 there opens the second row)
+    ('poly-complex-double', A_BI + ' ' + P4[7:] + coefs(1, 4, 14, 20, 25), ('\\x90=\\x871+2\\x7fP', '2')),
+    ('poly-complex-double-2nd', A_BI + ' ' + P4[7:] + coefs(1, 4, 14, 20, 25) + ' DOWN', ('\\x90=\\x871-2\\x7fP', '2')),
+    ('poly-complex-i-double', A_BI + ' ' + P4[7:] + coefs(1, 0, 2, 0, 1), ('\\x90=\\x7fP', '2')),
     ('poly-complex-real-mode', P4 + coefs(1, 4, 14, 20, 25), None),      # Real: No Real Roots, nothing said
     ('poly-distinct', P2 + coefs(1, -5, 6), None),
     ('poly-near-not-repeated', P2 + coefs(1, -2, '0.9999999999'), None),
@@ -188,7 +190,7 @@ def asan_sim():
     exe = os.path.join(d, 'sim')
     r = subprocess.run(['gcc', '-fsanitize=address,undefined', '-Wl,--wrap=os_text', '-Wl,--wrap=m2_draw',
                         '-Wl,--wrap=m2_draw_color', '-o', exe] + [os.path.join(d, f) for f in os.listdir(d) if f.endswith('.o')]
-                       + ['../sim/build/objpy/' + f for f in sorted(os.listdir('../sim/build/objpy'))]       # (V110PYTHON: the interpreter)
+                       + [f'../sim/build/{d}/{f}' for d in ('objpy', 'objpy129') for f in sorted(os.listdir('../sim/build/' + d))]       # (V110PYTHON, PY129: the interpreters)
                        + ['../sim/build/assets.o', '-lm'], capture_output=True, text=True)
     return exe if r.returncode == 0 else None
 CRASH = [

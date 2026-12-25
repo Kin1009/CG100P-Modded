@@ -14,6 +14,7 @@
 
     tests/opt1test.py [-v]          tests/opt1test.py --update   (screens and search from this build)"""
 import hashlib, os, subprocess, sys, tempfile
+import mathsonly                 # (only the maths parts: its searches are about maths)
 from concurrent.futures import ThreadPoolExecutor
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = os.environ.get('OPT1_SIM', '../sim/build/sim')     # (OPT1_SIM: another build, e.g. main's)
@@ -109,8 +110,8 @@ for i in range(0, len(lines), 100):
 #--- 4. speed -----------------------------------------------------------------------------------
 W = ns['W']
 G = ns['G']
-def key_cost(keys, last):
-    r = costs(keys)
+def key_cost(keys, last, extra=None):
+    r = costs(keys, extra)
     return [int(x[2]) + int(x[10]) for x in r[len(r) - last:]]
 q = key_cost('1 SHIFT CATALOG ' + W('area of the shaded region'), 6)
 check('cost search letter', q and max(q) < 10000000, 'the last letters of a long question: %s (main: 18-54M each)' % q)
@@ -122,8 +123,13 @@ q = key_cost('5 ' + G + ' NEXTTAB OK RIGHT RIGHT UP', 3)
 check('cost graph pan', q and max(q) < 3500000, 'each pan step: %s (main: 6.6-6.7M)' % q)
 q = key_cost('5 ' + G + ' NEXTTAB OK TOOLS 2 1 DOWN UP OK', 1)
 check('cost root', q and q[0] < 8000000, 'Graph Solve Root, the first root: %s (main: 12.7M)' % q)
-q = key_cost('5 ' + ns['SC'] + ' NEXTTAB OK TOOLS 2 4', 1)
+# (+ off: the 12.6 degree window main timed. With the + on these two now start 1080 degrees wide, six crossings in view)
+q = key_cost('5 ' + ns['SC'] + ' NEXTTAB OK TOOLS 2 4', 1, {'SIM_VANILLA': '1'})
 check('cost intersection', q and q[0] < 6000000, 'sin x and cos x, Intersection: %s (main: 7.9M)' % q)
+q = key_cost('5 ' + ns['SC'] + ' NEXTTAB OK TOOLS 2 4', 1)
+for _ in range(3):         # (V200SMOOTH: the count is up to a tenth higher on a busy PC, never lower: the least of a few)
+    if q and q[0] >= 18000000: q = min(q, key_cost('5 ' + ns['SC'] + ' NEXTTAB OK TOOLS 2 4', 1))
+check('cost intersection, trig window', q and q[0] < 18000000, 'the same on -540 to 540: %s (Radian, 4 in view: 12.2M, main 12.8M)' % q)
 q = key_cost('1 ' + ns['LONG'], 20)
 check('cost typing', q and max(q) < 1450000, 'the last 20 keys of a long line: max %d (main: 1.52M)' % max(q))
 

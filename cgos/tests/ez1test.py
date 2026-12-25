@@ -24,6 +24,7 @@ from conform import cursor_mask, list_strip_mask
 SIM = os.environ.get('EZ1_SIM', '../sim/build/sim')     # (EZ1_SIM: another build, e.g. main's)
 VERB = '-v' in sys.argv
 REF = 'ez1_ref'
+import ref_index
 SCRAPE = 'ref/scrape/frames'
 
 passed = total = 0
@@ -51,6 +52,7 @@ def q(im):
 
 def off(ppm, ref, masked=False, box=None):
     """pixels that differ from the reference (masked: the text cursor left out, as the screen suites do)"""
+    if not os.path.exists(ref): return 99999      # (tests/ref, the OS's frames, is not public)
     a, b = img(ppm), Image.open(ref).convert('RGB')
     d = (q(a) != q(b)).any(axis=2)
     d &= ~list_strip_mask(d)        # V101FIX: the lists' right-hand strips (conform.py)
@@ -127,8 +129,8 @@ for _, k, _r, _a in S3: want(k)
 for k, _f in CALC: want('1 ' + k)
 for _, k, _r, _a, _m in S4: want(k)
 # + on
-PLUS = ['1 SETTINGS UP UP', '1 SETTINGS UP UP OK', '1 SETTINGS UP UP UP OK',
-        '1 SETTINGS UP UP UP', '5 XTT POW 2', '5 XTT POW 2 BLINK', '5 XTT POW 2 POW 3 LEFT LEFT',
+PLUS = ['1 SETTINGS UP UP UP', '1 SETTINGS UP UP UP OK', '1 SETTINGS UP UP UP UP OK',
+        '1 SETTINGS UP UP UP UP', '5 XTT POW 2', '5 XTT POW 2 BLINK', '5 XTT POW 2 POW 3 LEFT LEFT',
         '5 XTT POW 2 POW 3 LEFT LEFT BLINK', '1 CATALOG UP UP UP OK', '1 CATALOG UP UP UP OK BACK',
         '1 CATALOG UP UP UP OK BACK BACK', '1 CATALOG DOWN OK BACK BACK']
 for k in PLUS: want(k, False)
@@ -147,8 +149,8 @@ for name, k, ref in S1:
     check('settings: ' + name, n == 0, '%d px off %s' % (n, ref))
 # + on: a switch flipped, the rows stay (the labels' columns the same before and after). SET2: Unlimited
 # Integers was in System > CG100+; V110FIXES: CG100+'s rows follow Casio's nine in Calculate's Settings again
-for a, b, what in [('1 SETTINGS UP UP', '1 SETTINGS UP UP OK', 'Error Reasons'),
-                   ('1 SETTINGS UP UP UP', '1 SETTINGS UP UP UP OK', 'Exact ln and e')]:
+for a, b, what in [('1 SETTINGS UP UP UP', '1 SETTINGS UP UP UP OK', 'Error Reasons'),
+                   ('1 SETTINGS UP UP UP UP', '1 SETTINGS UP UP UP UP OK', 'Exact ln and e')]:
     x, y = q(img(got(a, False)[0])), q(img(got(b, False)[0]))
     same = (x[60:200, 30:290] == y[60:200, 30:290]).all()
     check('settings +on: %s switched, the rows stay' % what, same, '')
@@ -177,7 +179,7 @@ with tempfile.TemporaryDirectory() as d:
 for name, k, ref, allow in S3:
     n = off(got(k)[0], os.path.join(REF, ref))
     check('cursor: ' + name, n <= allow, '%d px off %s' % (n, ref))
-for k, f in CALC:
+for k, f in [] if not os.path.exists(SCRAPE) and ref_index.skip('Calculate, the cursor', len(CALC)) else CALC:
     n = off(got('1 ' + k)[0], os.path.join(SCRAPE, f + '.png'))
     check('cursor: Calculate %s, the cursor as the OS draws it' % k, n == 0, '%d px off %s' % (n, f))
 for a in ('5 XTT POW 2', '5 XTT POW 2 POW 3 LEFT LEFT'):

@@ -36,7 +36,11 @@ extern int cas_error;
 extern char const *cas_why;           /* UX3: the cause of the first CAS_MATH when it is known, else NULL */                 /* set by any failure since cas_reset() */
 
 bool cas_init(int nodes, int kids, int nums);   /* allocate the arena (0s: defaults) */
+void cas_free(void);                            /* ... and give it back (HOME) */
 void cas_reset(void);
+typedef struct { int n, k, q; } cas_mark_t;             /* V110FMMECH: forget what was built since the mark, but v[0..n-1] */
+cas_mark_t cas_mark(void);
+void cas_keep(cas_mark_t m, cx *v, int n);
 extern int cas_mem_hit;
 extern int cas_gen;                   /* PERF2: cas_reset() count */               /* PERF2: CAS_MEMORY happened since the caller cleared it */
 
@@ -44,6 +48,8 @@ extern int cas_gen;                   /* PERF2: cas_reset() count */            
 cx c_int(int64_t n);
 cx c_rat(int64_t p, int64_t q);
 cx c_flt(double d);
+double c_sf(double v, int sf);          /* EDXFIX9: to sf significant figures, halves up */
+#define HALF_UP (1 + 1e-13)             /* a value times this, before it is rounded for a reader: halves go up */
 cx c_sym(int s);
 cx c_add(cx a, cx b);
 cx c_sub(cx a, cx b);
@@ -62,10 +68,17 @@ cx c_fn_raw(int f, cx a);
 cx c_raw(int type, cx const *v, int n);   /* C_MUL or C_POW exactly as given (a factorised result) */
 
 /* Looking */
-int c_type(cx a);
-int c_kind(cx a);                     /* symbol, function or relation number */
-int c_n(cx a);                        /* number of operands */
-cx c_arg(cx a, int i);
+/* V200CORE: in line, for speed: link-time optimisation doesn't reach the files that are a part */
+typedef struct { uint8_t type, sub; uint16_t n; uint32_t a; } cas_node_t;
+extern cas_node_t *cas_nodes;
+extern uint16_t *cas_kids;
+typedef struct { int64_t p, q; } cas_num_t;
+extern cas_num_t *cas_nums;
+#define CAS_IN_LINE static inline __attribute__((always_inline))
+CAS_IN_LINE int c_type(cx a) { return cas_nodes[a].type; }
+CAS_IN_LINE int c_kind(cx a) { return cas_nodes[a].sub; }                     /* symbol, function or relation number */
+CAS_IN_LINE int c_n(cx a) { return cas_nodes[a].type <= C_SYM ? 0 : cas_nodes[a].n; }           /* number of operands */
+CAS_IN_LINE cx c_arg(cx a, int i) { return cas_kids[cas_nodes[a].a + i]; }
 bool c_rational(cx a, int64_t *p, int64_t *q);
 bool c_integer(cx a, int64_t *n);
 double c_float(cx a);                 /* value of a C_NUM or C_FLT */
@@ -95,16 +108,21 @@ int cas_main_symbol(cx a);            /* the letter to work in: x, theta, T, X, 
 cx cas_together(cx a);                /* one fraction, common factors cancelled */
 cx cas_simplify(cx a);                /* together + sin^2 + cos^2 = 1 */
 cx cas_factor(cx a);                  /* over the rationals; the result stays factorised */
+cx cas_factor_letters(cx a);          /* GCSE: several letters: common factors, grouping, squares; 0: can't */
+cx cas_exact_div(cx a, cx b);         /* polynomials: a/b, or 0 */
 int cas_factor_list(cx a, int sym, cx *content, cx *fac, int *mult, int max);
 cx cas_solve(cx eq, int sym);         /* list of solutions (0 on failure) */
 bool cas_solve_approx(void);          /* the last solve gave decimals found numerically */
 
 /* Part 3 (cas_int.c) */
+void cas_square_rows(cx b, cx p, cx X, cx K, bool root);    /* V110FMPURE: b = pX^2+K, its lines in the Working */
 cx cas_integrate(cx f, int sym);      /* an antiderivative (no +C), checked by differentiating; 0 if none found */
 char const *cas_int_method(void);     /* the first method it used, or NULL */
 cx cas_partfrac(cx f, int sym);       /* partial fractions (checked), or 0 */
 /* CQ1: f from lo to hi (S_INF for an infinite end; |..| split at its zeros). *status 0 value, 1 diverges, 2 none found, 3 undefined between */
 cx cas_defint(cx f, int sym, cx lo, cx hi, int *status);
+/* f is infinite somewhere from a to b, at a bottom's 0 or a tan's: its integral there has no value (1/sqrt(x) from 0 has) */
+bool cas_pole(cx f, int s, double a, double b, double *at);
 /* PFIX3: the area between y = f and the x-axis from lo to hi when f crosses it (Working lines; F: f's integral
    or 0). cas_area_n: the crossings (0: none), at cas_area_x[]; cas_area_val: the area. Reset by cas_line. */
 #define CAS_AREA_MAX 8
@@ -154,6 +172,7 @@ extern char const *cas_solve_note;     /* WA1: set by a solve that needs a line 
 extern cx cas_turn_hi;                 /* WA1: one turn of x for cas_solve_trig when set (statpts in Degree) */
 cx cas_solve_trig(cx eq, int sym);
 cx cas_solve_turn(cx eq, int sym);      /* cas_solve; a trig equation: every root in one turn */
+cx cas_solve_between(cx eq, int sym, double lo, double hi);      /* the same, for lo to hi only */
 cx cas_solve_numeric(cx eq, int sym);   /* every real root by sign changes, exact where p/q or a root fits; 0: another letter */
 cx cas_snap_root(cx f, int s, double x);  /* a root found as a decimal: exact where p/q or a root fits, else the decimal */
 cx cas_tidy(cx a);                      /* |number|, ln of roots and fractions, sqrt(u^2) = |u| */
@@ -163,6 +182,7 @@ cx cas_one_fraction(cx r);              /* a sum of fractions over one factorise
 /* Part 5 (cas_ineq.c): an inequality as a list of pieces ({x<-2, x>3},
    {-2<x<3}); *all = every real number. 0 if it cannot be solved. */
 cx cas_solve_ineq(cx rel, int sym, bool *all);
+cx cas_solve_scaled(cx rel, int sym, bool *all);      /* one more letter, a positive constant; 0: not of that kind */
 
 /* Part 6 (cas_sim.c): 2 or 3 simultaneous equations; {x=..,y=..} or a list
    of those. *status 1 = infinitely many, 2 = none (empty list). 0 = cannot. */
@@ -181,11 +201,20 @@ int cas_any(cx const *eqs, int n, cx *out, bool numbers, int *bad);
    c(a+b sym)^p up to sym^n (all terms for a whole p), *valid = |x|<.. or 0 */
 cx cas_series(cx f, int sym, int n);
 cx cas_binomial(cx f, int sym, int n, cx *valid);
+extern cx cas_binom_first;              /* V200BINOM: the terms asked for, when a whole power has more of them (else 0) */
+extern cx cas_binom_t[13];              /* ... one by one by rising power (some 0), cas_binom_n of them (0: not one bracket to a power) */
+extern int cas_binom_n;
+extern bool cas_binom_more;             /* ... and there are more after them */
+void cas_binom_factor(cx a, cx v, cx p, cx u);          /* ... (a+v)^p = a^p(1+u)^p, and a^p's value */
+cx cas_bincoef(cx f, int sym, cx w, cx val);            /* the term in x^w of a bracket (or none) times (a+bx)^n; val: the letter that makes its coefficient val */
+extern char const *cas_coef_why;
+void cas_binom_general(cx p, cx u, int terms);          /* the Working line (1+u)^p = 1+pu+p(p-1)/2!u^2+..., the numbers put in */
 /* PFIX1: small angles: sin u ~ u, tan u ~ u, cos u ~ 1-u^2/2 (u = k sym), the mark scheme's lines in the Working;
    a polynomial after cancelling, else its series to first order (0: cas_small_why says why) */
 cx cas_smallangle(cx f, int sym);
 extern char const *cas_small_why;
 extern bool cas_show_ascending;       /* cas_show: sums in rising powers (series) */
+extern bool cas_rows_posfirst;
 extern bool cas_show_posfirst;        /* PFIX1: sums lead with a positive term (Show That's Working) */
 extern bool cas_show_work;            /* PFIX1: a Working row: fractions' bottoms lead with a positive term */
 extern bool cas_show_asis;            /* NOV0FIX3: as substituted: 9^(5/2) kept (not a root), numbers not put over one denominator */
@@ -209,6 +238,7 @@ cx cas_implicit(cx F, int xs, int ys);                /* dy/dx from F(x,y)=0 */
 cx cas_paramdiff(cx x, cx y, int ts);                 /* dy/dx from x(t), y(t) */
 cx cas_implicit_at(cx F, cx d, cx at, int xs, int ys, char const **why);   /* NOV3FIX2: dy/dx at a point, x=.., y=0 */
 cx cas_paramdiff_at(cx x, cx y, cx at, int ts, char const **why);           /* NOV3FIX2: at T=.., y=0, a point */
+int cas_always(cx l, cx r, int sym);        /* l = r for: 0 not every sym, 1 every one, 2 every one tried (no proof), 3 a whole range of them, not all */
 int cas_verify(cx l, cx r, int sym, double *where);   /* 1 identity, 2 equal where tried, 0 not */
 cx cas_limit(cx f, int sym, cx a);                    /* limit at a finite a (substitution, L'Hopital) */
 cx cas_inverse_on(cx f, int sym, cx a, cx b, int open);     /* EDXALG: on f's domain a..b */
@@ -237,6 +267,7 @@ cx cas_crossings(cx g, int sym, cx a, cx b, int how, int K);
 cx cas_subst_expr(cx a, cx from, cx to);
 extern bool cas_chain;                                  /* the parser takes 0<=x<4 (a domain field) */
 extern int cas_range_open;
+extern bool (*cas_gcse)(void);                          /* ... GCSE */
 extern bool (*cas_edx)(void);                           /* settings.c: the board is Edexcel (NULL: AQA) */
 int cas_transf(cx f, cx g, int sym);                    /* names the transformation f -> g (Working has the details) */
 cx cas_fixedpt(cx g, int sym, cx x0, int n, int first);           /* x(n+1)=g(x(n)): values; convergence in the Working */
@@ -247,6 +278,8 @@ extern cx cas_pcart_u, cas_pcart_w;                    /* PFIX4: the root taken,
 extern int cas_pcart_sign;                             /* PFIX4: 1 positive for the range, -1 negative, 0 both, 2 no range */                  /* PFIX4: the T range for cas_pcart (0: none): it decides a square root's sign */
 cx cas_parea(cx x, cx y, int t, cx t1, cx t2);         /* area: integral of y dx/dt */
 cx cas_vangle(cx u, cx v);                              /* angle between vectors (degrees), cos in the Working */
+extern double cas_vangle_other;                         /* EDXFIX2: 180 minus it, for the note; 0: none */
+extern bool cas_vangle_corner;                          /* EDXFIX2: u and v leave the same corner (AB, AC): the angle asked, no other one to tell of */
 cx cas_vmeet(cx a1, cx d1, cx a2, cx d2, int *kind);   /* lines: point (kind 0), parallel 1, skew 2 */
 cx cas_vplane(cx p, cx q, cx r);                       /* plane through 3 points: n.r = d */
 cx cas_vdist(cx p, cx a, cx d);                        /* point to line a + t d */
@@ -257,6 +290,7 @@ extern double cas_dt_from, cas_dt_to;   /* G7: and P(From<=X<=To) after k (NAN: 
 extern int cas_dt_strict;              /* ... bit 0: From<X, bit 1: X<To */
 extern int cas_dt_step, cas_dt_sum;    /* ... its Working lines the Result shows: X<5 as X<=4, the probabilities added (-1: none) */
 cx cas_cpdf(cx f, int sym, cx a, cx b);                /* continuous pdf on [a,b]: k, E, Var, median */
+bool cas_many_to_one(cx f, int sym, cx a, cx b);        /* EDXFIX9: it has no inverse on [a, b] */
 cx cas_fnrange(cx f, int sym, cx a, cx b);             /* least <= f(x) <= greatest on [a, b]; 0 if not continuous */
 cx cas_firstp(cx f, int sym);
 /* NOV2FIX3: Equation > Lines and Points (cas_lines.c). p: Point A, B ((x,y) lists or 0); l: Line 1, 2 (equations in x
@@ -273,6 +307,7 @@ cx cas_solve_more(cx eq, int sym);                      /* cas_solve + logs/root
    typed: the line as typed (its log bases), or 0 */
 cx cas_eqwork(cx eq, int sym, char const *typed);
 extern bool cas_eqw_logs, cas_eqw_noreal;                                /* its lines show logs (as log_b) */
+cx cas_log_tidy(cx e, int sym);                        /* a + b ln(u), a and b cancelled down (V110FMPURE) */
 cx cas_statpts(cx f, int sym);                          /* stationary points {x, y}, nature + intervals in the Working */
 extern bool (*cas_float_text)(double v, char *out, int size);
 struct expr;
@@ -295,6 +330,7 @@ extern bool cas_show_logb;            /* PFIX4: ln a / ln b (b whole) shown as l
 extern int cas_log_groups;
 extern bool cas_show_lower;           /* UX4: letters A-Z (not X, R) shown lowercase (the Formula Solver's results) */      /* UX4: cas_statpts' points: 'M' max, 'm' min, 'i' inflection, '?' */
 cx cas_tidy_surd(cx v);                               /* UX4: 15(1+sqrt(2))/32, not -30sqrt(2)/(-128+64sqrt(2)) */                             /* a surd bottom made rational */
+extern bool cas_log_one;                /* logcombine(: ln(49/36) as it is, not 2ln(7/6) */
 cx cas_logcombine(cx f);                              /* one logarithm */
 int cas_signchange(cx f, int sym, cx a, cx b, double *fa, double *fb, bool *jump);
 int cas_signchange_in(cx f, int sym, cx *a, cx *b, double *fa, double *fb, bool *jump);   /* V110MATHS1: an end where f has no value moved in */
@@ -312,6 +348,7 @@ cx cas_dsolvesys(cx p, cx q, cx r, cx s, cx x0, cx y0); /* x' = px + qy, y' = rx
    *indefinite: the result wants + C. cas_k2_usage: the argument list of each */
 cx cas_k2(int which, cx const *e, int n, bool *indefinite);
 extern char const *const cas_k2_usage[9];
+extern char const *cas_k2_why;       /* what was wrong, in words, or 0: the argument list */
 cx cas_de_take(cx a, int *dep, int *ind);               /* dsolve(Ans) after a formed equation: f(x, Y), or 0 */
 cx cas_de_back(cx r, int dep, int ind);                 /* its solution in the equation's own letters */
 
@@ -319,6 +356,7 @@ cx cas_de_back(cx r, int dep, int ind);                 /* its solution in the e
    and an expression (or 0). cas_line turns them into rows for the viewer. */
 #define CAS_WORK_MAX 48
 #define CAS_WORK_REFS 12
+#define CAS_CONT "\x07"                 /* V200BINOM: as a label: the text goes on in the row before */
 /* UX4: a Working line written as taught. txt is Casio text with marks: \x01 a fraction (numerator next),
    \x02 to its denominator, \x03 out of a fraction, power or root, \x04 a power (its exponent next),
    \x05 a square root, \x06 k the value ref[k] (bracketed where it must be) */
@@ -327,10 +365,14 @@ void cas_work_limits(cx F, int s, cx lo, cx hi);    /* NOV0FIX3: F(b)-F(a)=(F at
 char const *cas_work_txt(int i);
 void cas_work_row_text(int i, char *out, int size);        /* the line as one row of Casio text (tests) */
 cx cas_work_ref(int i, int k);
-void cas_work_reset(void);
+extern int cas_nwork;
+static inline void cas_work_reset(void) { cas_nwork = 0; }
 void cas_work(char const *label, cx a);
 int cas_work_n(void);
 void cas_work_trim(int n);              /* forget the lines after the first n */
+void cas_work_drop(int at, int n);
+int cas_ratio_tan(cx a, cx *u, double *bad, int max);      /* EDXFIX2: (1-cos 2u+sin 2u)/(1+cos 2u+sin 2u) is tan u */
+cx cas_root_cancel(cx r, int s);               /* EDXFIX2: a bracket in root x cancelled top and bottom */
 char const *cas_work_label(int i);
 cx cas_work_expr(int i);
 extern struct expr **cas_work_rows;    /* set by cas_line on success: the rows (caller frees) */
@@ -347,6 +389,10 @@ void cas_work_row_expr(int i, struct expr *out);   /* NOV0FIX3: a taught row (ca
    evaluator takes it). *code is EV_OK or the evaluator's error code. */
 bool cas_line(char const *ascii, struct expr *out, int *code);
 bool cas_is_command(char const *ascii);      /* NOV1FIX3 */
+bool cas_line_run(char const *ascii, struct expr *out, int *code);       /* (cas_line's, in the part) */
+/* V200CORE: outside a part, before any other call of this file's (cas_core.c): opens the symbolic maths, then cas_init. false: not
+   installed or no memory, and nothing said */
+bool cas_here(void);
 /* V101INDEX: Answer Form Index: letters under a fraction bar shown as negative indices (x⁻², (x+1)(x-1)⁻²);
    cas_show_index forces it for one call, cas_index_on (set by settings.c) says whether the setting is on */
 extern bool cas_show_index;
@@ -367,5 +413,11 @@ extern bool cas_reason_show;
    cas_set_ans(0) = Ans is the evaluator's number again, which the parser gets
    from cas_number_ans (set by cas_cmd.c). */
 void cas_set_ans(cx a);
-bool cas_ans_symbolic(void);
+bool cas_stopped(void);         /* V200STOP: AC: give up now (cas.c) */
+void cas_ans_keep(void);        /* (cas_core.c, as Ans itself: a plain sum asks them) */
+void cas_ans_back(void);
+extern uint8_t cas_ans_buf[4096];
+extern int cas_ans_len;
+static inline void cas_ans_number(void) { cas_ans_len = -1; }           /* cas_set_ans(0) without the part */
+static inline bool cas_ans_symbolic(void) { return cas_ans_len != -1; }
 extern cx (*cas_number_ans)(void);

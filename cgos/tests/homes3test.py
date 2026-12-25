@@ -45,8 +45,8 @@ CP = 'UP EXE '                       # Distribution: Continuous pdf
 TAB = DT + '1 EXE 0 DOT 2 EXE 2 EXE 0 DOT 5 EXE 3 EXE 0 DOT 3 EXE '
 TABK = DT + '0 EXE ' + K + 'EXE 1 EXE 2 ' + K + 'EXE 2 EXE 3 ' + K + 'EXE '
 PDF = CP + K + 'XTT SQUARE EXE 0 EXE 3 EXE '
-LN = 'EXE TOOLS DOWN DOWN DOWN EXE '         # Binomial > TOOLS > Least n
-RTH = 'EXE TOOLS DOWN DOWN DOWN DOWN EXE '   # ... > r-th Success
+LN = 'EXE TOOLS DOWN DOWN DOWN DOWN EXE '    # Binomial > TOOLS > Least n
+RTH = 'EXE TOOLS DOWN DOWN DOWN DOWN DOWN EXE '   # ... > r-th Success
 GEO = 'DOWN DOWN DOWN EXE TOOLS '            # Geometric > TOOLS
 E, Dn = 'equation', 'dist'
 SCREENS = [
@@ -138,6 +138,7 @@ SCREENS = [
     ('continuous result, FORMAT', PDF + 'NEXTTAB FORMAT', Dn),
     ('continuous working', PDF + 'NEXTTAB TOOLS EXE', Dn),
     ('binomial tools', 'EXE TOOLS', Dn),
+    ('binomial tools, the end', 'EXE TOOLS UP', Dn),
     ('geometric tools', GEO, Dn),
     ('least n setup', LN, Dn),
     ('least n descriptions', LN + 'TOOLS EXE', Dn),
@@ -203,7 +204,8 @@ TEXTS = {
     'continuous descriptions': ['f(x): the pdf, e.g. Kx'],
     'continuous result, down': ['SD='],
     'continuous working': ['Working: Continuous pdf'],
-    'binomial tools': ['Hypothesis Test', 'Least n', 'r-th Success'],
+    'binomial tools': ['Mean and Variance', 'When to Use It', 'Hypothesis Test', 'Least n'],
+    'binomial tools, the end': ['Least n', 'r-th Success'],
     'geometric tools': ['Least n', 'r-th Success'],
     'least n setup': ['Least n', 'p=', 'Target='],
     'least n result': ['P(at least one)>0.95 when', 'n='],

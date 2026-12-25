@@ -7,9 +7,10 @@ The scrape kept the app's state from one visit to the next, so each visit's
 keys are replayed after all the visits before it (RESTART = left to HOME)."""
 import json, sys, numpy as np, subprocess, io, os
 from PIL import Image
+from ref_index import scrape
 from conform import cursor_mask, list_strip_mask
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
-entries = [x for x in json.load(open('ref/scrape/index.json')) if x['path'].startswith('Statistics/')]
+entries = [x for x in scrape('Statistics/') if x['path'].startswith('Statistics/')]
 # the workflows ran first, in index order (type4 onwards came after wf6)
 entries.sort(key=lambda x: x['path'].split('/')[1].startswith('survey'))
 # wf1 began with 1..4 left in List 1 and the cursor on List 2's name
@@ -22,10 +23,13 @@ FILL = (' EXE '.join('12345678') + ' EXE RIGHT ' + ' EXE '.join('24545789') + ' 
         + ' CATALOG DOWN RIGHT OK AC BACK RESTART').split()
 # the second survey began with the same lists, but with Draw Statistic Graph
 # on Graph1 = LogisticReg, as the last wf5 flows left it: a histogram drawn
-# before (which turns the grid off), then LogisticReg
+# before, then LogisticReg. The View Window's scales were 0 from wf6 on (no
+# ticks, numbers or grid on any later frame): NOSCALE types them, over a graph
+# whose Tools has View Window on row %s; its form is back after it
+NOSCALE = 'TOOLS %s 4 AC 0 EXE DOWN DOWN DOWN OK AC 0 EXE BACK '
 FILL2 = (' EXE '.join('12345678') + ' EXE RIGHT ' + ' EXE '.join('24545789') + ' EXE LEFT'
-         + ' UP' * 8 + ' NEXTTAB PGUP PGUP OK 2 DOWN OK OK ' + 'DOWN ' * 4 + 'OK NEXTTAB NEXTTAB'
-         + ' PREVTAB PGUP PGUP DOWN OK OK ' + 'DOWN ' * 20 + 'OK BACK BACK RESTART').split()
+         + ' UP' * 8 + ' NEXTTAB PGUP PGUP OK 2 DOWN OK OK ' + 'DOWN ' * 4 + 'OK NEXTTAB NEXTTAB '
+         + NOSCALE % 3 + 'PGUP PGUP OK ' + 'DOWN ' * 20 + 'OK BACK BACK RESTART').split()
 env = dict(os.environ, SIM_APP='stat')
 words = sys.argv[1:]
 sheet = '-v' in words
@@ -53,7 +57,7 @@ REACH.update({
     'wf6/t-test/form': 'PGUP PGUP DOWN OK DOWN OK 1',
     'wf6/chi2-test/submenu/0': 'BACK PGUP PGUP DOWN OK DOWN DOWN OK',
     'wf6/t-interval/submenu/0': 'PGUP PGUP OK 4 DOWN OK DOWN OK',
-    'wf5/graph/type4/graph1-form': 'BACK PGUP PGUP OK 2 DOWN OK OK DOWN DOWN DOWN DOWN OK',
+    'wf5/graph/type4/graph1-form': 'BACK PGUP PGUP OK 2 NEXTTAB ' + NOSCALE % 4 + 'PGUP PGUP DOWN OK OK DOWN DOWN DOWN DOWN OK',
 })
 for n in (2, 3, 6, 7, 8, 9, 10, 5, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20):
     REACH['wf5/graph/type%d/graph1-form' % n] = 'BACK PGUP PGUP DOWN OK OK ' + 'DOWN ' * n + 'OK'

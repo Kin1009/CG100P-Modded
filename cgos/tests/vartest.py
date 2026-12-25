@@ -12,6 +12,7 @@
 3. Damaged files (short, wrong magic, bad checksum, bad records, noise) are
    ignored: the simulator runs on and the menu shows an empty store."""
 import io, math, os, random, shutil, struct, subprocess, sys, tempfile, zlib
+import scratch
 import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -399,7 +400,7 @@ with Store(rows) as s:
           str((wrong, sorted(after))))
 # Store List puts the table's column in the shared list; Statistics shows it
 with Store([lst(0, [9], b'OLD')]) as s:
-    sim(F3 + 'DOWN DOWN OK RIGHT TOOLS DOWN DOWN DOWN DOWN DOWN DOWN OK OK HOME', s.dir, 'gt')
+    sim(F3 + 'DOWN DOWN OK RIGHT TOOLS DOWN DOWN DOWN DOWN DOWN DOWN OK 1 EXE HOME', s.dir, 'gt')
     got = list_in(saved(s), 0)
     check('gt: Store List (y1 column)', got == ([-4, -3, 0, 5, 12], b'OLD'), repr(got))
     with Store([lst(0, [-4, -3, 0, 5, 12], b'OLD')]) as t:

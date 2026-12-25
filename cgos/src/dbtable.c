@@ -42,6 +42,7 @@
 #include "os.h"
 #include "osfont.h"
 #include "theme.h"
+#include "menuanim.h"
 #include "vars.h"
 #include "db_assets.h"
 #include "database.h"
@@ -309,6 +310,7 @@ static int editlen, editpos;
 
 static void ring(int x, int y, int w, int h)
 {
+    anim_ring(FR_X + x, FR_Y + y, FR_X + x + w - 1, FR_Y + y + h - 1, 2);      /* V200ANIM: it glides */
     drect(FR_X + x, FR_Y + y, FR_X + x + w - 1, FR_Y + y + 1, OS_WHITE);
     drect(FR_X + x, FR_Y + y + h - 2, FR_X + x + w - 1, FR_Y + y + h - 1, OS_WHITE);
     drect(FR_X + x, FR_Y + y, FR_X + x + 1, FR_Y + y + h - 1, OS_WHITE);
@@ -771,8 +773,9 @@ static void sort_list(int by)
     if(!sorted || !keys) return;
     for(int i = 0; i < 118; i++) {
         sorted[i] = (uint8_t)(i + 1);
-        lang_fold(keys[i], sizeof *keys, by ? sym(i + 1) : TR(ename(i + 1)));
-        if(by) for(int k = 0; k < 5; k++) if(k == 4 || keys[i][k] == ' ') keys[i][k] = 0;
+        char sy[5] = { 0 };             /* (V200CRASH: 4 characters with spaces after and no end of its own) */
+        if(by) { memcpy(sy, sym(i + 1), 4); for(int k = 0; k < 4; k++) if(sy[k] == ' ') sy[k] = 0; }
+        lang_fold(keys[i], sizeof *keys, by ? sy : TR(ename(i + 1)));
     }
     for(int i = 1; i < 118; i++)        /* insertion sort: 118 items */
         for(int j = i; j > 0 && strcmp(keys[sorted[j - 1] - 1], keys[sorted[j] - 1]) > 0; j--) {
@@ -819,8 +822,8 @@ static int search_list(int by)
         }
         dupdate();
         int k = key_wait();
-        if(k == K_UP) sel = (sel + 117) % 118;
-        else if(k == K_DOWN) sel = (sel + 1) % 118;
+        if(k == K_UP) sel = list_step(k, sel, 118);
+        else if(k == K_DOWN) sel = list_step(k, sel, 118);
         else if(k == K_PGUP || k == K_PGDOWN) sel = list_page(k, sel, top, 5, 118);
         else if(k == K_OK || k == K_EXE || k == K_RIGHT) { picked = sorted[sel]; break; }
         else if(k == K_BACK || k == K_LEFT || k == K_AC || k == K_TOOLS) break;

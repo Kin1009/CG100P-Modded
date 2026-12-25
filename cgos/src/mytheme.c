@@ -237,7 +237,8 @@ static int row;
 
 static uint16_t raw_c(uint16_t c)       /* (never one of the theme layer's tags: a raw box keeps its colours) */
 {
-    return c >= 0x0040 && c <= 0x00c0 && !(c & 0x1f) ? c ^ 0x0001 : c == TH_T_SEL_INK || c == TH_T_BLK_INK ? c ^ 0x0020 : c;
+    if(c == TH_T_SHADOW || c == TH_T_EDGE) return 0x00e2;
+    return c >= 0x0040 && c <= 0x00e0 && !(c & 0x1f) ? c ^ 0x0001 : c == TH_T_SEL_INK || c == TH_T_BLK_INK ? c ^ 0x0020 : c;
 }
 static uint16_t c565(uint32_t c) { return raw_c((uint16_t)((c >> 8 & 0xf800) | (c >> 5 & 0x07e0) | (c >> 3 & 0x1f))); }
 static void box(int x, int y, int w, int h, uint16_t c) { drect(FR_X + x, FR_Y + y, FR_X + x + w - 1, FR_Y + y + h - 1, raw_c(c)); }
@@ -496,6 +497,7 @@ static bool pick(int i)
         else if(k == K_PLUS || k == K_PGUP) P.v = P.v + 16 > 255 ? 255 : P.v + 16;
         else if(k == K_MINUS || k == K_PGDOWN) P.v = P.v == 255 ? 240 : P.v < 16 ? 0 : P.v - 16;
         else continue;
+        if(P.v != v) key_hold_on();             /* V200HOLD: brighter and darker while held */
         if(P.x != x || P.y != y) {
             if(P.x > -2 && P.x < 2) P.x = 0;        /* (the middle, white and greys, can be met from anywhere) */
             if(P.y > -2 && P.y < 2) P.y = 0;
@@ -561,8 +563,7 @@ int mytheme_edit(int from, bool copy, bool *home, void (*behind)(void))
         dupdate();
         int k = key_wait();
         bool save = false;
-        if(k == K_UP) row = row ? row - 1 : TC_COUNT;
-        if(k == K_DOWN) row = row < TC_COUNT ? row + 1 : 0;
+        if(k == K_UP || k == K_DOWN) row = list_step(k, row, TC_COUNT + 1);     /* V200HOLD */
         if(k == K_OK || k == K_EXE || k == K_RIGHT) {
             if(row < TC_COUNT) { if(!pick(row)) *home = true; }
             else {

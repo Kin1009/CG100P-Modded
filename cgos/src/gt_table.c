@@ -170,7 +170,7 @@ static bool linking;               /* GT4: Graph-Link: no tab bar, no value belo
 static void table_cells(bool split);
 static expr_t *line_e;                  /* V110AUDITGRAPH: the x being typed on the bottom line */
 static cursor_t line_c;
-static void table_screen(bool tabs)
+static void table_screen_now(bool tabs)
 {
     bool split = gt_set.with_table;          /* GT4: Table with Graph */
     if(split && gt_split_graph_on && !linking) { gt_split_screen(); return; }    /* V1APPS3: the graph window is the active one */
@@ -179,6 +179,13 @@ static void table_screen(bool tabs)
     os_status(&img_status_list);
     table_cells(split);
     if(tabs) os_tabs(&img_gt_tabs_table);
+}
+static void table_screen(bool tabs)         /* V200STOP */
+{
+    if(work_leaving) return;
+    work_begin();
+    table_screen_now(tabs);
+    work_leave(work_end());
 }
 /* V1APPS3: the table at the right of the active half window (draw_graph) */
 void gt_split_rhs(void)
@@ -227,12 +234,13 @@ static void table_cells(bool split)
             bool ok = true;
             double v = c ? col_value(cols[c], x, &ok) : x;
             if(ok) gt_cell_text(v, t, sizeof t); else snprintf(t, sizeof t, "ERROR");
+            if(work_halted()) ok = t[0] = 0;        /* V200STOP: not worked out */
             if(s) {
                 drect(FR_X + x0, FR_Y + y - 3, FR_X + x1, FR_Y + y + 17, col);
                 col = OS_WHITE;
                 if(ok && v != 0 && (fabs(v) < 0.01 || fabs(v) >= 1e10)) gt_x10_text(v, 20, true, big, sizeof big);     /* V110AUDITGRAPH (measured) */
                 else if(ok) ev_num_text(v, 10, (char)0x87, big, sizeof big);
-                else snprintf(big, sizeof big, "ERROR");
+                else snprintf(big, sizeof big, "%s", t);
             }
             int w = os_text_width(OSF_MENU, t);
             os_text(FR_X + x1 + 1 - w, FR_Y + y, OSF_MENU, col, t);
@@ -441,7 +449,7 @@ static void table_insert(int at)
 {
     if(gt_ntx >= NTABLE) return;
     memmove(gt_tx + at + 1, gt_tx + at, (gt_ntx - at) * sizeof *gt_tx);
-    gt_tx[at] = at < gt_ntx ? gt_tx[at + 1] : (gt_ntx ? gt_tx[gt_ntx - 1] : 0);
+    gt_tx[at] = gt_ntx ? gt_tx[at > gt_trow ? gt_trow : at + 1] : 0;       /* V110KEYS (measured): the lit row's x again, above or below it */
     gt_ntx++;
     gt_trow = at;
 }
@@ -449,8 +457,9 @@ static void table_insert(int at)
 static void table_store(void)
 {
     if(!gt_ntx) return;
-    int l = list_pick("Tools > Store List", 0, gt_draw_table);
-    if(l < 0) return;
+    int l;
+    if(!gt_store_ask("Store in List Memory", &l, gt_draw_table)) return;       /* V110KEYS (measured) */
+    l--;
     double *p = malloc(gt_ntx * sizeof *p);      /* l may be the x list itself */
     if(!p) return;
     int f[NCOLS];
@@ -593,8 +602,8 @@ void gt_split_key(int k)
 }
 static int split_table_tools(void)
 {
-    popitem_t it[10];
-    int map[10], n = 0;
+    popitem_t it[11];
+    int map[11], n = 0;             /* (V200CRASH: all eleven, CSV too; it was 10) */
     it[n] = (popitem_t){ "Switch Active Window", NULL, 0 }; map[n++] = 100;
     it[n] = (popitem_t){ "Set Table Domain", NULL, 0 }; map[n++] = 0;
     it[n] = (popitem_t){ "Graph Points", NULL, 0 }; map[n++] = 101;
@@ -644,9 +653,9 @@ picked:
         int r = popup_list("Tools > Row", rw, 2, 0, gt_draw_table);
         if(r < 0) goto again;
         if(r == 0) table_insert(gt_trow);
-        if(r == 1) table_insert(gt_ntx);
+        if(r == 1) table_insert(gt_ntx ? gt_trow + 1 : 0);
     }
-    if(t == 5) table_edit_x(-1);
+    if(t == 5 && !gt_tcol) table_edit_x(-1);
     if(t == 6) table_store();
     if(t == 7) {
         static popitem_t const dl[2] = { { "Row", NULL, 0 }, { "Table", NULL, 0 } };
@@ -666,8 +675,8 @@ picked:
 void gt_table_key(int k)
 {
     int f[NCOLS], nf = table_funcs(f);
-    if(k == K_DOWN && gt_ntx) gt_trow = (gt_trow + 1) % gt_ntx;
-    if(k == K_UP && gt_ntx) gt_trow = (gt_trow + gt_ntx - 1) % gt_ntx;
+    if(k == K_DOWN && gt_ntx) gt_trow = list_step(k, gt_trow, gt_ntx);
+    if(k == K_UP && gt_ntx) gt_trow = list_step(k, gt_trow, gt_ntx);
     if(k == K_RIGHT && gt_tcol < nf) gt_tcol++;
     if(k == K_LEFT && gt_tcol > 0) gt_tcol--;
     /* PGDOWN: to the last row on show, then a screen at a time */
@@ -681,6 +690,7 @@ void gt_table_key(int k)
         else { gt_trow -= 4; gt_ttop -= 4; }
         if(gt_trow < 0) gt_trow = 0;
     }
+    page_on(k, gt_trow, gt_ntx);        /* V200HOLD */
     /* V110AUDITGRAPH (measured): EXE and OK open the View Window with [Draw] (the points), AC asks to delete the
        table, DEL deletes the row; on an x every key that types starts a new one */
     if(!linking && (k == K_EXE || k == K_OK)) {

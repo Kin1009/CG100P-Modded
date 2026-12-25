@@ -14,6 +14,7 @@
      Store CSV; and the readers fuzzed (sim --cudb-fuzz).
     python3 tests/v1dbtest.py [-v] [--update] [name-prefix]"""
 import json
+import scratch
 from conform import strip_keep          # V101FIX
 import os
 import re

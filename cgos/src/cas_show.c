@@ -70,7 +70,7 @@ static cx ln_joined(cx a)
         in[i] = in[i] && c_cmp(rest[i], rest[first]) == 0;
         if(!in[i]) continue;
         cnt++;
-        c_rational(coef[i], &p, &q);
+        if(!c_rational(coef[i], &p, &q) || !q) return 0;
         int64_t x = D, y = q;
         while(y) { int64_t m = x % y; x = y; y = m; }
         if(D / x > 1000 / q) return 0;
@@ -80,11 +80,12 @@ static cx ln_joined(cx a)
     for(int i = 0; i < n; i++) {
         if(!in[i]) continue;
         c_rational(coef[i], &p, &q);
-        K[i] = p * (D / q);
+        if(__builtin_mul_overflow(p, D / q, &K[i])) return 0;
         int64_t x = g, y = K[i] < 0 ? -K[i] : K[i];
         while(y) { int64_t m = x % y; x = y; y = m; }
         g = x;
     }
+    if(!g) return 0;                /* V200CRASH: every coefficient 0: it divided by it */
     int64_t P = 1, Q = 1;
     for(int i = 0; i < n; i++) {
         if(!in[i]) continue;
@@ -138,7 +139,7 @@ static int degree(cx t, int s)
 {
     int64_t n;
     if(is_sym(t, s)) return 1;
-    if(c_type(t) == C_POW && is_sym(c_arg(t, 0), s) && c_integer(c_arg(t, 1), &n)) return (int)n;
+    if(c_type(t) == C_POW && is_sym(c_arg(t, 0), s) && c_integer(c_arg(t, 1), &n)) return n > 1000000 ? 1000000 : n < -1000000 ? -1000000 : (int)n;    /* (only its order: V200CRASH) */
     if(c_type(t) == C_MUL) {
         int d = 0;
         for(int i = 0; i < c_n(t); i++) d += degree(c_arg(t, i), s);
@@ -171,7 +172,7 @@ static int split(cx t, int *sign, int64_t *p, int64_t *q, cx *f, int max)
         for(; i < c_n(t) && n < max; i++) f[n++] = c_arg(t, i);
     }
     else f[n++] = t;
-    if(*p < 0) { *sign = -1; *p = -*p; }
+    if(*p < 0) { *sign = -1; *p = (int64_t)-(uint64_t)*p; }
     return n;
 }
 
@@ -259,7 +260,8 @@ static void put_pow(cx b, cx e)
             return;
         }
     }
-    if(plain_base(b)) show(b);
+    bool in = ((cas_edx && cas_edx()) || (cas_gcse && cas_gcse())) && c_type(b) == C_FN && c_type(c_arg(b, 0)) != C_SYM && (c_kind(b) == F_SIN || c_kind(b) == F_COS || c_kind(b) == F_TAN);
+    if(plain_base(b) && !in) show(b);
     else { str("("); show(b); str(")"); }
     m2_insert_template(C, IT_POW);
     show(e);
@@ -273,7 +275,13 @@ static void put_factor(cx f)
     case C_POW: put_pow(c_arg(f, 0), c_arg(f, 1)); break;
     case C_FN: put_fn(f); break;
     case C_FLT: put_float(c_float(f)); break;
-    case C_NUM: { int64_t p, q; c_rational(f, &p, &q); put_int(p); break; }
+    case C_NUM: {                           /* (a line not tidied yet, 3 × 1/50: the bottom was left out) */
+        int64_t p, q;
+        c_rational(f, &p, &q);
+        if(p < 0) str("(-");
+        if(q != 1) { m2_insert_frac(C); put_int(p < 0 ? -p : p); m2_right(C); put_int(q); m2_right(C); } else put_int(p < 0 ? -p : p);
+        if(p < 0) str(")");
+        break; }
     default:
         if(c_type(f) == C_ADD && !ln_busy) {            /* CQ1: logs that join into one need no brackets */
             cx j = ln_joined(f);
@@ -306,10 +314,14 @@ typedef struct { cx u; int8_t sec, cosec, tan, cot; } recip_t;
 static void put_recip_one(char const *name, uint16_t tok, cx u, int pw)
 {
     if(!pw) return;
+    /* EDXCALC: the square on the function, not on the angle: (sec(x/2)) squared (Edexcel's 9MA0/01 Jun24 Q3b: "M1A0") */
+    bool in = pw > 1 && cas_edx && cas_edx() && c_type(u) != C_SYM;
+    if(in) str("(");
     if(tok) m2_insert_char(C, tok);
     else str(name);
     show(u);
     str(")");
+    if(in) str(")");
     if(pw > 1) { m2_insert_template(C, IT_POW); put_int(pw); m2_right(C); }
 }
 static void put_recips(recip_t const *rt, int nrt)
@@ -385,15 +397,17 @@ static void put_product_rt(int64_t k, cx *f, int n, recip_t const *rt, int nrt)
     }
     /* NOV0FIX3: 2×9^(5/2), not 29^(5/2); V1SOLVE2: always (3×2^(2t) read as 32^(2t), Parametric Curve's
        dy/dx), but not before a root of a number (3√2) */
-    if(k != 1 && (n || nrt))
+    if(k != 1 && (n || nrt)) {
         for(int i = 0; i < n; i++)
-            if(c_type(f[i]) == C_POW && c_type(c_arg(f[i], 0)) == C_NUM
+            if(c_type(f[i]) == C_NUM) { str("\xa9"); break; }
+            else if(c_type(f[i]) == C_POW && c_type(c_arg(f[i], 0)) == C_NUM
                && !(c_rational(c_arg(f[i], 1), &p, &q) && p == 1 && q == 2 && !cas_show_asis)) { str("\xa9"); break; }
+    }
     /* square roots of numbers: one root of their product */
     int64_t rad = 1;
     for(int i = 0; i < n; i++)
         if(c_type(f[i]) == C_POW && c_rational(c_arg(f[i], 0), &bp, &bq) && c_rational(c_arg(f[i], 1), &p, &q)
-           && p == 1 && q == 2 && bq == 1 && rad < 1000000) { rad *= bp; f[i] = 0; }
+           && p == 1 && q == 2 && bq == 1 && rad < 1000000 && !__builtin_mul_overflow(rad, bp, &p)) { rad = p; f[i] = 0; }
     if(rad > 1) { m2_insert_sqrt(C); put_int(rad); m2_right(C); }
     /* and so are cube roots and on, when there are two or more: 2x the cube root of 15, not of 3 times of 5 */
     for(int ix = 3; ix <= 6 && !cas_show_asis; ix++) {
@@ -415,7 +429,11 @@ static void put_product_rt(int64_t k, cx *f, int n, recip_t const *rt, int nrt)
     for(int r = 0; r <= 6; r++) {
         if(r == 5) put_recips(rt, nrt);
         for(int i = 0; i < n; i++)
-            if(f[i] && rank(f[i]) == r) put_factor(f[i]);
+            if(f[i] && rank(f[i]) == r) {
+                /* EDXCALC: 8×4.5 as substituted, not 84.5 (a fraction or whole number: above) */
+                if(c_type(f[i]) == C_FLT && k != 1) str("\xa9");
+                put_factor(f[i]);
+            }
     }
 }
 

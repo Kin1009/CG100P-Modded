@@ -51,6 +51,7 @@ struct expr {
 
 typedef struct { expr_t *e; int pos; } cursor_t;
 
+extern bool m2_value_line;      /* V110KEYS (measured): the line edited is a value written out: its ×10 is the thin one */
 expr_t *m2_new(expr_t *parent, int parent_item, bool small);
 void m2_free(expr_t *e);
 void m2_clear(expr_t *e);
@@ -83,9 +84,6 @@ bool m2_down(cursor_t *c);
 void m2_measure(expr_t const *e, int *w, int *up, int *down);
 /* Rows really drawn above L (a fraction with a flat numerator: one less) */
 int m2_ink_up(expr_t const *e);
-/* Rows a result is stacked by below its measured size: 1 under a one-row
-   matrix, whose [ ] reach a row below the line */
-int m2_ink_extra(expr_t const *e);
 int m2_operand_start(expr_t const *e, int i);   /* start of the operand ending before item i */
 /* Draw with the main line's top at L. With a cursor (the input line), the
    cursor is drawn and brackets are blue, as Calculate does. */
@@ -103,15 +101,21 @@ extern int m2_cursor_x;
    again; a popup drops it (nothing blinks behind a popup or on a screen that
    drew no cursor). */
 #define M2_BLINK_PX 2600
-typedef struct { int x0, y0, w, h; unsigned gen; bool off; uint16_t under[M2_BLINK_PX], bar[M2_BLINK_PX]; } m2_blink_t;
+/* V200CARET (caret.c): text: it stands in a line of text (a cross's middle blinks too); ins: INS's |>; the line it is in: lx its
+   start, L its text's top row, top and bot its first and last rows; kind 1: marked by hand; lit: CLIP is, lx0..ly1 */
+typedef struct { int x0, y0, w, h; unsigned gen; bool off, text, ins, lit; uint8_t kind; int16_t lx, L, top, bot, lx0, lx1, ly0, ly1;
+    uint16_t under[M2_BLINK_PX], bar[M2_BLINK_PX]; } m2_blink_t;
 extern m2_blink_t m2_blink;             /* w == 0: no cursor to blink */
 extern bool m2_cursor_off;              /* the cursor's place is worked out (m2_cursor_x) but nothing is drawn */
+bool m2_blink_shown(void);              /* ... only asked: nothing is forgotten */
 bool m2_blink_live(void);               /* a cursor drawn since the last key, still on the screen */
 void m2_blink_set(bool off);            /* hide (off) or show it, and send the box to the display */
 void m2_blink_key(void);                /* a key goes to the app: the cursor is shown again */
+extern bool m2_line_live;
 void m2_blink_drop(void);
 void m2_blink_mark(int x0, int y0, int x1, int y1);   /* V1APPS: a cursor drawn by hand */
 void m2_blink_drawn(void);
+void m2_blink_char(int w);              /* V200CARET: the marked one is a text cursor before a character w wide (as drawn_: the shapes) */
 /* ARR1: INS (SHIFT DEL) is armed in Calculate for the next key (Math input, OS 02.20): the
    cursor before an item is drawn as a bar with an arrow IN PLACE of that item (on an empty
    line too; at the end of a line it stays a bar). Only Calculate sets it, for one key. */
@@ -137,6 +141,7 @@ bool m2_in_exp10(cursor_t const *c);            /* the cursor is in a ×10 numbe
 
 /* Plain-ASCII form for the evaluator (see m2_to_ascii in math2d.c). */
 void m2_to_ascii(expr_t const *e, char *out, int size);
+extern bool m2_ascii_cut;       /* the last one did not fit in size */
 extern bool m2_frac_mark;
 /* One-line Casio text (labels): x² as a superscript digit, templates linear */
 void m2_to_linear(expr_t const *e, char *out, int size);
@@ -146,6 +151,7 @@ void m2_to_linear(expr_t const *e, char *out, int size);
    m2_shown_letter: a lone letter (the Solver's names) */
 extern bool m2_lower;
 uint16_t m2_shown_code(expr_t const *e, int i);
+void shown_letters(expr_t *e);          /* gt_sketch.c: e with its letters as they are drawn */
 void m2_to_shown(expr_t const *e, char *out, int size);
 void m2_to_label(expr_t const *e, char *out, int size);     /* V1GRAPH: m2_to_shown with a fraction as a graph label writes it (1⌟x) */
 void m2_to_os(expr_t const *e, char *out, int size);       /* V110DYNA: as Dyna Graph writes it */

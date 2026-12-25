@@ -19,6 +19,7 @@
      status bar; OK pastes and moves on, BACK ends it.
    - Setup: "Select Type" (the Select Type: popup opens on entering the tab). */
 #include "theme.h"
+#include "menuanim.h"
 #include "apps.h"
 #include "sheet.h"
 #include "catalog.h"
@@ -244,6 +245,7 @@ static void status(int k)
 {
     assets_unpack_img(&img_sheet_status);
     os_strip_rows(0, &img_sheet_status, 23 * (k == 0 ? 1 : k), 23, OS_W);
+    if(k != 2) settings_status_art(&img_status_list);       /* V110KEYS (measured): Fix3, a+bi ... */
     if(k == 0) status_name(file_name);
     if(k < 2 && ev_angle != ANGLE_RAD)
         dsubimage(FR_X + 77, FR_Y, ev_angle == ANGLE_DEG ? &img_calc_status_deg : &img_calc_status_gra,
@@ -377,7 +379,7 @@ static void draw_grid_at(expr_t const *e, cursor_t const *c)
         int y0 = Y0 + RH * (vr0 - top) - 2, y1 = Y0 + RH * (vr1 - top + 1) - 2 + 2;
         /* SHIFT 0's first cell: black, the cell's own lines in white, black (measured) */
         bool anchor = ranging && ac >= vc0 && ac <= vc1 && ar >= vr0 && ar <= vr1;
-        if(single() && !ranging) frame_box(x0, y0, x1, y1, 3);
+        if(single() && !ranging) { frame_box(x0, y0, x1, y1, 3); anim_ring(FR_X + x0, FR_Y + y0, FR_X + x1, FR_Y + y1, 3); }
         else {
             if(anchor) double_box(ac, ar, ac, ar);
             /* every other cell its own 3-pixel frame; a whole row, column or the
@@ -400,7 +402,8 @@ static void draw_grid_at(expr_t const *e, cursor_t const *c)
         }
     }
     /* the edit box */
-    if(e) field_line(e, c, 0, at_right(377), at_bottom(168), at_bottom(167), at_bottom(192));
+    /* (V110KEYS, measured: empty, the cursor alone) */
+    if(e) field_flat(e, c, 0, at_right(377), at_bottom(168));
     else if(single() && !ranging) {
         sh_cell_t const *x = sh_find(cc, cr);
         expr_t *v = sh_edit_expr(x, set_get(SI_EDITBOX) == 1);
@@ -543,7 +546,7 @@ static void edit_cell(int first)
         if(k == K_HOME) { go_home = true; break; }
         if(k == K_BACK) break;
         if(k == K_EXE || k == K_OK) {
-            if(m2_empty(e)) break;
+            if(m2_empty(e)) { if(!os_extras) after_entry(); break; }     /* V110KEYS (measured) */
             int rc = sh_enter(cc, cr, e);
             if(rc == EV_OK) { after_entry(); break; }
             error(rc, draw_typing_still);
@@ -554,7 +557,7 @@ static void edit_cell(int first)
             continue;
         }
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
-        if(k == K_NEXTTAB || k == K_PREVTAB || k == K_TOOLS || k == K_SETTINGS || k == K_FORMAT) continue;
+        if(k == K_NEXTTAB || k == K_PREVTAB || k == K_TOOLS || k == K_SETTINGS || (k == K_FORMAT && keypad_mod() != 2 /* ALPHA: Ans */)) continue;
         if(open_popup(k, &c, draw_typing)) continue;
         field_type(&c, k, draw_typing);
     }
@@ -842,9 +845,7 @@ static void draw_form(void)
     status(0);
     put(0, 24, OSF_MATH, EQ_BLUE, f_title);
     bool sb = f_n + 1 > F_ROWS && f_moved;
-    for(int k = 0; k < F_ROWS; k++) {
-        int i = f_top + k, y = 48 + 24 * k;
-        if(i > f_n) break;
+    for(int i = f_top, y = 48; i < f_n + 1 && page_row(y, 24, 48, TO_TABS); i++, y += 24, page_row_end()) {
         bool lit = i == f_sel && f_edit < 0;
         if(i == f_n) {
             dsubimage(FR_X + at_right(288), FR_Y + y, &img_eq_execute, 0, lit ? 24 : 0, 90, 24, DIMAGE_NONE);
@@ -905,9 +906,11 @@ static bool form_key(int k)
 }
 
 /* the form's keys; true: Execute */
+static bool f_again;        /* V200STOP: the form was stopped with AC: Execute lit again, as Casio's other forms */
 static bool form_run(char const *title, fline_t *l, int n)
 {
-    f_title = title; f_line = l; f_n = n; f_sel = 0; f_top = 0; f_moved = false;
+    f_title = title; f_line = l; f_n = n; f_sel = f_again ? n : 0; f_top = 0; f_moved = false;
+    f_again = false;
     key_wait_release();
     while(1) {
         if(f_sel < f_top) f_top = f_sel;
@@ -917,8 +920,8 @@ static bool form_run(char const *title, fline_t *l, int n)
         int k = key_wait();
         if(k == K_HOME) { go_home = true; return false; }
         if(k == K_BACK || k == K_AC) return false;
-        if(k == K_UP) { f_sel = (f_sel + n) % (n + 1); f_moved = true; continue; }
-        if(k == K_DOWN) { f_sel = (f_sel + 1) % (n + 1); f_moved = true; continue; }
+        if(k == K_UP) { f_sel = list_step(k, f_sel, n + 1); f_moved = true; continue; }
+        if(k == K_DOWN) { f_sel = list_step(k, f_sel, n + 1); f_moved = true; continue; }
         if(f_sel == n) { if(k == K_OK || k == K_EXE) return true; continue; }
         if(l[f_sel].ask) {
             /* the dialog; the cursor stays on the line (measured) */
@@ -1055,16 +1058,24 @@ static void sequence(void)
         if(!rc && (e.d - s.d) / d.d + r0 >= SH_ROWS) rc = EV_DIM;
         if(rc) { error(rc, draw_form); continue; }
         sh_ascii(f[0], a, sizeof a);
-        value_t was = ev_vars[vi], k = s;
-        for(int r = r0; !rc; r++) {
+        value_t was = ev_vars[vi], k = s, *y = malloc((SH_ROWS - r0) * sizeof *y);
+        int n = 0;
+        if(!y) rc = EV_MEMORY;
+        work_begin();                       /* V200STOP: all of them first: after AC no cell has changed */
+        for(; !rc && n < SH_ROWS - r0; n++) {
             if(d.d > 0 ? k.d > e.d + 1e-12 * (e.d < 0 ? -e.d : e.d) : k.d < e.d - 1e-12 * (e.d < 0 ? -e.d : e.d)) break;
             ev_vars[vi] = k;
-            value_t y;
-            rc = sh_eval(a, &y);
-            if(!rc) rc = sh_put_value(c0, r, &y);
+            rc = work_stop() ? EV_STOP : sh_eval(a, &y[n]);
             k = ev_add(k, d);
         }
+        if(work_end()) rc = EV_STOP;
         ev_vars[vi] = was;
+        for(int i = 0; i < (rc == EV_STOP ? 0 : rc ? n - 1 : n); i++) {      /* (up to the one with the error, as before) */
+            int bad = sh_put_value(c0, r0 + i, &y[i]);
+            if(bad) { rc = bad; break; }
+        }
+        free(y);
+        if(rc == EV_STOP) { error(rc, draw_form); f_again = true; continue; }
         if(sh_auto) sh_recalc();
         if(rc) { error(rc, draw_form); continue; }
         cc = c0; cr = r0; ranging = false;
@@ -1629,7 +1640,7 @@ static int select_type(void)
             bool s = i == sel;
             popup_row(y, s, i + 1 != sel, false);
             popup_badge(58, y - 2, i, s);
-            put(at_mid_x(85), at_mid_y(y), OSF_MENU, s ? OS_WHITE : OS_BLACK, t[i]);
+            put(at_mid_x(85 + popup_num_dx()), at_mid_y(y), OSF_MENU, s ? OS_WHITE : OS_BLACK, t[i]);
         }
         dupdate();
         int k = key_wait();
@@ -1691,10 +1702,12 @@ static void key_grid(int k)
     case K_PGDOWN:
         keypad_mod_clear();
         if(cr >= 0) cr = cr < top + VROWS - 1 ? top + VROWS - 1 : cr + VROWS < SH_ROWS ? cr + VROWS : SH_ROWS - 1;
+        page_on(k, cr, SH_ROWS);                /* V200HOLD */
         return;
     case K_PGUP:
         keypad_mod_clear();
         if(cr >= 0) cr = cr > top ? top : cr > VROWS ? cr - VROWS : 0;
+        page_on(k, cr, SH_ROWS);
         return;
     case K_BACK:
         ranging = false;                        /* (V110AUDITMATHS, measured: a whole row or column stays lit) */
@@ -1716,7 +1729,10 @@ static void key_grid(int k)
         }
         return;
     case K_TOOLS: keypad_mod_clear(); tools(); return;
-    case K_FORMAT: case K_PREVTAB: keypad_mod_clear(); return;
+    case K_FORMAT:
+        if(!os_extras && m == 2) break;         /* V110KEYS (measured): ALPHA FORMAT types Ans */
+        /* fall through */
+    case K_PREVTAB: keypad_mod_clear(); return;
     }
     if(k == K_0 && m == 1) {                    /* SHIFT 0: a range */
         keypad_mod_clear();

@@ -26,6 +26,10 @@
 bool cg_codemap_init(bool safe, uint32_t image_size);
 /* At exit (sys.c's destructor): the loader's mapping back, the OS's exception table back. */
 void cg_codemap_quit(void);
+/* The physical address of the code when the loader copied it to RAM and the table above is on, else 0 (from flash) */
+uint32_t cg_codemap_phys(void);
+/* From flash: the pages that are the add-in's file, without the parts' (gint_cu_flash_pages counts those too) */
+int cg_codemap_file_pages(void);
 
 typedef struct {
     int pages;          /* 4 KiB pages in the table (0: not set up) */
@@ -38,5 +42,10 @@ cg_codemap_stats_t cg_codemap_stats(void);
 /* Tests only: drop the code's TLB entries and switch to the OS world (codemap.c) */
 void cg_codemap_test(void);
 #endif
+
+/* V200CORE: the pages of a part (PARTS in cg100.cmake), whose addresses the linker gave: with mem (from the heap, whole pages, on a
+   page) they are that memory from now on, with NULL they are empty again and the memory can be freed. false: this add-in runs from
+   flash, or has no such addresses. Whoever writes code there: ocbwb, synco, icbi, as ever */
+bool cg_codemap_part(void *addr, uint32_t size, void *mem);
 
 #endif

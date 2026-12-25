@@ -1,0 +1,7 @@
+// V200KINFIX: OS 02.00 for the emulator copy tests/v200usbtest.py builds (named .txt: not part of the driver itself)
+package cg50emu
+var cg100Calls200 = osCalls{
+	sysMalloc: 0x80366708, sysFree: 0x803664d4, sysBfileDelete: 0x80334212, sysBfileCreate: 0x80333ef0, sysBfileOpen: 0x803338d0,
+	sysBfileClose: 0x80333a4e, sysBfileWrite: 0x80333f9e, sysBfileFindFirst: 0x803345c8, sysBfileFindNext: 0x80334846, sysBfileFindClose: 0x80334950,
+}
+var cg100OS200 = osAddrs{warmFlag: 0xFD8017C4, warmFlagRef: 0x8023031C, menuFlag: 0x8C0AFE28, menuFlagRef: 0x8033FB1C, menuVal: cg100HomeApp, calls: &cg100Calls200}

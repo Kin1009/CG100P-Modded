@@ -14,6 +14,7 @@ Equation > Solver (80K=4x80K^2) lost 9 marks because Working was only behind TOO
     python3 tests/nov0fix3test.py [-v] [--record MAINSIM]     (--record: write the + off hashes from main's sim)
 Prints 'passed N of M'."""
 import hashlib, os, subprocess, sys
+import mathsonly                 # (only the maths parts: its searches are about maths)
 from concurrent.futures import ThreadPoolExecutor
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = '../sim/build/sim'
@@ -68,7 +69,7 @@ Q7 = ('1 SHIFT CATALOG MUL SIN 9 3 EXE FRAC 3 PLUS SQRT 8 ALPHA 8 RIGHT DOWN 1 P
 SOLV = '2 DOWN DOWN EXE 8 0 ALPHA LPAR SHIFT LPAR 4 MUL 8 0 ALPHA LPAR SQUARE EXE NEXTTAB'
 NM = '2 DOWN DOWN DOWN DOWN DOWN DOWN EXE '            # Equation > Numerical Methods
 FORMS = {
-    'binomial': '1 SHIFT CATALOG SQUARE PLUS 4 XTT 8 MUL COS 9 8 DOWN DOWN EXE LPAR 2 PLUS ALPHA LPAR XTT RPAR POW 5 RIGHT EXE 3 EXE EXE EXE',     # NOV1FIX2: the bracket as printed
+    'binomial': '1 SHIFT CATALOG SQUARE PLUS 4 XTT 8 MUL COS 9 8 DOWN DOWN EXE LPAR 2 PLUS ALPHA LPAR XTT RPAR POW 5 RIGHT EXE 3 EXE EXE EXE EXE EXE',     # NOV1FIX2: the bracket as printed; V200BINOM: two more rows
     'small angles': '1 SHIFT CATALOG MUL 7 XTT RPAR RPAR EXE COS 4 XTT RPAR PLUS 2 SIN 3 XTT RPAR MINUS TAN 2 XTT RPAR EXE EXE',
     'sign change': NM + '1 XTT POW 3 RIGHT MINUS EXP 6 MINUS 2 XTT RIGHT EXE 0 EXE 4 EXE EXE',
     'fixed point': NM + '3 3 MINUS 3 FRAC 2 RIGHT SHIFT EXP XTT RPAR EXE EXE DOWN EXE 4 EXE EXE EXE',     # NOV1FIX2: Start as x1 picked first

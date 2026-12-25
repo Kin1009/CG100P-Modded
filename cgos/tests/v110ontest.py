@@ -12,6 +12,7 @@
            right, the name over the organization); with none the picture is as before; the hook's file follows it
     python3 tests/v110ontest.py [-v]"""
 import ctypes, os, re, shutil, struct, subprocess, sys, tempfile
+import scratch
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
 V = '-v' in sys.argv
@@ -108,12 +109,12 @@ check('record: three: the last', last(rec(1) + rec(2) + rec(3) + FF[192:]) == 2)
 check('record: one being written when the power went (its mark not set): the one before', last(rec(1) + rec(2, 0xffff) + FF[128:]) == 0)
 check('record: a full log: the last of 2048', last(b''.join(rec(k) for k in range(2048))) == 2047)
 us = open('../../lib/osuser.c').read()
-check('record: written by the OS\'s own function, its bytes checked, the link held off, never in the sandbox',
-      all(s in us for s in ('fnv1a(', 'cg_remote_hold();', 'if(cg_files_sandbox) return false;', 'gint_world_switch(GINT_CALL((void *)USER_ADD')))
+check('record: written by the OS\'s own function, its bytes checked, the link held off (cg_os_run), never in the sandbox',
+      all(s in us for s in ('fnv1a(', 'if(cg_files_sandbox) return false;', 'cg_os_run(GINT_CALL((void *)USER_ADD')))
 
 # 3. hook -------------------------------------------------------------------------------------------------
 HK, RF = os.path.join(TMP, 'hk'), os.path.join(TMP, 'rf')
-subprocess.run(['cc', '-O2', '-w', '-o', HK, 'v1pwrhook.c'], check=True)
+subprocess.run(['cc', '-O2', '-w', '-o', HK, 'v1pwrhook.c', '../src/fxdraw.c'], check=True)
 subprocess.run(['cc', '-O2', '-w', '-DBOOT_NO_PLAY', '-o', RF, 'v1pwrref.c'], check=True)
 W, H = 396, 224
 
@@ -160,7 +161,7 @@ def still(fr):
     return fr.get('000-off-still.ppm', b'')
 
 
-USER = 'TAN UP OK '          # System > User Name (the last row); its alpha lock is on: XTT A, FRAC B, SQRT C
+USER = 'TAN UP UP OK '       # System > User Name (the last row but CG100+'s); its alpha lock is on: XTT A, FRAC B, SQRT C
 a, b = tempfile.mkdtemp(), tempfile.mkdtemp()
 _, f0 = sim('SHIFT AC', a)
 _, _ = sim(USER + 'XTT FRAC SQRT DOWN FRAC FRAC EXE BACK HOME', b)

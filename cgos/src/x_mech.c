@@ -6,11 +6,13 @@
 #include "x_solve_in.h"
 #include "x_formula.h"
 #include "distmath.h"
+#include "board.h"
 
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "shortcall.h"
 
 #define MU "\xe6\x4b"
 #define SQ "\xe5\xc2"
@@ -55,6 +57,10 @@ static int letters(cx v, int skip, int *first)
     return n;
 }
 static cx simp(cx v) { return cas_simplify(v); }
+static __attribute__((noinline)) cx simp_mul(cx a, cx b) { return simp(c_mul(a, b)); }
+static __attribute__((noinline)) cx simp_less(cx a, cx b) { return simp(c_sub(a, b)); }
+static __attribute__((noinline)) cx simp_add(cx a, cx b) { return simp(c_add(a, b)); }
+static __attribute__((noinline)) cx simp_neg(cx a) { return simp(c_neg(a)); }
 static cx slot(int i, char const *name) { cas_slot_name[i] = name; return c_sym(S_F0 + i); }
 static bool ends(double d, int places)      /* d is a decimal of so many places */
 {
@@ -66,10 +72,7 @@ static cx round_in(cx v)
 {
     int t = c_type(v);
     if(t == C_FLT) {
-        double d = c_float(v);
-        if(d == 0) return v;
-        double p = pow(10, 4 - (int)floor(log10(fabs(d))));
-        return c_flt(round(d * p) / p);
+        return c_flt(c_sf(c_float(v), 5));
     }
     if((t != C_ADD && t != C_MUL && t != C_POW && t != C_FN) || !c_has_float(v)) return v;
     cx k[12];
@@ -85,7 +88,7 @@ static cx shown(cx v)
     int64_t p, q;
     if(!isfinite(d)) return round_in(v);
     if(c_rational(v, &p, &q)) return q == 1 ? v : ends(d, 4) ? c_flt(d) : q <= 999 && llabs(p) < 100000 ? v : round_in(c_flt(d));
-    return c_has_float(v) || (c_rational(simp(c_mul(v, v)), &p, &q) && q > 9999) ? round_in(c_flt(d)) : v;
+    return c_has_float(v) || (c_rational(simp_mul(v, v), &p, &q) && q > 9999) ? round_in(c_flt(d)) : v;
 }
 
 //--- A line put together from pieces ----------------------------------------------------------
@@ -181,7 +184,7 @@ static void out_(char const *name, cx v, char const *unit, bool exact)
         ls(&b, n);
         lunit(&b, unit);
         le(&b);
-        if(unit && !strcmp(unit, DEG)) { char t[80]; snprintf(t, sizeof t, "%s%s" DEG, name, n); answer_text(plab(t)); return; }
+        if(unit && !strcmp(unit, DEG)) { char t[80]; snprintf(t, sizeof t, "%s%s" DEG, name, n); answer_p(t); return; }
         ans_num(name, d, unit);
         return;
     }
@@ -189,7 +192,7 @@ static void out_(char const *name, cx v, char const *unit, bool exact)
     lcx(&b, v);
     if(isfinite(d)) lunit(&b, unit);
     le(&b);
-    if(isfinite(d)) S->value(plab(name), v);
+    if(isfinite(d)) val_p(name, v);
     else { lb r; lb0(&r, ""); lcx(&r, v); lanswer(&r, name); }
 }
 static void out(char const *name, cx v, char const *unit) { out_(name, v, unit, false); }
@@ -245,7 +248,7 @@ static int roots_of(cx eq, int s, cx *out, int max)
     if(r) { out[0] = r; return 1; }
     if(cas_error) return 0;
     int n = 0, wn = cas_work_n();
-    r = cas_solve(c_rel(R_EQ, eq, c_int(0)), s);
+    r = zeros_of(eq, s);
     if(!r || cas_error) { cas_error = 0; r = letters(eq, s, NULL) ? 0 : cas_solve_numeric(c_rel(R_EQ, eq, c_int(0)), s); }
     cas_work_trim(wn);
     if(!r || cas_error) { cas_error = 0; return 0; }
@@ -299,13 +302,13 @@ static bool trig_of(A, int how, int f, char const *nm, trig_t *t)
         t->s = w >= 0 ? RT(c_rat(w, 4)) : c_flt(sin(th));
         t->k = w >= 0 ? RT(c_rat(4 - w, 4)) : c_flt(cos(th));
         char n[24];
-        num(v, 10, n, sizeof n);
+        nb(v, 10, n);
         snprintf(t->sv, sizeof t->sv, "sin %s" DEG, n);
         snprintf(t->kv, sizeof t->kv, "cos %s" DEG, n);
     }
     else if(how == 1) { t->s = g; t->k = RT(c_sub(one, g2)); }
     else if(how == 2) { t->k = g; t->s = RT(c_sub(one, g2)); }
-    else { t->k = simp(c_div(one, RT(c_add(one, g2)))); t->s = simp(c_mul(g, t->k)); }
+    else { t->k = simp(c_div(one, RT(c_add(one, g2)))); t->s = simp_mul(g, t->k); }
     t->t = how == 3 ? g : simp(c_div(t->s, t->k));
     return cas_error ? fail("Math ERROR", NULL, f) : true;
 }
@@ -349,7 +352,7 @@ static void lijk(lb *b, cx const *v, int n)             /* 3i-2j+(p+3)k */
 }
 static void lsq(lb *b, cx v)                            /* v squared: its size (a minus goes), a fraction in brackets */
 {
-    if(isnum(v) && val(v) < 0) v = simp(c_neg(v));
+    if(isnum(v) && val(v) < 0) v = simp_neg(v);
     v = shown(v);
     int64_t p, q = 1;
     bool br = c_type(v) != C_FLT && (!c_rational(v, &p, &q) || q != 1) && c_type(v) != C_SYM;
@@ -374,19 +377,18 @@ static void direction_lines(double x, double y, char const *what)
     if(be < 0) be += 360;
     fmt_acc(ang, n, sizeof n);
     fmt_acc(be, bn, sizeof bn);
-    num(fabs(x), 6, ax, sizeof ax);
-    num(fabs(y), 6, ay, sizeof ay);
+    nb(fabs(x), 6, ax);
+    nb(fabs(y), 6, ay);
     if(x == 0 || y == 0) snprintf(t, sizeof t, "%s: along %s%s", what, x < 0 || y < 0 ? MINUS : "", x == 0 ? "j" : "i");
     else {
-        snprintf(t, sizeof t, "tan" THETA "=%s" DIV "%s, " THETA "=%s" DEG, ay, ax, n);
-        line(t, false);
+        linef("tan" THETA "=%s" DIV "%s, " THETA "=%s" DEG, ay, ax, n);
         snprintf(t, sizeof t, "%s: %s" DEG " %s %si", what, n, y > 0 ? "above" : "below", x < 0 ? MINUS : "");
     }
     line(t, false);
-    answer_text(plab(t));
-    snprintf(t, sizeof t, "Bearing (j is north)=%s" DEG, bn);
+    answer_p(t);
+    snprintf(t, sizeof t, "Bearing (j is north)=%s%s" DEG, brg0(bn), bn);
     line(t, false);
-    answer_text(plab(t));
+    answer_p(t);
 }
 /* a condition on the vector (x, y): 1 in the direction of p i + q j, 2 parallel to it, 3 perpendicular, 4 on a bearing
    of p degrees. Its lines; the equation (= 0), 0 when it can't be made */
@@ -399,7 +401,7 @@ static cx direction_eq(int kind, cx x, cx y, cx p, cx q, char const *nm)
         be = fmod(fmod(be, 360) + 360, 360);
         double m8 = be / 45;
         char n[24];
-        num(be, 10, n, sizeof n);
+        nb(be, 10, n);
         if(fabs(m8 - round(m8)) < 1e-9) {
             static signed char const e[8] = { 0, 1, 1, 1, 0, -1, -1, -1 };
             int k = (int)round(m8) & 7;
@@ -408,11 +410,10 @@ static cx direction_eq(int kind, cx x, cx y, cx p, cx q, char const *nm)
         }
         else { p = c_flt(sin(be * DM_PI / 180)); q = c_flt(cos(be * DM_PI / 180)); }
         if(!c_is(q, 0) && !c_is(p, 0)) {
-            snprintf(t, sizeof t, "Bearing %s" DEG ": tan %s" DEG "=i part" DIV "j part", n, n);
-            line(t, false);
+            linef("Bearing %s%s" DEG ": tan %s" DEG "=i part" DIV "j part", brg0(n), n, n);
             W("\x06" "0 = \x01\x06" "1\x02\x06" "2\x03", simp(c_div(p, q)), x, y);
         }
-        else { snprintf(t, sizeof t, "Bearing %s" DEG ": the %s part is 0", n, c_is(q, 0) ? "j" : "i"); line(t, false); }
+        else { snprintf(t, sizeof t, "Bearing %s%s" DEG ": the %s part is 0", brg0(n), n, c_is(q, 0) ? "j" : "i"); line(t, false); }
     }
     else {
         if(c_is(p, 0) && c_is(q, 0)) { fail("Missing Value", "Fill in the direction's i, j", -1); return 0; }
@@ -430,8 +431,8 @@ static cx direction_eq(int kind, cx x, cx y, cx p, cx q, char const *nm)
         else if(!(c_is(p, 1) && c_is(q, 1))) W("\x01\x06" "0\x02\x06" "1\x03 = \x01\x06" "2\x02\x06" "3\x03", x, p, y, q);
         else line("so the i part = the j part", false);
     }
-    cx eq = c_is(p, 0) ? x : c_is(q, 0) ? y : c_sub(c_mul(q, x), c_mul(p, y));
-    if(!c_is(p, 0) && !c_is(q, 0)) W("\x06" "0 = \x06" "1", simp(c_mul(q, x)), simp(c_mul(p, y)));
+    cx eq = c_is(p, 0) ? x : c_is(q, 0) ? y : mul_sub(q, x, c_mul(p, y));
+    if(!c_is(p, 0) && !c_is(q, 0)) W("\x06" "0 = \x06" "1", simp_mul(q, x), simp_mul(p, y));
     eq = cas_expand(simp(eq));
     if(cas_error) { fail("Math ERROR", NULL, -1); return 0; }
     W("\x06" "0 = 0", eq);
@@ -590,13 +591,13 @@ static void sl_answer(int i)
         sl.x[i] = v;
         double d = val(v);
         if(!sl_in(n, v, c_sym(L_G), "g")) out(n, v, sl_unit(i));
-        char t[80];
         if(!sl.level) {
-            snprintf(t, sizeof t, d < 0 ? "a is negative: it is slowing down" : "(a is %s the slope)", sl.dir > 0 ? "up" : "down");
-            line(t, false);
-            if(d < 0) answer_text("(it is slowing down)");
+            linef(fabs(d) < 1e-9 ? "a=0: it moves at a constant speed" : d < 0 ? "a is negative: it is slowing down" : "(a is %s the slope)", sl.dir > 0 ? "up" : "down");
+            if(fabs(d) < 1e-9) answer_text("(constant speed)");
+            else if(d < 0) answer_text("(it is slowing down)");
             else answer_text(sl.dir > 0 ? "(up the slope)" : "(down the slope)");
         }
+        else if(fabs(d) < 1e-9) answer_text("(constant speed)");
         else if(d < 0) { line("a is negative: it is slowing down", false); answer_text("(it is slowing down)"); }
         if(isfinite(d)) carry_num("a=", d); else carry("a=", v);
         return;
@@ -637,12 +638,13 @@ static bool sl_solve(void)
             }
             cx r = linear_root(q, S_F0 + u);
             if(!r) return fail("Math ERROR", NULL, -1);
-            if(u == V_F && !sl.side && val1(r) < 0) { r = simp(c_neg(r)); sl.fdown = false; }
+            if(u == V_F && !sl.side && val1(r) < 0) { r = simp_neg(r); sl.fdown = false; }
             else if(u == V_F && !sl.side) sl.fdown = val1(r) > 1e-12;
+            if(u == V_P && sl.side && val1(r) < -1e-9) return fail("Math ERROR", "P comes out below 0: check Motion\nand which way P acts", 4);
             sl_heading(e);
             sl_lines(e);
             sl.x[u] = r;
-            if(cas_error) return fail("Math ERROR", NULL, -1);
+            if(!solved()) return false;
             if((u == V_R || u == V_F || u == V_MU || u == V_M) && val1(r) < -1e-9)
                 return fail("Math ERROR", u == V_R ? "R is negative: it leaves the slope" : u == V_F || u == V_MU ? "Friction is negative: check Motion\nand the values" : "m is negative: check the values", -1);
             sl_answer(u);
@@ -655,7 +657,7 @@ static bool sl_solve(void)
         if(sl.side && !used[0] && !used[1] && !used[2] && sl.x[V_MU] && !sl.x[V_R] && !sl.x[V_F]) {
             int u = !sl.x[V_P] && sl.force != SF_NONE ? V_P : V_M;
             if(!sl.x[u] && (sl.x[V_M] || u == V_M) && (!sl.moving || sl.x[V_A])) {
-                cx R = linear_root(sl_eq(0), S_F0 + V_R), F = R ? simp(c_mul(sl.x[V_MU], R)) : 0;
+                cx R = linear_root(sl_eq(0), S_F0 + V_R), F = R ? simp_mul(sl.x[V_MU], R) : 0;
                 cx q = F ? cas_subst(sl_eq(1), S_F0 + V_F, F) : 0, r = q ? linear_root(q, S_F0 + u) : 0;
                 if(!r) return fail("Math ERROR", "Can't find it from these values", -1);
                 sl_heading(1);
@@ -691,7 +693,7 @@ static void sl_stays(void)
     lanswer(&b, "If ");
     next_part();
 }
-bool em_slope(A, uint8_t const *ch)
+static bool em_slope(A, uint8_t const *ch)
 {
     static uint8_t const at[V_N] = { 2, 5, 7, 8, 9, 10 };
     memset(&sl, 0, sizeof sl);
@@ -715,7 +717,7 @@ bool em_slope(A, uint8_t const *ch)
     bool mlet = false;
     if(!sl.x[V_M] && !(sl.x[V_R] && isnum(sl.x[V_R])) && !(sl.x[V_F] && isnum(sl.x[V_F])) && !(sl.force != SF_NONE && sl.x[V_P] && isnum(sl.x[V_P]))) sl.x[V_M] = c_sym(L_M);   /* (no mass given: m) */
     if(sl.x[V_M] && letters(sl.x[V_M], -1, NULL)) mlet = true;
-    sl.g = ch[11] == 2 || (mlet && ch[11] != 1) ? c_sym(L_G) : ch[11] == 1 ? c_rat(981, 100) : c_rat(49, 5);
+    sl.g = ch[11] == 3 ? c_int(10) : ch[11] == 2 || (mlet && ch[11] != 1) ? c_sym(L_G) : ch[11] == 1 ? c_rat(981, 100) : c_rat(49, 5);
     if(!sl.th.known && (mo == SM_SLIPDOWN || mo == SM_REST) && sl.force == SF_NONE && sl.x[V_MU]) {
         /* the steepest slope it can rest on */
         double m = val(sl.x[V_MU]);
@@ -760,13 +762,13 @@ bool em_slope(A, uint8_t const *ch)
             return sl_solve();
         }
         if(sl.force != SF_NONE && !sl.x[V_P]) return fail("Missing Value", "P: needed to know if it slides", 5);
-        cx mg = c_mul(sl_v(V_M), sl.g), along = simp(c_sub(sl_pa(), c_mul(mg, sl.th.s))), R = linear_root(sl_eq(0), S_F0 + V_R);
+        cx mg = c_mul(sl_v(V_M), sl.g), along = simp_less(sl_pa(), c_mul(mg, sl.th.s)), R = linear_root(sl_eq(0), S_F0 + V_R);
         if(!R || cas_error) return fail("Math ERROR", NULL, -1);
         if(val1(R) < 0) return fail("Math ERROR", "R is negative: it leaves the slope", -1);
         if(letters(simp(c_div(along, mg)), -1, NULL) || !sl.x[V_M]) return fail("Math ERROR", "Needs the numbers (P, m, " THETA ") to\nknow if it slides", -1);
-        cx top = simp(c_mul(sl.x[V_MU], R));
+        cx top = simp_mul(sl.x[V_MU], R);
         bool down = val1(along) < 0;
-        cx size = down ? simp(c_neg(along)) : along;
+        cx size = down ? simp_neg(along) : along;
         head("Does it slide?");
         sl_lines(0);
         W("R=\x06" "0", dec(R));
@@ -778,7 +780,7 @@ bool em_slope(A, uint8_t const *ch)
         if(val1(size) <= val1(top) + 1e-9) {
             line("Not more than the greatest friction,", false);
             line("so it stays at rest", false);
-            answer_text(plab("It stays at rest: a=0"));
+            answer_p("It stays at rest: a=0");
             sl.x[V_R] = R;
             sl.x[V_F] = size;
             out("F=", size, "N");
@@ -787,7 +789,7 @@ bool em_slope(A, uint8_t const *ch)
         }
         line("More than the greatest friction,", false);
         line(sl.level ? "so it slides" : down ? "so it slides down" : "so it slides up", false);
-        answer_text(plab(sl.level ? "It slides" : down ? "It slides down the slope" : "It slides up the slope"));
+        answer_p(sl.level ? "It slides" : down ? "It slides down the slope" : "It slides up the slope");
         next_part();
         sl.moving = sl.side = true;
         sl.dir = down ? -1 : 1;
@@ -803,21 +805,21 @@ bool em_slope(A, uint8_t const *ch)
     if(part == 'a') return fail("Missing Value", "Not enough given to find it", -1);
     if(mo == SM_REST && sl.x[V_F] && sl.x[V_R]) {
         cx need = simp(c_div(sl.x[V_F], sl.x[V_R]));
-        if(cas_error) return fail("Math ERROR", NULL, -1);
+        if(!solved()) return false;
         double n = val(need);
         head("At rest: F" LE MU "R");
         W(MU GE "\x01" "F\x02" "R\x03 = \x06" "0", need);
-        if(!sl.th.known && sl.force == SF_NONE) { line("so " MU GE "tan " THETA, false); answer_text(plab(MU GE "tan " THETA)); }
+        if(!sl.th.known && sl.force == SF_NONE) { line("so " MU GE "tan " THETA, false); answer_p(MU GE "tan " THETA); }
         else if(mu && isnum(mu) && isfinite(n) && val(mu) < n - 1e-9) {
             line("But " MU " is less than this: it can't rest", false);
-            answer_text(plab("It can't stay at rest: " MU " is too small"));
+            answer_p("It can't stay at rest: " MU " is too small");
         }
-        else if(!mu) { lb b; lb0(&b, ""); lcx(&b, shown(need)); lanswer(&b, MU GE); }
+        else { lb b; lb0(&b, ""); lcx(&b, shown(need)); lanswer(&b, MU GE); }
         next_part();
     }
     if((mo == SM_DOWN) && sl.force == SF_NONE && sl.th.known && !isnum(sl.x[V_MU] ? sl.x[V_MU] : c_int(0))) sl_stays();
     if(sl.force == SF_ANGLE && val1(sl.x[V_R] ? sl.x[V_R] : c_int(1)) < 0) return fail("Math ERROR", "R is negative: it leaves the slope", -1);
-    return !cas_error || fail("Math ERROR", NULL, -1);
+    return solved();
 }
 
 //--- Projectiles --------------------------------------------------------------------------------
@@ -827,8 +829,8 @@ bool em_slope(A, uint8_t const *ch)
 static cx pj_U, pj_g, pj_h;
 static trig_t pj_th;
 static bool pj_col, pj_uk;              /* velocity as a column; U known (a number, or the letter typed) */
-static cx pj_ux(void) { return simp(c_mul(pj_U, pj_th.k)); }
-static cx pj_uy(void) { return simp(c_mul(pj_U, pj_th.s)); }
+static cx pj_ux(void) { return simp_mul(pj_U, pj_th.k); }
+static cx pj_uy(void) { return simp_mul(pj_U, pj_th.s); }
 static void pj_across(lb *b) { if(pj_col) { lv(b, pj_ux()); return; } lv(b, pj_U); lcos(b, &pj_th, true); }
 static void pj_up(lb *b) { if(pj_col) { lv(b, pj_uy()); return; } lv(b, pj_U); lsin(b, &pj_th, true); }
 static void pj_half_g(lb *b) { if(isnum(pj_g)) { ls(b, HALF); b->last = 'd'; lv(b, pj_g); } else { ls(b, HALF); lcx(b, pj_g); } b->last = 'd'; }
@@ -852,7 +854,7 @@ static void pj_path(void)
     ls(&b, "(\x01x\x02"); b.last = 0; pj_across(&b); ls(&b, "\x03)" SQ);
     le(&b);
     if(pj_th.known || pj_col) {
-        cx k1 = simp(c_div(pj_uy(), ux)), k2 = simp(c_div(pj_g, c_mul(c_int(2), c_mul(ux, ux))));
+        cx k1 = simp(c_div(pj_uy(), ux)), k2 = simp(c_div(pj_g, c_times(2, c_mul(ux, ux))));
         if(cas_error) { cas_error = 0; return; }
         lb0(&b, "y = ");
         bool flat = c_is(k1, 0);
@@ -878,6 +880,17 @@ static void pj_path(void)
     }
     next_part();
 }
+/* a time after it is down: said above the place it would have (nan: letters, no word) */
+static void pj_landed(double t, double ux, double uy, double g, double h)
+{
+    double T = (uy + sqrt(uy * uy + 2 * g * h)) / g;
+    if(ux < 0 || !(t > T + 1e-9)) return;
+    char s[80], n[40];
+    fmt_acc(T, n, sizeof n);
+    snprintf(s, sizeof s, "Landed: t=%s s", n);
+    line(s, false);
+    answer_text(plab(s));
+}
 /* both known now, as numbers or letters: the usual answers in the order they are asked */
 static bool pj_all(A, bool found)
 {
@@ -892,12 +905,13 @@ static bool pj_all(A, bool found)
         if(!ok) return false;
         head("At the time given");
         if(isnum(t) && val(t) < 0) return fail("Range ERROR", "At t: 0 or more", 10);
+        pj_landed(val(t), ux, uy, g, h);
         lb0(&b, "x="); pj_across(&b); lv(&b, t); le(&b);
-        out("x=", simp(c_mul(pj_ux(), t)), "m");
+        out("x=", simp_mul(pj_ux(), t), "m");
         lb0(&b, "y="); pj_up(&b); lv(&b, t); ls(&b, MINUS); pj_half_g(&b); ls(&b, TIMES); b.last = 0; lv(&b, t); ls(&b, SQ); le(&b);
-        out("y=", simp(c_sub(c_mul(pj_uy(), t), c_div(c_mul(pj_g, c_mul(t, t)), two))), "m");
+        out("y=", simp_less(c_mul(pj_uy(), t), mul_div(pj_g, c_mul(t, t), two)), "m");
         lb0(&b, "Speed up: "); pj_up(&b); ls(&b, MINUS); b.last = 0; lv(&b, pj_g); lv(&b, t); le(&b);
-        cx vy = simp(c_sub(pj_uy(), c_mul(pj_g, t)));
+        cx vy = simp_less(pj_uy(), c_mul(pj_g, t));
         W("=\x06" "0; across still \x06" "1", vy, pj_ux());
         if(nums && isnum(t)) {
             double y = val(vy);
@@ -906,7 +920,7 @@ static bool pj_all(A, bool found)
             fmt_acc(atan2(fabs(y), ux) * 180 / DM_PI, n, sizeof n);
             snprintf(s, sizeof s, "Direction: %s" DEG " %s the horizontal", n, y < 0 ? "below" : "above");
             line(s, false);
-            answer_text(plab(s));
+            answer_p(s);
         }
         next_part();
     }
@@ -916,10 +930,11 @@ static bool pj_all(A, bool found)
         if(!ok) return false;
         cx t = simp(c_div(x0, pj_ux()));
         head("At that distance across");
+        pj_landed(val(t), ux, uy, g, h);
         lb0(&b, ""); lcx(&b, shown(x0)); ls(&b, "="); pj_across(&b); ls(&b, TIMES "t"); le(&b);
         out("t=", t, "s");
         lb0(&b, "y="); pj_up(&b); ls(&b, TIMES "t" MINUS); pj_half_g(&b); ls(&b, TIMES "t" SQ); le(&b);
-        out("y=", simp(c_sub(c_mul(pj_uy(), t), c_div(c_mul(pj_g, c_mul(t, t)), two))), "m");
+        out("y=", simp_less(c_mul(pj_uy(), t), mul_div(pj_g, c_mul(t, t), two)), "m");
         line("(y: above the start)", false);
         next_part();
     }
@@ -929,7 +944,7 @@ static bool pj_all(A, bool found)
         double D = uy * uy - 2 * g * y;
         head("At that height");
         lb0(&b, ""); lcx(&b, shown(c_flt(y))); ls(&b, "="); pj_up(&b); ls(&b, TIMES "t" MINUS); pj_half_g(&b); ls(&b, TIMES "t" SQ); le(&b);
-        if(D < 0) { line("No root: it never gets that high", false); answer_text(plab("It never gets that high")); }
+        if(D < 0) { line("No root: it never gets that high", false); answer_p("It never gets that high"); }
         else {
             double t1 = (uy - sqrt(D)) / g, t2 = (uy + sqrt(D)) / g;
             if(t1 > 1e-12) out("Going up: t=", c_flt(t1), "s");
@@ -946,25 +961,25 @@ static bool pj_all(A, bool found)
     lb0(&b, ""); lcx(&b, shown(c_neg(pj_h))); ls(&b, "="); pj_up(&b); ls(&b, TIMES "t" MINUS); pj_half_g(&b); ls(&b, TIMES "t" SQ); le(&b);
     if(level) {
         if(nums && uy <= 0) return fail("Math ERROR", "It is not thrown up: no time in the air", 2);
-        T = simp(c_div(c_mul(two, pj_uy()), pj_g));
+        T = simp(mul_div(two, pj_uy(), pj_g));
         line("t is not 0, so divide by t:", false);
         lb0(&b, "t = \x01" "2"); b.last = 'd'; pj_up(&b); ls(&b, "\x02"); lcx(&b, shown(pj_g)); ls(&b, "\x03"); le(&b);
     }
     else {
         T = nums ? c_flt((uy + sqrt(uy * uy + 2 * g * h)) / g)
-                 : simp(c_div(c_add(pj_uy(), c_pow(simp(c_add(c_mul(pj_uy(), pj_uy()), c_mul(two, c_mul(pj_g, pj_h)))), c_rat(1, 2))), pj_g));
+                 : simp(c_div(c_add(pj_uy(), c_pow(simp_add(c_mul(pj_uy(), pj_uy()), c_mul(two, c_mul(pj_g, pj_h))), c_rat(1, 2))), pj_g));
         line("(the root more than 0)", false);
     }
     out("t=", T, "s");
-    cx R = simp(c_mul(pj_ux(), T));
+    cx R = simp_mul(pj_ux(), T);
     lb0(&b, "R="); pj_across(&b); ls(&b, TIMES "t"); le(&b);
     out("R=", R, "m");
     next_part();
     if(!nums || uy > 0) {
         head("Greatest height: going up v=0");
         lb0(&b, "0=("); pj_up(&b); ls(&b, ")" SQ MINUS "2"); b.last = 'd'; lv(&b, pj_g); ls(&b, "s"); le(&b);
-        cx s = simp(c_div(c_mul(pj_uy(), pj_uy()), c_mul(two, pj_g)));
-        if(!level) { W("s=\x06" "0 above the start", s); s = simp(c_add(s, pj_h)); line("Add the start's height:", false); }
+        cx s = simp(mul_div(pj_uy(), pj_uy(), c_mul(two, pj_g)));
+        if(!level) { W("s=\x06" "0 above the start", s); s = simp_add(s, pj_h); line("Add the start's height:", false); }
         out("H=", s, "m");
         next_part();
     }
@@ -972,8 +987,8 @@ static bool pj_all(A, bool found)
         double vy = -sqrt(uy * uy + 2 * g * h), V = hypot(ux, vy);
         char s[90], n[40], m[40];
         head("Speed as it lands");
-        num(-vy, 5, n, sizeof n); num(ux, 5, m, sizeof m);
-        snprintf(s, sizeof s, "Down: %s; across still %s", n, m); line(s, false);
+        nb(-vy, 5, n); nb(ux, 5, m);
+        linef("Down: %s; across still %s", n, m);
         snprintf(s, sizeof s, "Speed=" ROOT "(%s" SQ "+%s" SQ ")", m, n); line(s, false);
         out("Landing speed=", c_flt(V), "m/s");
         fmt_acc(atan2(-vy, ux) * 180 / DM_PI, n, sizeof n);
@@ -982,7 +997,7 @@ static bool pj_all(A, bool found)
         carry_num("t=", val(T));
         carry_num("V=", V);
     }
-    return !cas_error || fail("Math ERROR", NULL, -1);
+    return solved();
 }
 /* what Pearson asks for in words at the end of a projectile question: a limitation, a refinement, air resistance */
 static void pj_model(void)
@@ -1007,7 +1022,7 @@ static void pj_angles(double const *T, int n, double x0)
         fmt_acc(atan(T[i]) * 180 / DM_PI, n1, sizeof n1);
         snprintf(t, sizeof t, THETA "=%s" DEG, n1);
         line(t, false);
-        answer_text(plab(t));
+        answer_p(t);
     }
     next_part();
     if(!isfinite(U)) return;
@@ -1016,8 +1031,8 @@ static void pj_angles(double const *T, int n, double x0)
     for(int i = 1; i < n; i++) if(T[i] > T[hi]) hi = i;
     if(n > 1) line("The bigger angle goes higher:", false);
     double sn = T[hi] / sqrt(1 + T[hi] * T[hi]), H = U * U * sn * sn / (2 * g), xt = U * U * sn * sqrt(1 - sn * sn) / g;
-    num(sn, 5, n1, sizeof n1);
-    snprintf(t, sizeof t, "sin " THETA "=%s", n1); line(t, false);
+    nb(sn, 5, n1);
+    linef("sin " THETA "=%s", n1);
     lb b;
     lb0(&b, "0=("); lv(&b, pj_U); ls(&b, TIMES); ls(&b, n1); ls(&b, ")" SQ MINUS "2"); b.last = 'd'; lv(&b, pj_g); ls(&b, "s"); le(&b);
     if(h != 0) line("(and the start's height added)", false);
@@ -1036,15 +1051,14 @@ static bool pj_point(A, cx x0, cx y0, bool lands)
     if(cas_error) return fail("Math ERROR", NULL, 7);
     lb0(&b, "t = "); lcx(&b, shown(T0)); le(&b);
     lanswer(&b, "");
-    next_part();
-    head("Up, with that t");
+    part_head("Up, with that t");
     lb0(&b, "Up: "); lcx(&b, shown(y0)); ls(&b, "="); pj_up(&b); ls(&b, TIMES "t" MINUS); pj_half_g(&b); ls(&b, TIMES "t" SQ); le(&b);
     if(pj_th.known && pj_uk) {                          /* nothing to find: is it on the path? */
-        cx y = simp(c_sub(c_mul(pj_uy(), T0), c_div(c_mul(pj_g, c_mul(T0, T0)), two)));
+        cx y = simp_less(c_mul(pj_uy(), T0), mul_div(pj_g, c_mul(T0, T0), two));
         out("There y=", y, "m");
-        double d = val(y) - val(y0);
+        double d = val(y) - val(y0), near = 1 + fabs(val(y0));      /* (0.015 m below is not through it) */
         if(isfinite(d)) {
-            char const *w = fabs(d) < 0.005 * (1 + fabs(val(y0))) ? "So it passes through the point" : d > 0 ? "So it passes above the point" : "So it passes below the point";
+            char const *w = fabs(d) < 1e-6 * near ? "So it passes through the point" : fabs(d) < 0.005 * near ? d > 0 ? "So it passes just above the point" : "So it passes just below the point" : d > 0 ? "So it passes above the point" : "So it passes below the point";
             line(w, false);
             answer_text(w);
         }
@@ -1052,13 +1066,13 @@ static bool pj_point(A, cx x0, cx y0, bool lands)
         return pj_all(a, false);
     }
     cx Tn = slot(6, pj_th.tn);
-    cx q = simp(c_div(c_mul(pj_g, c_mul(x0, x0)), c_mul(two, c_mul(pj_U, pj_U))));       /* g x^2 / 2U^2 */
+    cx q = simp(mul_div(pj_g, c_mul(x0, x0), c_mul(two, c_mul(pj_U, pj_U))));       /* g x^2 / 2U^2 */
     if(!pj_th.known) {
         lb0(&b, ""); lcx(&b, shown(y0)); ls(&b, "="); lcx(&b, shown(x0)); ls(&b, " tan " THETA MINUS); pj_half_g(&b); ls(&b, "("); lcx(&b, shown(T0)); ls(&b, ")" SQ); le(&b);
         line("1" DIV "cos" SQ THETA "=1+tan" SQ THETA ":", false);
         lb0(&b, ""); lcx(&b, shown(y0)); ls(&b, "="); lcx(&b, shown(x0)); ls(&b, " tan " THETA MINUS); if(!c_is(q, 1)) lcx(&b, shown(q)); ls(&b, "(1+tan" SQ THETA ")"); le(&b);
         /* q tan^2 - x tan + (q + y) = 0, in whole numbers where it can be */
-        cx co[3] = { q, simp(c_neg(x0)), simp(c_add(q, y0)) };
+        cx co[3] = { q, simp_neg(x0), simp_add(q, y0) };
         int64_t p[3], d[3];
         if(c_rational(co[0], &p[0], &d[0]) && c_rational(co[1], &p[1], &d[1]) && c_rational(co[2], &p[2], &d[2])) {
             int64_t L = 1, G = 0;
@@ -1071,7 +1085,7 @@ static bool pj_point(A, cx x0, cx y0, bool lands)
         if(!c_is(co[0], 1)) lcx(&b, shown(co[0]));
         ls(&b, "tan" SQ THETA);
         ls(&b, MINUS);
-        cx m = simp(c_neg(co[1]));
+        cx m = simp_neg(co[1]);
         if(!c_is(m, 1)) lcx(&b, shown(m));
         ls(&b, " tan " THETA);
         double c2 = val(co[2]);
@@ -1089,27 +1103,27 @@ static bool pj_point(A, cx x0, cx y0, bool lands)
         }
         double D = B2 * B2 - 4 * A2 * c2;
         head("Solve for tan " THETA);
-        if(D < -1e-9) { line("No real root: it can't reach that point", false); answer_text(plab("It can't reach that point")); return true; }
+        if(D < -1e-9) { line("No real root: it can't reach that point", false); answer_p("It can't reach that point"); return true; }
         if(D < 0) D = 0;
         double r[2] = { (-B2 - sqrt(D)) / (2 * A2), (-B2 + sqrt(D)) / (2 * A2) };
         int n = 0;
         char s[90], n1[40], n2[40];
         double keep[2];
         for(int i = 0; i < (D > 0 ? 2 : 1); i++) if(r[i] > 0) keep[n++] = r[i];
-        if(!n) { line("No angle above the horizontal", false); answer_text(plab("No angle above the horizontal")); return true; }
-        num(keep[0], 6, n1, sizeof n1);
-        if(n > 1) { num(keep[1], 6, n2, sizeof n2); snprintf(s, sizeof s, "tan " THETA "=%s or %s", n1, n2); } else snprintf(s, sizeof s, "tan " THETA "=%s", n1);
+        if(!n) { line("No angle above the horizontal", false); answer_p("No angle above the horizontal"); return true; }
+        nb(keep[0], 6, n1);
+        if(n > 1) { nb(keep[1], 6, n2); snprintf(s, sizeof s, "tan " THETA "=%s or %s", n1, n2); } else snprintf(s, sizeof s, "tan " THETA "=%s", n1);
         line(s, false);
-        answer_text(plab(s));
+        answer_p(s);
         pj_angles(keep, n, lands ? NAN : val(x0));
         return !cas_error;
     }
     /* U from the angle */
-    cx rise = simp(c_sub(c_mul(x0, pj_th.t), y0));
-    lb0(&b, ""); lcx(&b, shown(y0)); ls(&b, "="); lcx(&b, shown(simp(c_mul(x0, pj_th.t)))); ls(&b, MINUS "\x01"); lcx(&b, shown(simp(c_div(c_mul(pj_g, c_mul(x0, x0)), c_mul(two, c_mul(pj_th.k, pj_th.k)))))); ls(&b, "\x02U" SQ "\x03"); le(&b);
+    cx rise = simp_less(c_mul(x0, pj_th.t), y0);
+    lb0(&b, ""); lcx(&b, shown(y0)); ls(&b, "="); lcx(&b, shown(simp_mul(x0, pj_th.t))); ls(&b, MINUS "\x01"); lcx(&b, shown(simp(mul_div(pj_g, c_mul(x0, x0), c_mul(two, c_mul(pj_th.k, pj_th.k)))))); ls(&b, "\x02U" SQ "\x03"); le(&b);
     if(isnum(rise) && val(rise) <= 0) return fail("Math ERROR", "At that angle no speed reaches it", 8);
-    cx U2 = simp(c_div(c_mul(pj_g, c_mul(x0, x0)), c_mul(two, c_mul(rise, c_mul(pj_th.k, pj_th.k)))));
-    if(cas_error) return fail("Math ERROR", NULL, -1);
+    cx U2 = simp(mul_div(pj_g, c_mul(x0, x0), c_mul(two, c_mul(rise, c_mul(pj_th.k, pj_th.k)))));
+    if(!solved()) return false;
     W("U" SQ "=\x06" "0", U2);
     pj_U = simp(c_pow(U2, c_rat(1, 2)));
     out("U=", pj_U, "m/s");
@@ -1137,18 +1151,20 @@ static bool pj_solve(A)
         return pj_point(a, x0, y0, false);
     }
     bool level = c_is(pj_h, 0);
-    if(tf && R) {                                       /* both parts of the velocity */
-        cx ux = simp(c_div(R, tf)), uy = simp(c_div(c_sub(c_div(c_mul(pj_g, c_mul(tf, tf)), two), pj_h), tf));
+    NOT_USED(7); NOT_USED(8);                           /* (one of the two alone: only pj_all() has a use for it) */
+    if(tf && R) {
+        NOT_USED(12);                                       /* both parts of the velocity */
+        cx ux = simp(c_div(R, tf)), uy = simp(c_div(c_sub(mul_div(pj_g, c_mul(tf, tf), two), pj_h), tf));
         head("Across, and up, from the air time");
         W("\x06" "0 = U cos " THETA TIMES "\x06" "1", R, tf);
         W("U cos " THETA "=\x06" "0", ux);
         W("\x06" "0 = U sin " THETA TIMES "\x06" "1" MINUS HALF TIMES "\x06" "2" TIMES "\x06" "1" SQ, c_neg(pj_h), tf, pj_g);
         W("U sin " THETA "=\x06" "0", uy);
         W("U=" ROOT "(\x06" "0" SQ "+\x06" "1" SQ ")", ux, uy);
-        out("U=", simp(c_pow(c_add(c_mul(ux, ux), c_mul(uy, uy)), c_rat(1, 2))), "m/s");
+        out("U=", simp(c_pow(mul_add(ux, ux, c_mul(uy, uy)), c_rat(1, 2))), "m/s");
         W("tan " THETA "=\x06" "0", simp(c_div(uy, ux)));
         if(isnum(uy) && isnum(ux)) out(THETA "=", c_flt(atan2(val(uy), val(ux)) * 180 / DM_PI), DEG);
-        return !cas_error || fail("Math ERROR", NULL, -1);
+        return solved();
     }
     if(R && level) {
         /* U^2 sin cos = gR/2 */
@@ -1157,19 +1173,19 @@ static bool pj_solve(A)
         lb0(&b, "Up: 0="); pj_up(&b); ls(&b, TIMES "t" MINUS); pj_half_g(&b); ls(&b, TIMES "t" SQ); le(&b);
         lb0(&b, "t is not 0: t = \x01" "2"); b.last = 'd'; pj_up(&b); ls(&b, "\x02"); lcx(&b, shown(pj_g)); ls(&b, "\x03"); le(&b);
         lb0(&b, ""); lcx(&b, shown(R)); ls(&b, "="); pj_across(&b); ls(&b, TIMES "\x01" "2"); b.last = 'd'; pj_up(&b); ls(&b, "\x02"); lcx(&b, shown(pj_g)); ls(&b, "\x03"); le(&b);
-        cx K = simp(c_div(c_mul(pj_g, R), two));
+        cx K = simp(mul_div(pj_g, R, two));
         lb0(&b, "U" SQ " sin " THETA " cos " THETA "="); lcx(&b, shown(K)); le(&b);
         lanswer(&b, "");
         next_part();
         if(H) {
-            cx M = simp(c_mul(two, c_mul(pj_g, H)));
+            cx M = simp_mul(two, c_mul(pj_g, H));
             head("With the greatest height: v=0");
             lb0(&b, "0=(U sin " THETA ")" SQ MINUS "2"); b.last = 'd'; lv(&b, pj_g); lv(&b, H); le(&b);
             W("U" SQ " sin" SQ THETA "=\x06" "0", M);
             cx T = simp(c_div(M, K));
             line("Divide this by the one before:", false);
             W("tan " THETA "=\x01\x06" "0\x02\x06" "1\x03 = \x06" "2", M, K, T);
-            cx s2 = simp(c_div(c_mul(T, T), c_add(c_int(1), c_mul(T, T))));
+            cx s2 = simp(mul_div(T, T, c_add(c_int(1), c_mul(T, T))));
             W("sin" SQ THETA "=\x01" "tan" SQ THETA "\x02" "1+tan" SQ THETA "\x03 = \x06" "0", s2);
             cx U2 = simp(c_div(M, s2));
             W("U" SQ "=\x06" "0" DIV "\x06" "1", M, s2);
@@ -1177,7 +1193,7 @@ static bool pj_solve(A)
             out("U=", simp(c_pow(U2, c_rat(1, 2))), "m/s");
             if(isnum(T)) out(THETA "=", c_flt(atan(val(T)) * 180 / DM_PI), DEG);
             next_part();
-            return !cas_error || fail("Math ERROR", NULL, -1);
+            return solved();
         }
         if(pj_th.known) {
             head("The speed U");
@@ -1195,7 +1211,7 @@ static bool pj_solve(A)
             head("The angle");
             line("2 sin " THETA " cos " THETA "=sin 2" THETA ":", false);
             W("sin 2" THETA "=\x06" "0", c_flt(s));
-            if(s > 1 + 1e-12) { line("More than 1: it can't go that far", false); answer_text(plab("It can't go that far")); return true; }
+            if(s > 1 + 1e-12) { line("More than 1: it can't go that far", false); answer_p("It can't go that far"); return true; }
             double d = asin(s > 1 ? 1 : s) * 90 / DM_PI, T[2] = { tan(d * DM_PI / 180), tan((90 - d) * DM_PI / 180) };
             pj_angles(T, fabs(d - 45) < 1e-6 ? 1 : 2, NAN);
             return !cas_error;
@@ -1204,9 +1220,9 @@ static bool pj_solve(A)
         line("given too, the rest is found)", false);
         return !cas_error;
     }
-    if(R && !H) return pj_point(a, R, simp(c_neg(pj_h)), true);
+    if(R && !H) return pj_point(a, R, simp_neg(pj_h), true);
     if(H && !R && !tf && (pj_th.known || a[0][0])) {
-        cx s = simp(c_sub(H, pj_h)), M = simp(c_mul(two, c_mul(pj_g, s)));
+        cx s = simp_less(H, pj_h), M = simp_mul(two, c_mul(pj_g, s));
         if(isnum(s) && !(val(s) > 0)) return fail("Range ERROR", "H: more than the start's height", 12);
         head("Greatest height: going up v=0");
         lb0(&b, "0=("); pj_up(&b); ls(&b, ")" SQ MINUS "2"); b.last = 'd'; lv(&b, pj_g); lv(&b, s); le(&b);
@@ -1223,13 +1239,13 @@ static bool pj_solve(A)
         cx s2 = simp(c_div(M, c_mul(pj_U, pj_U)));
         W("sin" SQ THETA "=\x06" "0", s2);
         if(isnum(s2)) {
-            if(val(s2) > 1 + 1e-12) { line("More than 1: it can't go that high", false); answer_text(plab("It can't go that high")); return true; }
+            if(val(s2) > 1 + 1e-12) { line("More than 1: it can't go that high", false); answer_p("It can't go that high"); return true; }
             out(THETA "=", c_flt(asin(sqrt(fmin(1, val(s2)))) * 180 / DM_PI), DEG);
         }
         return !cas_error;
     }
     if(tf && !H && (pj_th.known || a[0][0])) {
-        cx uy = simp(c_div(c_sub(c_div(c_mul(pj_g, c_mul(tf, tf)), two), pj_h), tf));
+        cx uy = simp(c_div(c_sub(mul_div(pj_g, c_mul(tf, tf), two), pj_h), tf));
         head("Up, over the air time");
         lb0(&b, ""); lcx(&b, shown(c_neg(pj_h))); ls(&b, "="); pj_up(&b); lv(&b, tf); ls(&b, MINUS); pj_half_g(&b); ls(&b, TIMES); b.last = 0; lv(&b, tf); ls(&b, SQ); le(&b);
         W("U sin " THETA "=\x06" "0", uy);
@@ -1256,7 +1272,7 @@ static bool pj_solve(A)
     /* U and the angle as letters: the results in them */
     return pj_all(a, false);
 }
-bool em_proj(A, uint8_t const *ch)
+static bool em_proj(A, uint8_t const *ch)
 {
     if(!cas_ready() || !trig_of(a, ch[1], 2, THETA, &pj_th)) return false;
     bool ok = true;
@@ -1304,7 +1320,7 @@ bool em_proj(A, uint8_t const *ch)
         if(isnum(pj_U) && !(val(pj_U) > 0)) return fail("Range ERROR", "U: more than 0", 0);
     }
     if(!pj_solve(a)) return false;
-    if(cas_error) return fail("Math ERROR", NULL, -1);
+    if(!solved()) return false;
     pj_model();
     return true;
 }
@@ -1351,7 +1367,7 @@ static void ld_out(char const *name, cx v)
     else ld_force(&b, v);
     lanswer(&b, name);
 }
-bool em_ladder(A, uint8_t const *ch)
+static bool em_ladder(A, uint8_t const *ch)
 {
     bool ok = true, wall = !ch[0];
     trig_t th;
@@ -1362,12 +1378,14 @@ bool em_ladder(A, uint8_t const *ch)
     cx w = a[7][0] ? parse(a[7], 7, &ok) : c_int(0), d = a[8][0] ? parse(a[8], 8, &ok) : 0, mu = a[9][0] ? parse(a[9], 9, &ok) : 0;
     if(!ok) return false;
     ld_mg = !a[5][0];
+    if(!ld_mg) { cx g = c_rat(49, 5); W0 = simp(cas_subst(W0, L_G, g)); w = simp(cas_subst(w, L_G, g)); }      /* (20g) */
     if(ld_mg) {                                         /* 2, 2M and 2Mg are the same load */
         w = simp(cas_subst(cas_subst(w, L_M, c_int(1)), L_G, c_int(1)));
         if(letters(w, -1, NULL)) return fail("Math ERROR", "Load: a number of M, e.g. 2 for 2M", 7);
     }
     double Lv = val1(L), cv = val1(c), dv = d ? val1(d) : 0, gv = val1(G0);
     if(!(Lv > 0)) return fail("Range ERROR", "Length: more than 0", 3);
+    for(int i = 5; i <= 7; i += 2) if(val1(i == 5 ? W0 : w) < 0) return fail("Range ERROR", "0 or more", i);
     if(!(cv > 0 && cv <= Lv + 1e-9)) return fail("Range ERROR", "From A: on the rod (lengths all in\nthe same letter)", 4);
     if(!(dv >= 0 && dv <= Lv + 1e-9)) return fail("Range ERROR", "From A: on the rod (lengths all in\nthe same letter)", 8);
     if(!(gv > 0 && gv < Lv)) return fail("Range ERROR", "From A: on the rod", 6);
@@ -1377,34 +1395,34 @@ bool em_ladder(A, uint8_t const *ch)
     char const *P = wall ? "S" : "T", *up = "Up: R", *held = wall ? "S: the wall's push on the rod" : "T: the string's pull, or the peg's push";
     char t[100];
     lb b;
-    cx tot = simp(c_add(W0, w));
+    cx tot = simp_add(W0, w);
     if(climb) {
         /* a person as far up as mu lets them: F = mu R = S, then moments */
-        cx R = tot, F = simp(c_mul(mu, R)), D = slot(8, "d");
+        cx R = tot, F = simp_mul(mu, R), D = slot(8, "d");
         head("Vertically and across, F=" MU "R");
         lb0(&b, "Up: R="); ld_force(&b, W0); ls(&b, "+"); ld_force(&b, w); le(&b);
         ld_out("R=", R);
         lb0(&b, "Across: S=F=" MU "R="); lv(&b, mu); ls(&b, TIMES); b.last = 0; ld_force(&b, R); le(&b);
         ld_out("S=", F);
-        next_part();
-        head("Moments about A (the foot)");
+        part_head("Moments about A (the foot)");
         trig_line(&th, ch[1]);
         lb0(&b, "S"); ld_len(&b, a[3], L); ltrig(&b, "sin " THETA); ls(&b, "="); ld_force(&b, W0); ld_len(&b, a[6], simp(G0)); ltrig(&b, "cos " THETA);
         ls(&b, "+"); ld_force(&b, w); ls(&b, TIMES "d"); b.last = 'l'; ltrig(&b, "cos " THETA); le(&b);
-        cx dd = linear_root(c_sub(c_mul(F, c_mul(L, th.t)), c_add(c_mul(W0, G0), c_mul(w, D))), S_F0 + 8);
+        cx dd = linear_root(mul_sub(F, c_mul(L, th.t), mul_add(W0, G0, c_mul(w, D))), S_F0 + 8);
         if(!dd || cas_error) return fail("Math ERROR", NULL, -1);
-        if(val1(dd) < 0) { line("d is negative: it slips with no load", false); answer_text(plab("It slips even with no load")); return true; }
+        if(val1(dd) < 0) { line("d is negative: it slips with no load", false); answer_p("It slips even with no load"); return true; }
         out_("d=", dd, "from A", true);
         if(val1(dd) >= Lv) { line("More than the length: safe to the top", false); answer_text("(more than the length: safe to the top)"); }
         return !cas_error;
     }
-    cx mom = simp(c_add(c_mul(W0, G0), load ? c_mul(w, d) : c_int(0))), cf = simp(c_div(mom, c));   /* T = cf cos, S = cf cot */
+    cx mom = simp_add(c_mul(W0, G0), load ? c_mul(w, d) : c_int(0)), cf = simp(c_div(mom, c));   /* T = cf cos, S = cf cot */
     if(cas_error || letters(cf, -1, NULL)) return ld_mg && !cas_error ? fail("Math ERROR", "Lengths: all in the same letter", 3) : fail("Math ERROR", "The rod's weight: a number, or empty\nfor Mg", 5);
     if(mu && !th.known) {
         if(!wall) return fail("Missing Value", "Its angle: needed with a string or peg", 2);
         /* limiting: the least angle */
         th.t = simp(c_div(cf, c_mul(mu, tot)));
     }
+    if(!load) NOT_USED(8);
     head("Moments about A (the foot)");
     trig_line(&th, ch[1]);
     line(held, false);
@@ -1429,23 +1447,22 @@ bool em_ladder(A, uint8_t const *ch)
         snprintf(t, sizeof t, "%s=", P);
         ld_out(t, T);
     }
-    next_part();
-    head("Vertically: up = down");
+    part_head("Vertically: up = down");
     lb0(&b, up); if(!wall) ls(&b, "+T cos " THETA);
     ls(&b, "="); ld_force(&b, W0); if(load) { ls(&b, "+"); b.last = 0; ld_force(&b, w); }
     le(&b);
     if(th.known || wall) {
-        R = simp(c_sub(tot, wall ? c_int(0) : c_mul(T, th.k)));
+        R = simp_less(tot, wall ? c_int(0) : c_mul(T, th.k));
         if(!wall) { lb0(&b, "R="); ld_force(&b, tot); ls(&b, MINUS); b.last = 0; ld_force(&b, T); ls(&b, TIMES); b.last = 0; lcos(&b, &th, true); le(&b); }
         ld_out("R=", R);
     }
     else { lb0(&b, "R="); ld_force(&b, tot); ls(&b, MINUS); b.last = 0; ld_force(&b, cf); ls(&b, " cos" SQ THETA); le(&b); lanswer(&b, ""); }
     next_part();
-    if(R && val1(R) <= 1e-12) { line("R is not more than 0: it lifts off", false); answer_text(plab("R" LE "0: it lifts off the ground")); return !cas_error; }
+    if(R && val1(R) <= 1e-12) { line("R is not more than 0: it lifts off", false); answer_p("R" LE "0: it lifts off the ground"); return !cas_error; }
     head("Across: the friction F");
     lb0(&b, wall ? "Across: F=S" : "Across: F=T sin " THETA); le(&b);
     if(th.known) {
-        F = wall ? T : simp(c_mul(T, th.s));
+        F = wall ? T : simp_mul(T, th.s);
         if(!wall) { lb0(&b, "F="); ld_force(&b, T); ls(&b, TIMES); b.last = 0; lsin(&b, &th, true); le(&b); }
         ld_out("F=", F);
     }
@@ -1465,27 +1482,42 @@ bool em_ladder(A, uint8_t const *ch)
     }
     next_part();
     if(th.known) {
-        head("Limiting equilibrium: F=" MU "R");
-        lb0(&b, ""); ld_force(&b, F); ls(&b, "=" MU TIMES); b.last = 0; ld_force(&b, R); le(&b);
         cx m = simp(c_div(F, R));
+        if(board()->edx) {                              /* at rest first: a "show that mu >= ..." gets no mark from F=mu R */
+            head("At rest: F" LE MU "R");
+            lb0(&b, ""); ld_force(&b, F); ls(&b, LE MU TIMES); b.last = 0; ld_force(&b, R); le(&b);
+            out_(MU GE, m, "", true);
+            line("About to slip (limiting): F=" MU "R, so", false);
+        }
+        else {
+            head("Limiting equilibrium: F=" MU "R");
+            lb0(&b, ""); ld_force(&b, F); ls(&b, "=" MU TIMES); b.last = 0; ld_force(&b, R); le(&b);
+        }
         out_(MU "=", m, "", true);
-        line("(only at rest, not limiting: " MU GE " this)", false);
+        if(!board()->edx) line("(only at rest, not limiting: " MU GE " this)", false);
         if(mu && isnum(mu) && isnum(m)) {
             char const *s = val(mu) >= val(m) - 1e-9 ? "The " MU " given is enough: it rests" : "The " MU " given is too small: it slips";
             line(s, false);
             answer_text(s);
         }
-        next_part();
-        head("Resultant force at A");
+        part_head("Resultant force at A");
         lb0(&b, ROOT "(R" SQ "+F" SQ ")"); le(&b);
         lb0(&b, "="); ls(&b, ROOT "(("); ld_force(&b, R); ls(&b, ")" SQ "+("); b.last = 0; ld_force(&b, F); ls(&b, ")" SQ ")"); le(&b);
-        ld_out("Resultant=", simp(c_pow(c_add(c_mul(R, R), c_mul(F, F)), c_rat(1, 2))));
+        ld_out("Resultant=", simp(c_pow(mul_add(R, R, c_mul(F, F)), c_rat(1, 2))));
         next_part();
     }
     else if(wall) {
-        head("Limiting equilibrium: F=" MU "R");
-        lb0(&b, ""); ld_force(&b, cf); ls(&b, " cot " THETA "=" MU TIMES); b.last = 0; ld_force(&b, tot); le(&b);
         cx k = simp(c_div(cf, tot));
+        if(board()->edx) {
+            head("At rest: F" LE MU "R");
+            lb0(&b, ""); ld_force(&b, cf); ls(&b, " cot " THETA LE MU TIMES); b.last = 0; ld_force(&b, tot); le(&b);
+            if(!mu) { lb0(&b, MU GE); lcx(&b, shown(k)); ls(&b, " cot " THETA); le(&b); lanswer(&b, ""); }
+            line(mu ? "The least angle, about to slip: F=" MU "R" : "About to slip (limiting): F=" MU "R, so", false);
+        }
+        else {
+            head("Limiting equilibrium: F=" MU "R");
+            lb0(&b, ""); ld_force(&b, cf); ls(&b, " cot " THETA "=" MU TIMES); b.last = 0; ld_force(&b, tot); le(&b);
+        }
         if(mu) {
             W("tan " THETA "=\x06" "0", th.t);
             if(isnum(th.t)) out(THETA "=", c_flt(atan(val(th.t)) * 180 / DM_PI), DEG);
@@ -1494,13 +1526,12 @@ bool em_ladder(A, uint8_t const *ch)
         next_part();
     }
     line("If asked: the model changed", true);
-    snprintf(t, sizeof t, "Centre of mass nearer B: the weight's");
-    line(t, false);
-    snprintf(t, sizeof t, "moment about A is larger, so %s is larger.", P); line(t, false);
+    linef("Centre of mass nearer B: the weight's");
+    linef("moment about A is larger, so %s is larger.", P);
     snprintf(t, sizeof t, "Nearer A: a smaller moment, a smaller %s.", P); line(t, false);
     line("Uniform: its weight acts at the middle.", false);
     line("Rod: it doesn't bend, no thickness.", false);
-    return !cas_error || fail("Math ERROR", NULL, -1);
+    return solved();
 }
 
 //--- Variable acceleration ----------------------------------------------------------------------------
@@ -1526,7 +1557,7 @@ static void va_answer(int k, cx const *q, bool two)
     char l[8];
     snprintf(l, sizeof l, "%s=", va_nm[k]);
     if(two) { lb b; lb0(&b, ""); lijk(&b, q, 2); lanswer(&b, l); }
-    else S->value(plab(l), q[0]);
+    else val_p(l, q[0]);
 }
 /* s, v, a at time t1 */
 static void va_at(cx q[3][2], bool two, cx t1)
@@ -1556,7 +1587,7 @@ static void va_at(cx q[3][2], bool two, cx t1)
     }
     if(no_s) line("(s or v with +c: fill in its start values)", false);
 }
-bool em_varacc(A, uint8_t const *ch)
+static bool em_varacc(A, uint8_t const *ch)
 {
     int g = ch[0] < 3 ? ch[0] : 0;
     bool two = a[2][0] != 0, ok = true;
@@ -1593,13 +1624,13 @@ bool em_varacc(A, uint8_t const *ch)
             if(have) {
                 cx v0 = parse(a[si + c], si + c, &ok);
                 if(!ok) return false;
-                C0 = simp(c_sub(v0, cas_subst(I, L_T, T0)));
+                C0 = simp_less(v0, cas_subst(I, L_T, T0));
                 bool l0 = letters(v0, -1, NULL) != 0;    /* (its own letter c: not "c=c") */
                 snprintf(t, sizeof t, l0 ? "%sit is \x06" "1 at t=\x06" "2" : "%s\x06" "0+c=\x06" "1 at t=\x06" "2: c=\x06" "3", ij);
                 W(t, I, v0, T0, C0);
             }
             else { snprintf(t, sizeof t, "%s\x06" "0+%s", ij, cas_slot_name[9 + c]); W(t, I); }
-            q[k - 1][c] = have ? simp(c_add(I, C0)) : c_add(I, C0);
+            q[k - 1][c] = have ? simp_add(I, C0) : c_add(I, C0);
             if(cas_error) return fail("Math ERROR", NULL, si);
         }
         if(have) va_line(k - 1, q[k - 1], two, "");
@@ -1621,8 +1652,7 @@ bool em_varacc(A, uint8_t const *ch)
         int sym = L_T, l = -1, nl = letters(v[0], L_T, &l), nj = two ? letters(v[1], L_T, nl ? NULL : &l) : 0;
         static char const *const what[3] = { "position s", "velocity v", "acceleration a" };
         char t[100];
-        snprintf(t, sizeof t, "When the %s is as asked", what[k]);
-        head(t);
+        headf("When the %s is as asked", what[k]);
         va_line(k, v, two, "");
         if(T1 && (nl || nj)) {                          /* the time is given: a letter is asked for */
             sym = l;
@@ -1637,7 +1667,7 @@ bool em_varacc(A, uint8_t const *ch)
             cx w = v[is == VC_J], want = is == VC_J ? r : p;
             snprintf(t, sizeof t, "%s\x06" "0 = \x06" "1", two ? is == VC_J ? "j part: " : "i part: " : "");
             W(t, w, want);
-            eq = simp(c_sub(w, want));
+            eq = simp_less(w, want);
         }
         else eq = direction_eq(is == VC_DIR ? 1 : is == VC_PAR ? 2 : is == VC_PERP ? 3 : 4, v[0], v[1], p, r, va_nm[k]);
         if(!eq || cas_error) return cas_error ? fail("Math ERROR", NULL, 11) : false;
@@ -1657,7 +1687,7 @@ bool em_varacc(A, uint8_t const *ch)
             if(why) { snprintf(t, sizeof t, "Not %s=\x06" "0: %s", sym == L_T ? "t" : "\x06" "1", why); W(t, root[i], c_sym(sym)); }
             else good[kept++] = root[i];
         }
-        if(!kept) { line("No value fits", false); answer_text(plab("It never happens")); return true; }
+        if(!kept) { line("No value fits", false); answer_p("It never happens"); return true; }
         for(int i = 0; i < kept; i++) {
             char nm[4] = { (char)(sym < 26 ? 'a' + sym : 'x'), '=', 0 };
             out_(nm, good[i], sym == L_T ? "s" : "", sym != L_T);
@@ -1680,19 +1710,20 @@ bool em_varacc(A, uint8_t const *ch)
     if(T1) {
         head("At the time given");
         va_at(q, two, T1);
+        if(!two && q[0][0]) answer_text("(displacement)");
         if(two && isnum(T1)) {
             int k = q[1][0] && !va_open(q[1], two) ? 1 : -1;
             double x = k < 0 ? NAN : val(cas_subst(q[k][0], L_T, T1)), y = k < 0 ? NAN : val(cas_subst(q[k][1], L_T, T1));
             if(isfinite(x) && isfinite(y)) direction_lines(x, y, "Moving");
         }
     }
-    return !cas_error || fail("Math ERROR", NULL, -1);
+    return solved();
 }
 
 //--- Forces as vectors -----------------------------------------------------------------------------------
 
 /* fields: F1 0 1 2, F2 3 4 5, F3 6 7 8 (heading, i, j), 9 The resultant: 10 p 11 q, 12 m, u 13 14 15, 16 t, 17 Accuracy */
-bool em_fma(A, uint8_t const *ch)
+static bool em_fma(A, uint8_t const *ch)
 {
     if(!cas_ready()) return false;
     cx F[3][2], R[2] = { c_int(0), c_int(0) };
@@ -1703,7 +1734,7 @@ bool em_fma(A, uint8_t const *ch)
         for(int c = 0; c < 2; c++) F[k][c] = a[b + 1 + c][0] ? parse(a[b + 1 + c], b + 1 + c, &ok) : c_int(0);
         if(!ok) return false;
         if(!a[b + 1][0] && !a[b + 2][0]) continue;
-        for(int c = 0; c < 2; c++) R[c] = simp(c_add(R[c], F[k][c]));
+        for(int c = 0; c < 2; c++) R[c] = simp_add(R[c], F[k][c]);
         nF++;
     }
     if(!nF) return fail("Missing Value", "Fill in F" S1 "'s i and j", 1);
@@ -1736,8 +1767,8 @@ bool em_fma(A, uint8_t const *ch)
             int n = letters(eq[c], -1, &l1);
             if(!n) {
                 double d = val(eq[c]);
-                if(ne == 1 && ((isfinite(d) && fabs(d) > 1e-9) || !same_way(kind, val(R[0]), val(R[1]), p, q))) { line("Not true for this R", false); answer_text(plab("R does not act that way")); }
-                else if(ne == 1) { line("True for this R", false); answer_text(plab("R does act that way")); }
+                if(ne == 1 && ((isfinite(d) && fabs(d) > 1e-9) || !same_way(kind, val(R[0]), val(R[1]), p, q))) { line("Not true for this R", false); answer_p("R does not act that way"); }
+                else if(ne == 1) { line("True for this R", false); answer_p("R does act that way"); }
                 else if(fabs(d) > 1e-9) return fail("Math ERROR", "These forces can't balance", 1);
                 continue;
             }
@@ -1758,7 +1789,7 @@ bool em_fma(A, uint8_t const *ch)
         }
         if(kind != 5 && letters(eq[0], -1, NULL) == 1) { lb0(&b, "So R="); lijk(&b, R, 2); ls(&b, " N"); le(&b); }
         next_part();
-        if(kind == 5) return !cas_error || fail("Math ERROR", NULL, -1);       /* (R=0: no direction, no acceleration) */
+        if(kind == 5) return solved();       /* (R=0: no direction, no acceleration) */
     }
     bool nums = isnum(R[0]) && isnum(R[1]);
     double x = val(R[0]), y = val(R[1]);
@@ -1775,11 +1806,11 @@ bool em_fma(A, uint8_t const *ch)
         line("direction need the letter's value)", false);
     }
     head("Equilibrium: the force that balances");
-    cx N[2] = { simp(c_neg(R[0])), simp(c_neg(R[1])) };
+    cx N[2] = { simp_neg(R[0]), simp_neg(R[1]) };
     lb0(&b, "F=" MINUS "R="); lijk(&b, N, 2); ls(&b, " N"); le(&b);
     lb0(&b, ""); lijk(&b, N, 2); ls(&b, " N"); lanswer(&b, "To balance: ");
     next_part();
-    if(!a[12][0]) return !cas_error || fail("Math ERROR", NULL, -1);
+    if(!a[12][0]) return solved();
     cx m = parse(a[12], 12, &ok);
     if(!ok) return false;
     if(isnum(m) && !(val(m) > 0)) return fail("Range ERROR", "m: more than 0", 12);
@@ -1790,22 +1821,21 @@ bool em_fma(A, uint8_t const *ch)
     lb0(&b, ""); lijk(&b, ac, 2); ls(&b, " " MS2); lanswer(&b, "a=");
     if(isnum(ac[0]) && isnum(ac[1])) { out("|a|=", c_flt(hypot(val(ac[0]), val(ac[1]))), MS2); carry_num("a=", hypot(val(ac[0]), val(ac[1]))); }
     next_part();
-    if(!a[16][0]) return !cas_error || fail("Math ERROR", NULL, -1);
+    if(!a[16][0]) return solved();
     cx u[2] = { a[14][0] ? parse(a[14], 14, &ok) : c_int(0), a[15][0] ? parse(a[15], 15, &ok) : c_int(0) }, t = parse(a[16], 16, &ok);
     if(!ok) return false;
     if(isnum(t) && val(t) < 0) return fail("Range ERROR", "t: 0 or more", 16);
     cx v[2], s[2];
     for(int c = 0; c < 2; c++) {
-        v[c] = simp(c_add(u[c], c_mul(ac[c], t)));
-        s[c] = simp(c_add(c_mul(u[c], t), c_div(c_mul(ac[c], c_mul(t, t)), c_int(2))));
+        v[c] = simp_add(u[c], c_mul(ac[c], t));
+        s[c] = simp_add(c_mul(u[c], t), mul_div(ac[c], c_mul(t, t), c_int(2)));
     }
     head("v=u+at");
     lb0(&b, "v=("); lijk(&b, u, 2); ls(&b, ")+"); lcx(&b, shown(t)); ls(&b, "("); lijk(&b, ac, 2); ls(&b, ")"); le(&b);
     lb0(&b, "v="); lijk(&b, v, 2); ls(&b, " m/s"); le(&b);
     lb0(&b, ""); lijk(&b, v, 2); ls(&b, " m/s"); lanswer(&b, "v=");
     if(isnum(v[0]) && isnum(v[1])) out("Speed=", c_flt(hypot(val(v[0]), val(v[1]))), "m/s");
-    next_part();
-    head("s=ut+at" SQ DIV "2");
+    part_head("s=ut+at" SQ DIV "2");
     lb0(&b, "s=("); lijk(&b, u, 2); ls(&b, ")" TIMES); lcx(&b, shown(t)); ls(&b, "+" HALF "("); lijk(&b, ac, 2); ls(&b, ")" TIMES); lcx(&b, shown(t)); ls(&b, SQ); le(&b);
     lb0(&b, "s="); lijk(&b, s, 2); ls(&b, " m"); le(&b);
     lb0(&b, ""); lijk(&b, s, 2); ls(&b, " m"); lanswer(&b, "s=");
@@ -1813,7 +1843,7 @@ bool em_fma(A, uint8_t const *ch)
         lsize(&b, "Distance=", s, 2);
         out("Distance from the start=", c_flt(hypot(val(s[0]), val(s[1]))), "m");
     }
-    return !cas_error || fail("Math ERROR", NULL, -1);
+    return solved();
 }
 
 //--- A speed-time graph in stages ----------------------------------------------------------------------------
@@ -1834,7 +1864,7 @@ static void st_put(cx *eq, int ne, int s, cx v)
     for(int i = 0; i < ne; i++) if(eq[i]) eq[i] = simp(cas_subst(eq[i], s, v));
     for(int i = 0; i < 9; i++) st_x[i] = simp(cas_subst(st_x[i], s, v));
 }
-bool em_stages(A)
+static bool em_stages(A)
 {
     if(!cas_ready()) return false;
     bool ok = true;
@@ -1863,7 +1893,7 @@ bool em_stages(A)
     for(int k = 0; k < ns; k++) {
         cx v0 = k ? st_x[3 * k - 2] : u0, v1 = st_x[3 * k + 1], t = st_x[3 * k];
         dist[k] = c_mul(half, c_mul(c_add(v0, v1), t));
-        eq[ne++] = simp(c_sub(c_sub(v1, v0), c_mul(st_x[3 * k + 2], t)));
+        eq[ne++] = simp_less(c_sub(v1, v0), c_mul(st_x[3 * k + 2], t));
         st = c_add(st, t);
         sd = c_add(sd, dist[k]);
         char h[24];
@@ -1874,9 +1904,9 @@ bool em_stages(A)
         else { ls(&b, HALF "("); lcx(&b, shown(v0)); ls(&b, "+"); lcx(&b, shown(v1)); ls(&b, ")" TIMES); lcx(&b, shown(t)); ls(&b, " (trapezium)"); }
         le(&b);
     }
-    if(T) { eq[ne++] = simp(c_sub(st, T)); }
-    if(D) { eq[ne++] = simp(c_sub(sd, D)); }
-    if(cas_error) return fail("Math ERROR", NULL, -1);
+    if(T) { eq[ne++] = simp_less(st, T); }
+    if(D) { eq[ne++] = simp_less(sd, D); }
+    if(!solved()) return false;
     if(T) W("Times: \x06" "0 = \x06" "1", st, T);
     /* one unknown at a time; else one written in the others and put in */
     struct { int s; cx v; } later[6];
@@ -1901,7 +1931,7 @@ bool em_stages(A)
             cx r[8], keep = 0;
             int nr = roots_of(eq[at], u[0], r, 8), nk = 0;
             bool acc = u[0] >= S_F0 && (u[0] - S_F0) % 3 == 2;
-            if(D && at == ne - 1 && !said) { line("Total distance:", false); W("\x06" "0 = \x06" "1", simp(c_add(eq[at], D)), D); said = true; }
+            if(D && at == ne - 1 && !said) { line("Total distance:", false); W("\x06" "0 = \x06" "1", simp_add(eq[at], D), D); said = true; }
             for(int i = 0; i < nr; i++) {
                 double z = val(r[i]);
                 if(!isfinite(z) || (!acc && z < -1e-9)) continue;
@@ -1948,7 +1978,7 @@ bool em_stages(A)
             did = true;
         }
         if(!did) break;
-        if(cas_error) return fail("Math ERROR", NULL, -1);
+        if(!solved()) return false;
     }
     cas_error = 0;
     next_part();
@@ -1958,9 +1988,7 @@ bool em_stages(A)
     bool all = true;
     for(int k = 0; k < ns; k++) {
         cx v0 = k ? st_x[3 * k - 2] : u0, v1 = st_x[3 * k + 1], t = st_x[3 * k], ac = st_x[3 * k + 2];
-        char h[40];
-        snprintf(h, sizeof h, "Stage %d", k + 1);
-        head(h);
+        headf("Stage %d", k + 1);
         np_used = false;
         if(st_found(t)) out("Time=", t, "s"); else all = false;
         if(st_found(v1)) out("End speed=", v1, "m/s"); else all = false;
@@ -1969,14 +1997,14 @@ bool em_stages(A)
             if(!c_is(ac, 0)) W("a = \x01\x06" "0" MINUS "\x06" "1\x02\x06" "2\x03", dec(v1), dec(v0), dec(t));
         }
         if(st_found(ac)) { out("a=", ac, MS2); if(isnum(ac) && val(ac) < 0) { char n[40], s[80]; fmt_acc(-val(ac), n, sizeof n); snprintf(s, sizeof s, "(a deceleration of %s " MS2 ")", n); line(s, false); answer_text(s); } }
-        cx d = simp(c_mul(half, c_mul(c_add(v0, v1), t)));
+        cx d = simp_mul(half, c_mul(c_add(v0, v1), t));
         if(st_found(d)) {
             out("Distance=", d, "m");
-            cum = simp(c_add(cum, d));
-            tcum = simp(c_add(tcum, t));
+            cum = simp_add(cum, d);
+            tcum = simp_add(tcum, t);
             if(k && all && isnum(tcum)) {
                 char s[60], n[40];
-                num(val(tcum), 6, n, sizeof n);
+                nb(val(tcum), 6, n);
                 snprintf(s, sizeof s, "Distance in the first %s s=", n);
                 out(s, cum, "m");
             }
@@ -1996,19 +2024,19 @@ bool em_stages(A)
         W("\x01\x06" "0\x02\x06" "1\x03", cum, tcum);
         out("Average speed=", simp(c_div(cum, tcum)), "m/s");
     }
-    return !cas_error || fail("Math ERROR", NULL, -1);
+    return solved();
 }
 
 //--- Vectors: points A, B, C, D ---------------------------------------------------------------------------
 
-static bool vc_points(A, int n, cx P[][3], bool *three, bool *have)
+static bool vc_points(A, int at, int n, cx P[][3], bool *three, bool *have)       /* at: the first heading's field */
 {
     bool ok = true;
     *three = false;
     for(int k = 0; k < n; k++) {
         have[k] = false;
         for(int c = 0; c < 3; c++) {
-            int f = 4 * k + 1 + c;
+            int f = at + 4 * k + 1 + c;
             P[k][c] = a[f][0] ? parse(a[f], f, &ok) : c_int(0);
             if(!ok) return false;
             if(a[f][0]) { have[k] = true; if(c == 2) *three = true; }
@@ -2016,8 +2044,8 @@ static bool vc_points(A, int n, cx P[][3], bool *three, bool *have)
     }
     return true;
 }
-static void vc_sub(cx const *p, cx const *q, cx *d) { for(int c = 0; c < 3; c++) d[c] = simp(c_sub(q[c], p[c])); }
-static cx vc_len2(cx const *d) { return simp(c_add(c_add(c_mul(d[0], d[0]), c_mul(d[1], d[1])), c_mul(d[2], d[2]))); }
+static void vc_sub(cx const *p, cx const *q, cx *d) { for(int c = 0; c < 3; c++) d[c] = simp_less(q[c], p[c]); }
+static cx vc_len2(cx const *d) { return simp_add(mul_add(d[0], d[0], c_mul(d[1], d[1])), c_mul(d[2], d[2])); }
 static bool vc_nums(cx const *d) { return isnum(d[0]) && isnum(d[1]) && isnum(d[2]); }
 /* e = k d, both with numbers: k (NAN: not parallel) */
 static double vc_ratio(cx const *d, cx const *e, cx *k)
@@ -2035,10 +2063,8 @@ static void vc_side(char const *nm, cx const *P, cx const *Q, cx *d, bool three)
     lb b;
     char t[60];
     vc_sub(P, Q, d);
-    snprintf(t, sizeof t, "%s and its length", nm);
-    head(t);
-    snprintf(t, sizeof t, "%s=O%c" MINUS "O%c", nm, nm[1], nm[0]);
-    line(t, false);
+    headf("%s and its length", nm);
+    linef("%s=O%c" MINUS "O%c", nm, nm[1], nm[0]);
     lb0(&b, "=("); lijk(&b, Q, n); ls(&b, ")" MINUS "("); lijk(&b, P, n); ls(&b, ")"); le(&b);
     snprintf(t, sizeof t, "%s=", nm);
     lb0(&b, t); lijk(&b, d, n); le(&b);
@@ -2051,17 +2077,74 @@ static void vc_side(char const *nm, cx const *P, cx const *Q, cx *d, bool three)
     }
     next_part();
 }
-bool em_vect(A)
+/* EDXFIX2: AC=AB+BC, or a side as it was given */
+static void vc_given(char const *nm, cx const *d, cx const *u, cx const *v, int n)
+{
+    lb b;
+    char t[40];
+    headf("%s and its length", nm);
+    snprintf(t, sizeof t, "%s=", nm);
+    if(u) {
+        bool sum = !strcmp(nm, "AC");
+        line(sum ? "AC=AB+BC" : "BC=AC" MINUS "AB", false);
+        lb0(&b, "=("); lijk(&b, u, n); ls(&b, sum ? ")+(" : ")" MINUS "("); lijk(&b, v, n); ls(&b, ")"); le(&b);
+    }
+    lb0(&b, t); lijk(&b, d, n); le(&b);
+    if(u) { lb0(&b, ""); lijk(&b, d, n); lanswer(&b, t); }
+    cx L = vc_len2(d);
+    if(isnum(L)) {
+        snprintf(t, sizeof t, "|%s|=", nm);
+        lsize(&b, t, d, n);
+        out_(t, simp(c_pow(L, c_rat(1, 2))), "", true);
+    }
+    next_part();
+}
+/* cos of the angle at X from the sides beside it (b, c squared) and the one opposite (a squared), the cosine rule */
+static bool vc_angle(char const *nm, cx b2, cx c2, cx a2)
+{
+    cx root = simp(c_pow(c_mul(b2, c2), c_rat(1, 2))), cs = simp(c_div(c_sub(c_add(b2, c2), a2), c_times(2, root)));
+    if(cas_error) return false;
+    char t[80], n[40];
+    headf("Angle %s: the cosine rule", nm);
+    snprintf(t, sizeof t, "cos %c = \x01\x06" "0+\x06" "1" MINUS "\x06" "2\x02" "2" TIMES "\x06" "3\x03 = \x06" "4", nm[1]);
+    cas_work_text("", t, (cx[]){ c2, b2, a2, root, cs }, 5);         /* (cs exact: "show that cos ABC = 9/10") */
+    take();
+    snprintf(t, sizeof t, "cos %s=", nm);
+    val_p(t, cs);
+    nb(acos(fmax(-1, fmin(1, val(cs)))) * 180 / DM_PI, 6, n);
+    snprintf(t, sizeof t, "Angle %s=%s" DEG, nm, n); line(t, false); answer_p(t);
+    next_part();
+    return true;
+}
+static bool em_vect(A, uint8_t const *ch)
 {
     cx P[4][3], AB[3], AC[3], BC[3], CD[3], DA[3], DC[3];
     bool three, have[4];
-    if(!cas_ready() || !vc_points(a, 4, P, &three, have)) return false;
-    if(!have[1]) return fail("Missing Value", "Fill in B's x, y (and z)", 5);
-    if(have[3] && !have[2]) return fail("Missing Value", "Fill in C before D", 9);
-    vc_side("AB", P[0], P[1], AB, three);
-    if(!have[2]) return !cas_error || fail("Math ERROR", NULL, -1);
-    vc_side("AC", P[0], P[2], AC, three);
-    vc_side("BC", P[1], P[2], BC, three);
+    int sides = ch[0];                      /* 1: AB and BC typed, 2: AB and AC */
+    if(!cas_ready() || !vc_points(a, 1, sides ? 2 : 4, P, &three, have)) return false;
+    if(sides) {
+        if(!have[0]) return fail("Missing Value", "Fill in the vector AB", 2);
+        if(!have[1]) return fail("Missing Value", sides == 1 ? "Fill in the vector BC" : "Fill in the vector AC", 6);
+        int n = three ? 3 : 2;
+        have[2] = true;
+        have[3] = false;
+        for(int c = 0; c < 3; c++) {        /* (A at the origin) */
+            AB[c] = simp(P[0][c]);
+            BC[c] = sides == 1 ? simp(P[1][c]) : simp_less(P[1][c], P[0][c]);
+            AC[c] = sides == 2 ? simp(P[1][c]) : simp_add(P[0][c], P[1][c]);
+        }
+        if(sides == 1) vc_given("AC", AC, AB, BC, n); else vc_given("BC", BC, AC, AB, n);
+        vc_given("AB", AB, NULL, NULL, n);
+        if(sides == 1) vc_given("BC", BC, NULL, NULL, n); else vc_given("AC", AC, NULL, NULL, n);
+    }
+    else {
+        if(!have[1]) return fail("Missing Value", "Fill in B's x, y (and z)", 6);
+        if(have[3] && !have[2]) return fail("Missing Value", "Fill in C before D", 10);
+        vc_side("AB", P[0], P[1], AB, three);
+        if(!have[2]) return solved();
+        vc_side("AC", P[0], P[2], AC, three);
+        vc_side("BC", P[1], P[2], BC, three);
+    }
     int l = -1, nl = 0;
     for(int c = 0; c < 3; c++) {
         int f, n = letters(AB[c], -1, &f);
@@ -2083,18 +2166,18 @@ bool em_vect(A)
         }
         cx found = 0;
         for(int c = 0; c < 3 && K; c++) {               /* (every part must agree before a value is shown) */
-            cx e = simp(c_sub(AC[c], c_mul(K, AB[c]))), v = !letters(e, -1, NULL) ? 0 : letters(e, -1, NULL) == 1 && !c_free_of(e, l) ? linear_root(e, l) : 0;
+            cx e = simp_less(AC[c], c_mul(K, AB[c])), v = !letters(e, -1, NULL) ? 0 : letters(e, -1, NULL) == 1 && !c_free_of(e, l) ? linear_root(e, l) : 0;
             if((isnum(e) && fabs(val(e)) > 1e-9) || (v && found && fabs(val(found) - val(v)) > 1e-9)) {
                 line("The other parts need another k:", false);
                 line("they are never in a straight line", false);
-                answer_text(plab("Never in a straight line"));
+                answer_p("Never in a straight line");
                 return !cas_error;
             }
             if(v) found = v;
         }
         found = 0;
         for(int c = 0; c < 3 && K; c++) {
-            cx e = simp(c_sub(AC[c], c_mul(K, AB[c])));
+            cx e = simp_less(AC[c], c_mul(K, AB[c]));
             if(letters(e, -1, NULL) == 0) continue;
             cx r = letters(e, -1, NULL) == 1 && !c_free_of(e, l) ? linear_root(e, l) : 0;
             if(!r) { K = 0; break; }
@@ -2110,7 +2193,7 @@ bool em_vect(A)
         line("The triangle's angle and area need the", false);
         line("letter's value: type it in its place", false);
         answer_text("(type its value for angles and area)");
-        return !cas_error || fail("Math ERROR", NULL, -1);
+        return solved();
     }
     cx k;
     double r = vc_ratio(AB, AC, &k);
@@ -2119,7 +2202,7 @@ bool em_vect(A)
         head("Is it a triangle?");
         W("AC=\x06" "0 AB: parallel, and both from A", k);
         line("so A, B, C are in a straight line", false);
-        answer_text(plab("A, B, C are in a straight line"));
+        answer_p("A, B, C are in a straight line");
         next_part();
         if(!have[3]) return !cas_error;
     }
@@ -2131,7 +2214,7 @@ bool em_vect(A)
         char t[80];
         head("The triangle by its sides");
         line(same == 3 ? "All three sides the same length" : same ? "Two sides the same length" : "All three sides different lengths", false);
-        snprintf(t, sizeof t, "ABC is %s", kind); line(t, false); answer_text(plab(t));
+        snprintf(t, sizeof t, "ABC is %s", kind); line(t, false); answer_p(t);
         double g = fmax(s[0], fmax(s[1], s[2]));
         if(fabs(s[0] + s[1] + s[2] - 2 * g) < 1e-9 * g) {
             line("The two shorter sides squared add up to", false);
@@ -2142,32 +2225,30 @@ bool em_vect(A)
     }
     if(!isfinite(r)) {
         /* cos A from the cosine rule (9MA0 has no scalar product), then 1/2 bc sin A */
-        cx b2 = vc_len2(AC), c2 = vc_len2(AB), a2 = vc_len2(BC), root = simp(c_pow(c_mul(b2, c2), c_rat(1, 2)));
-        cx cs = simp(c_div(c_sub(c_add(b2, c2), a2), c_mul(c_int(2), root)));
-        cx area = simp(c_mul(c_rat(1, 2), c_pow(simp(c_sub(c_mul(b2, c2), c_powi(c_div(c_sub(c_add(b2, c2), a2), c_int(2)), 2))), c_rat(1, 2))));
-        if(cas_error) return fail("Math ERROR", NULL, -1);
-        head("Angle BAC: the cosine rule");
-        W("cos A = \x01\x06" "0+\x06" "1" MINUS "\x06" "2\x02" "2" TIMES "\x06" "3\x03 = \x06" "4", c2, b2, a2, root, cs);
-        double an = acos(fmax(-1, fmin(1, val(cs)))) * 180 / DM_PI;
-        char t[60], n[40];
-        num(an, 6, n, sizeof n);
-        snprintf(t, sizeof t, "Angle BAC=%s" DEG, n); line(t, false); answer_text(plab(t));
-        next_part();
+        cx b2 = vc_len2(AC), c2 = vc_len2(AB), a2 = vc_len2(BC);
+        cx cs = simp(c_div(c_sub(c_add(b2, c2), a2), c_times(2, simp(c_pow(c_mul(b2, c2), c_rat(1, 2))))));
+        cx area = simp_mul(c_rat(1, 2), c_pow(simp_less(c_mul(b2, c2), c_powi(c_div(c_sub(c_add(b2, c2), a2), c_int(2)), 2)), c_rat(1, 2)));
+        if(!solved()) return false;
+        /* EDXFIX2: every angle, the one between the two sides given first (AB and BC meet at B) */
+        for(int i = 0; i < 3; i++) {
+            int at = sides == 1 ? (i == 0 ? 1 : i == 1 ? 0 : 2) : i;
+            if(!(at == 0 ? vc_angle("BAC", b2, c2, a2) : at == 1 ? vc_angle("ABC", a2, c2, b2) : vc_angle("ACB", a2, b2, c2))) return fail("Math ERROR", NULL, -1);
+        }
         head("Area");
         line("Triangle: |AB||AC| sin A" DIV "2", false);
         W("sin A = " ROOT "(1" MINUS "cos" SQ "A) = \x06" "0", simp(c_pow(c_sub(c_int(1), c_mul(cs, cs)), c_rat(1, 2))));
         out_("Triangle ABC=", area, "", true);
         line("Parallelogram with sides AB, AC: twice it", false);
-        out_("Parallelogram (sides AB, AC)=", simp(c_mul(c_int(2), area)), "", true);
+        out_("Parallelogram (sides AB, AC)=", simp(c_times(2, area)), "", true);
         next_part();
     }
     if(have[3]) {
-        if(!vc_nums(P[3])) return fail("Math ERROR", "D: numbers only", 13);
+        if(!vc_nums(P[3])) return fail("Math ERROR", "D: numbers only", 14);
         vc_side("CD", P[2], P[3], CD, three);
         vc_side("DA", P[3], P[0], DA, three);
         cx half = c_rat(1, 2), len[4] = { vc_len2(AB), vc_len2(BC), vc_len2(CD), vc_len2(DA) }, per = c_int(0);
-        for(int c = 0; c < 3; c++) DC[c] = simp(c_neg(CD[c]));
-        cx AD[3] = { simp(c_neg(DA[0])), simp(c_neg(DA[1])), simp(c_neg(DA[2])) }, k1 = 0, k2 = 0;
+        for(int c = 0; c < 3; c++) DC[c] = simp_neg(CD[c]);
+        cx AD[3] = { simp_neg(DA[0]), simp_neg(DA[1]), simp_neg(DA[2]) }, k1 = 0, k2 = 0;
         double p1 = vc_ratio(AB, DC, &k1), p2 = vc_ratio(BC, AD, &k2);
         head("The four-sided shape ABCD");
         bool eqs = fabs(val(len[0]) - val(len[1])) < 1e-9 * val(len[0]);
@@ -2175,40 +2256,49 @@ bool em_vect(A)
         char const *kind;
         if(isfinite(p1)) W("DC=\x06" "0 AB: parallel", k1);
         if(isfinite(p2)) W("AD=\x06" "0 BC: parallel", k2);
-        if(isfinite(p1) && isfinite(p2)) {
+        cx kl;
+        if(isfinite(vc_ratio(AB, BC, &kl)) && isfinite(p1)) kind = "all in one line, no shape";
+        else if(isfinite(p1) && isfinite(p2)) {
             line(eqs ? "both pairs parallel, sides equal" : "both pairs parallel", false);
             bool rt = fabs(dot) < 1e-9 * val(len[0]);
             kind = eqs ? rt ? "a square" : "a rhombus" : rt ? "a rectangle" : "a parallelogram";
         }
         else kind = isfinite(p1) || isfinite(p2) ? "a trapezium (one pair parallel)" : "no sides parallel";
+        char const *od = "ABCD";
+        double p = isfinite(p1) ? p1 : p2;
+        if(isfinite(p) && p < 0 && !strchr(kind, ',')) {                  /* (opposite ways: the other two sides cross) */
+            line("They go opposite ways, so two sides cross", false);
+            answer_p("ABCD crosses itself");
+            od = isfinite(p1) ? "ABDC" : "ACBD";
+            if(fabs(p + 1) < 1e-9) kind = "a parallelogram";
+        }
         char t[80];
-        snprintf(t, sizeof t, "ABCD: %s", kind); line(t, false); answer_text(plab(t));
-        next_part();
-        head("All the way round");
+        snprintf(t, sizeof t, "%s: %s", od, kind); line(t, false); answer_text(od[1] == 'B' && od[2] == 'C' ? plab(t) : t);
+        part_head("All the way round");
         for(int i = 0; i < 4; i++) per = c_add(per, simp(c_pow(len[i], half)));
         line("|AB|+|BC|+|CD|+|DA|", false);
         out_("Perimeter=", simp(per), "", true);
         next_part();
     }
-    return !cas_error || fail("Math ERROR", NULL, -1);
+    return solved();
 }
 /* D on the line through two points, with CD parallel to a direction (9MA0/02 Jun22 Q13b). Fields: line through 0-3,
    and 4-7, C 8-11, the direction 12-15 */
-bool em_vline(A)
+static bool em_vline(A)
 {
     cx P[4][3], d[3], e[3];
     bool three, have[4];
-    if(!cas_ready() || !vc_points(a, 4, P, &three, have)) return false;
+    if(!cas_ready() || !vc_points(a, 0, 4, P, &three, have)) return false;
     if(!have[1]) return fail("Missing Value", "Fill in the line's 2nd point", 5);
     if(!have[3]) return fail("Missing Value", "Fill in the direction", 13);
-    for(int i = 0; i < 4; i++) if(!vc_nums(P[i])) return fail("Math ERROR", "Numbers only: find the letter first\n(Vectors: Points A, B, C)", 4 * i + 1);
+    for(int i = 0; i < 4; i++) if(!vc_nums(P[i])) return fail("Math ERROR", "Numbers only: find the letter first\n(Vectors: Points A, B, C, D)", 4 * i + 1);
     int n = three ? 3 : 2;
     vc_sub(P[0], P[1], d);
     if(val(vc_len2(d)) < 1e-18 || val(vc_len2(P[3])) < 1e-18) return fail("Math ERROR", "The two points are the same, or the\ndirection is 0", -1);
     cx lm = slot(0, LAMBDA), mu = slot(1, MU);
     lb b;
     cx D[3];
-    for(int c = 0; c < 3; c++) { D[c] = simp(c_add(P[0][c], c_mul(lm, d[c]))); e[c] = simp(c_sub(D[c], P[2][c])); }
+    for(int c = 0; c < 3; c++) { D[c] = simp_add(P[0][c], c_mul(lm, d[c])); e[c] = simp_less(D[c], P[2][c]); }
     head("D is on the line: " LAMBDA " times along it");
     lb0(&b, "OD="); lijk(&b, D, n); le(&b);
     lb0(&b, "CD=OD" MINUS "OC="); lijk(&b, e, n); le(&b);
@@ -2222,17 +2312,17 @@ bool em_vline(A)
     cx kv = 0, mv = 0;
     for(int c = 0; c < n && !kv; c++) for(int j = 0; j < n && !kv; j++) {
         if(j == c) continue;
-        cx det = simp(c_sub(c_mul(d[c], P[3][j]), c_mul(d[j], P[3][c])));
+        cx det = simp_less(c_mul(d[c], P[3][j]), c_mul(d[j], P[3][c]));
         if(fabs(val(det)) < 1e-12) continue;
         cx f = c_sub(P[2][c], P[0][c]), g = c_sub(P[2][j], P[0][j]);
-        kv = simp(c_div(c_sub(c_mul(f, P[3][j]), c_mul(g, P[3][c])), det));
+        kv = simp(c_div(mul_sub(f, P[3][j], c_mul(g, P[3][c])), det));
         int w = fabs(val(P[3][c])) > 1e-12 ? c : j;
         mv = simp(c_div(cas_subst(e[w], S_F0, kv), P[3][w]));
     }
-    if(!kv || cas_error) { answer_text(plab("CD is never parallel to it")); line("The line has that direction itself:", false); line("no single D", false); return true; }
+    if(!kv || cas_error) { answer_p("CD is never parallel to it"); line("The line has that direction itself:", false); line("no single D", false); return true; }
     for(int c = 0; c < n; c++) if(fabs(val(cas_subst(e[c], S_F0, kv)) - val(mv) * val(P[3][c])) > 1e-9) {
         line("The parts don't agree: no such D", false);
-        answer_text(plab("No such point D"));
+        answer_p("No such point D");
         return true;
     }
     (void)mu;
@@ -2243,5 +2333,6 @@ bool em_vline(A)
     lb0(&b, ""); lijk(&b, D, n); lanswer(&b, "OD=");
     lsize(&b, "|OD|=", D, n);
     out_("|OD|=", simp(c_pow(vc_len2(D), c_rat(1, 2))), "", true);
-    return !cas_error || fail("Math ERROR", NULL, -1);
+    return solved();
 }
+em_calls_t const em_calls = { em_slope, em_proj, em_ladder, em_varacc, em_fma, em_stages, em_vect, em_vline };

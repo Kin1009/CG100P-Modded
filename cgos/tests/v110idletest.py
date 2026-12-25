@@ -13,6 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
 sys.path.insert(0, HERE)
+import emustore
 import v101emu as E
 V = '-v' in sys.argv
 passed = total = 0
@@ -26,7 +27,7 @@ def check(name, ok, why=''):
         print('%s %s %s' % ('ok  ' if ok else 'FAIL', name, why))
 
 
-WORK = os.environ.get('CG_V110_WORK', os.path.expanduser('~/dev/cg100/v110idle/t'))
+WORK = os.environ.get('CG_V110_WORK', os.path.join(HERE, 'out', 'v110idle'))    # a folder a worktree: lanes run at once
 PAGE = ['TAN', 'wait=400'] + ['DOWN', 'wait=300'] * 4 + ['OK', 'wait=600']      # System > Display Settings
 CASES = {       # name: (build, installed how, keys)
     'home': ('n', 'on', []),
@@ -50,11 +51,7 @@ if need:
     sys.exit(0)
 os.makedirs(WORK, exist_ok=True)
 os.chmod(os.path.dirname(WORK), 0o700)
-bd = os.path.join(WORK, 'drv-src')
-os.makedirs(bd, exist_ok=True)
-shutil.copy('v103power_emu/main.go', bd)
-open(os.path.join(bd, 'go.mod'), 'w').write('module drv\n\ngo 1.26\n\nrequire cg50emu v0.0.0\n\nreplace cg50emu => %s\n' % E.EMU_GO)
-subprocess.run([E.GO, 'build', '-o', exe, '.'], cwd=bd, check=True)
+emustore.link('v103power_emu', exe)
 
 
 def drv(*steps):
@@ -63,16 +60,7 @@ def drv(*steps):
 
 
 def installed(b, how):
-    g = E.GIAC if b == 'g' else E.NORMAL
-    st = os.path.join(WORK, b + how + '.state')
-    tour = E.TOUR_START_ON if how == 'on' else E.TOUR
-    key = E.sha(E.FLASH, E.MPM, g, exe, ' '.join(tour))
-    kf = st + '.key'
-    if not os.path.exists(st) or not os.path.exists(kf) or open(kf).read() != key:
-        drv('boot', 'wait=1500', 'put=%s:mpm.bin' % E.MPM, 'wait=500', 'put=%s:CGOS.g3a' % g, 'launch=CGOS.g3a',
-            'wait=%d' % (6000 if b == 'g' else 2000), *tour, 'wait=7000', 'save=' + st)
-        open(kf, 'w').write(key)
-    return st
+    return emustore.after(emustore.toured(E.GIAC if b == 'g' else E.NORMAL, E.TOUR_START_ON if how == 'on' else E.TOUR), 'wait=7000')
 
 
 def go(c):

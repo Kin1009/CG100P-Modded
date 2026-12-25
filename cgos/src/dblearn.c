@@ -13,6 +13,8 @@
 #include "letters.h"
 #include "osfont.h"
 #include "theme.h"
+#include "lines.h"
+#include "gt.h"
 #include "math2d.h"
 #include "working.h"
 #include "database.h"
@@ -178,7 +180,7 @@ static void page_draw(void)
     m2_lower = false;
     m2_clip_get(&c0, &c1, &c2, &c3);
     m2_clip(BODY - 1, FR_H - 1);
-    for(int i = top; i < end; y += ln[i++].h) {
+    for(int i = top; i < nln && (i < end || page_row(y, ln[i].h, BODY, TO_PAGE)); page_row_end(), y += ln[i++].h) {
         ln_t const *l = &ln[i];
         if(l->kind == '#') { os_text(FR_X + 4, FR_Y + y + 2, OSF_MENU, 0x001f, l->head); continue; }
         bool lit = i >= sel && i < e;
@@ -235,8 +237,8 @@ static bool page_run(int sheet, char const *title)
         if(k == K_HOME) { home = true; break; }        /* (the lit row and the place are kept: left_sheet) */
         if(k == K_BACK) break;
         int n = -1;
-        if(k == K_DOWN) { n = step(sel, 1); if(n < 0) { n = step(0, 1); top = 0; } }
-        if(k == K_UP) { n = step(sel, -1); if(n < 0) for(int i = step(0, 1); i >= 0; i = step(i, 1)) n = i; }
+        if(k == K_DOWN) { n = step(sel, 1); if(n < 0 && (!os_extras || !key_held_ms())) { n = step(0, 1); top = 0; } }     /* V200HOLD: held, it stops */
+        if(k == K_UP) { n = step(sel, -1); if(n < 0 && (!os_extras || !key_held_ms())) for(int i = step(0, 1); i >= 0; i = step(i, 1)) n = i; }
         if(k == K_PGDOWN && step(sel, 1) >= 0) {        /* V110AUDITUI: the last row on show, then a page on */
             for(int pass = 0; pass < 2 && n < 0; pass++) {
                 for(int i = step(sel, 1); i >= 0 && row_end(i) <= fits_to(top); i = step(i, 1)) n = i;
@@ -260,7 +262,10 @@ static bool page_run(int sheet, char const *title)
             }
             if(h > 0 && h < nln) { n = step(h - 1, 1); top = h - 1; }
         }
-        if(n >= 0) sel = n;
+        if(n >= 0) {
+            if(n != sel && (k == K_PGUP || k == K_PGDOWN)) key_hold_on();      /* V200HOLD */
+            sel = n;
+        }
         if((k == K_OK || k == K_EXE) && ln[sel].kind >= 'a' && (uint8_t)(ln[sel].kind - 'a') < sizeof to) {
             if(go(to[ln[sel].kind - 'a'])) { home = true; break; }
             key_wait_release();
@@ -404,6 +409,8 @@ static void circle_draw(void)
     /* the axes, the circle, the CAST letters (this quadrant's lit) */
     drect(FR_X + CX - RAD - 10, FR_Y + CY, FR_X + CX + RAD + 10, FR_Y + CY, OS_BLACK);
     drect(FR_X + CX, FR_Y + CY - RAD - 10, FR_X + CX, FR_Y + CY + RAD + 10, OS_BLACK);
+    int const box[4] = { 0, 23, FR_W - 1, FR_H - 1 };          /* V200SMOOTH */
+    if(!ln_arc(box, CX, CY, RAD, 0, 2 * M_PI, OS_BLACK, GT_THIN))
     for(int t = 0; t < 360; t++) {
         double a = t * M_PI / 180;
         dpixel(FR_X + CX + (int)lround(RAD * cos(a)), FR_Y + CY - (int)lround(RAD * sin(a)), OS_BLACK);
@@ -431,11 +438,15 @@ static void circle_draw(void)
         int ty = CY - (int)lround(RAD * (t > 2 ? 2 : t < lo ? lo : t));
         line(CX + RAD, CY, CX + RAD, ty, GREEN);
         line(CX + RAD + 1, CY, CX + RAD + 1, ty, GREEN);
+        if(!ln_line(box, CX, CY, CX + RAD, ty, 0x8410, GT_THIN))
         line(CX, CY, CX + RAD, ty, 0x8410);         /* (OP carried on to the tangent) */
     }
-    line(CX, CY, px, py, OS_BLACK);
-    line(CX + 1, CY, px + 1, py, OS_BLACK);
+    if(axis || !ln_line(box, CX, CY, CX + RAD * c, CY - RAD * sn, OS_BLACK, GT_NORMAL)) {
+        line(CX, CY, px, py, OS_BLACK);
+        line(CX + 1, CY, px + 1, py, OS_BLACK);
+    }
     drect(FR_X + px - 2, FR_Y + py - 2, FR_X + px + 2, FR_Y + py + 2, OS_BLACK);
+    if(!ln_arc(box, CX, CY, 14, 0, a, OS_BLACK, GT_THIN))
     for(int t = 0; t <= 60; t++) {          /* the angle, from the x axis */
         double b = a * t / 60;
         dpixel(FR_X + CX + (int)lround(14 * cos(b)), FR_Y + CY - (int)lround(14 * sin(b)), OS_BLACK);
@@ -563,7 +574,7 @@ static bool table_run(void)
         int k = key_wait();
         if(k == K_HOME) return true;
         if(k == K_BACK || k == K_EXE || k == K_OK || k == K_AC) return false;
-        if(k == K_TOOLS) tools(true, table_draw);
+        if(k == K_TOOLS && !board_gcse()) tools(true, table_draw);       /* (Degree or Radian: GCSE has no radians) */
     }
 }
 
@@ -623,7 +634,7 @@ static bool stat_open(int t)
                 os_text(FR_X + FR_W - 10 - os_text_width(OSF_MENU, h), FR_Y + 50, OSF_MENU, 0x8410, h);
             }
         }
-        for(int r = t == 3 ? 0 : -1; r < vis && r + tp < tot; r++) for(int c = 0; c < cols; c++) {
+        for(int r = t == 3 ? 0 : -1; r + tp < tot && (r < 0 || page_row(y0 + pitch * r, pitch, y0, TO_PAGE)); r++, page_row_end()) for(int c = 0; c < cols; c++) {
             int x = tp + r;
             if(t) col_of(rows[r < 0 ? 0 : t == 3 ? x : x + 1], c, b);
             else if(r < 0) { if(c) sprintf(b, "%s0.%02d", c == 1 ? "p=" : "", 5 * (c + 5 * half)); else strcpy(b, "x"); }
@@ -643,10 +654,10 @@ static bool stat_open(int t)
         int k = key_wait();
         if(k == K_HOME) { home = true; break; }
         if(k == K_BACK) break;
-        if(k == K_DOWN) tp = tp < most ? tp + 1 : 0;
-        if(k == K_UP) tp = tp > 0 ? tp - 1 : most;
+        if(k == K_DOWN || k == K_UP) tp = list_step(k, tp, most + 1);      /* V200HOLD */
         if(k == K_PGDOWN) tp += vis;
         if(k == K_PGUP) tp = tp > vis ? tp - vis : 0;
+        page_on(k, tp, most + 1);
         if(!t && (k == K_RIGHT || k == K_LEFT)) {       /* p up to 0.25, p to 0.50, then the next n */
             int i = (2 * ni + half + (k == K_RIGHT ? 1 : 2 * NBN - 1)) % (2 * NBN);
             if(i / 2 != ni) tp = 0;
@@ -679,26 +690,33 @@ static bool list_run(char const *title, char const *const *names, int n, bool (*
             int y = 48 + 24 * r;
             bool lit = r == at;
             if(lit) db_lit_bar(y);
-            os_text(FR_X + 18, FR_Y + y, OSF_MATH, lit ? OS_WHITE : OS_BLACK, names[r]);
+            menu_number(1, y + 5, r, lit ? OS_WHITE : OS_BLACK);
+            os_text(FR_X + MENU_X, FR_Y + y, OSF_MATH, lit ? OS_WHITE : OS_BLACK, names[r]);
             db_chevron(y, lit ? OS_WHITE : OS_BLACK);
         }
         dupdate();
         int k = key_wait();
         if(k == K_HOME) { list_at = at; return true; }
         if(k == K_BACK) return false;
-        if(k == K_UP) at = (at + n - 1) % n;
-        if(k == K_DOWN) at = (at + 1) % n;
+        if(k == K_UP) at = list_step(k, at, n);
+        if(k == K_DOWN) at = list_step(k, at, n);
         at = list_page(k, at, 0, n, n);
-        if((k == K_OK || k == K_RIGHT || k == K_EXE) && open(at)) return true;
+        int key = menu_num_key(k, n);
+        if(key >= 0) at = key;
+        if((key >= 0 || k == K_OK || k == K_RIGHT || k == K_EXE) && open(at)) return true;
     }
 }
+
+/* a board with names of its own for all three pages lists them by those (GCSE); the row at i of its list */
+static char const *item_name(int i) { return board_gcse() && i < 3 ? board()->title[i] : items[i]; }
+static bool row_open(int at) { return learn_open(board()->row[at]); }
 
 static bool words_open(int i) { return page_run(i ? SH_WORDS : SH_LDS, word_names[i]); }
 
 /* item i's page (true: HOME was pressed); 7, 8: Edexcel's data set and words, straight there */
 bool learn_open(int i)
 {
-    in_rad = ev_angle == ANGLE_RAD;         /* as Calculate's angle setting, till TOOLS changes it */
+    in_rad = ev_angle == ANGLE_RAD && !board_gcse();         /* as Calculate's angle setting, till TOOLS changes it */
     board_t const *b = board();
     bool home = i < 3 ? page_run(b->sheet[i], b->title[i] ? b->title[i] : items[i])
               : i > 6 ? words_open(i - 7) : i == 6 ? list_run(items[6], word_names, 2, words_open)
@@ -713,7 +731,9 @@ bool learn_run(void)
     if(!db_resume) list_at = 0;
     if(i >= 0) {
         if(learn_open(i)) return true;
-        list_at = i > 6 ? 6 : i;
+        for(int r = 0; r < board()->nrow; r++) if(board()->row[r] == (i > 6 ? 6 : i)) list_at = r;
     }
-    return list_run(board()->formulae, items, board()->tables ? 7 : 5, learn_open);
+    char const *names[7];
+    for(int r = 0; r < board()->nrow; r++) names[r] = item_name(board()->row[r]);
+    return list_run(board()->formulae, names, board()->nrow, row_open);
 }

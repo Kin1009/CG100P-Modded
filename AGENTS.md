@@ -15,8 +15,8 @@ cgos/tests/README.md.
 
 Development happens in the open: every job that passes all the suites lands on `main` with its own commits, and the
 history goes back to the first one (27 Nov 2026): never squashed, never force-pushed. `main` is work in progress; releases are what Casio Unlocked installs.
-Merged pull requests are picked into the maintainer's working copy and tested there too, so keep each one small and about
-one thing. `docs/reports/` says what each job did, `docs/shots/` shows it.
+There is one `main`: merged pull requests and the maintainer's jobs land on it, a job only after all its suites passed on top of the
+newest `main`. Keep each pull request small and about one thing. `docs/reports/` says what each job did, `docs/shots/` shows it.
 
 Keep the root clean: a report goes to `docs/reports/REPORT-NAME.md`, its pictures to `docs/shots/NAME/`, other notes to
 `docs/`.
@@ -27,16 +27,33 @@ Keep the root clean: a report goes to `docs/reports/REPORT-NAME.md`, its picture
     ./build.sh cgos                 # -> cgos/CGOS.g3a
     cgos/sim/build.sh               # PC simulator -> cgos/sim/build/sim (plain gcc)
 
-Host packages: curl, xz, git, cmake, make, gcc, python3 with Pillow, libpng. CI (`.github/workflows/build.yml`) builds both on
-every push and PR.
+Host packages: curl, xz, git, cmake, make, gcc, python3 with Pillow, libpng; for the suites also python3's numpy and sympy.
 
-The screen suites (`cgos/tests/run.sh`) compare against frames from the real OS and need your own OS 02.20 image
-(`CG100_OS=...`; `tools/get-os-image.py` makes it, docs/DEVELOPING.md) and those frames, which can't be published. Without them, say in the PR that the suites weren't run.
+Without the OS image the simulator and most checks still run, with a stand-in for it made from this repository:
+
+    cgos/tests/run.sh --public              # every suite as far as it goes without the image, as GitHub runs them
+    cgos/tests/run.sh --public cqtest       # one suite
+
+## What GitHub checks, and what only the maintainer can
+
+Every pull request and every push to `main` goes through `.github/workflows/build.yml`, on free machines with nothing of CASIO's on them:
+
+- **GitHub checks:** both builds, the core's size, printf; then every suite as far as it goes without the OS image: the maths, the answers and method lines,
+  what search finds, what a key does, crashes. About four fifths of all checks. `cgos/tests/public.txt` has how many of each suite.
+- **Only the maintainer's PC checks:** pixels against the real OS (`CG100_OS=...`, `tools/get-os-image.py`, and frames that can't be published), CASIO's OS in the
+  emulator, giac, speed. GitHub lists these as skipped; skipped is not passed. They run after your pull request is merged, and may still find something.
+- **Read the check called `result`.** Its summary names each suite that got worse, the check, what it said before your change and what it says now. What was
+  red on `main` already is listed apart and doesn't count against you.
+- **A check you added that needs the real screen** can't pass there: look at it, then `cgos/tests/run.sh --public --update SUITE` and commit public.txt. A new suite
+  gets its line the same way. Never do that to make a red one go away.
+- Never put the OS image, frames or fonts made from it, or the emulator and its states on GitHub: not in the repository, a workflow, a cache, an
+  artifact or a release, not encrypted either. Workflows use standard runners only, read-only permissions, and actions pinned to a commit.
 
 ## Done means
 
-1. `./build.sh cgos` and `cgos/sim/build.sh` build, with no new warnings. CGOS.g3a stays under 3 MiB.
-2. With the OS image and frames: `cgos/tests/run.sh` passes. `tests/baseline.txt` only ever goes up; a suite below
+1. `./build.sh cgos` and `cgos/sim/build.sh` build, with no new warnings. The core, CGOS.g3a, stays under 2 MiB (2,097,152 bytes; the build stops above it). A new subject or big app is a part, a file of its own: docs/ARCHITECTURE.md, "how to add one".
+2. The check `result` on GitHub is green (`cgos/tests/run.sh --public` on your PC). With the OS image and frames: `cgos/tests/run.sh --touched` passes (the suites your change needs, cgos/tests/README.md; without
+   arguments it runs all of them, which is done on `main` once for a few changes). `tests/baseline.txt` only ever goes up; a suite below
    its baseline is not mergeable. `costtest.py` must not get worse (cost only goes down).
 3. Maths: answers checked against an independent source (SymPy for the CAS, reviewed expected files for the rest),
    not against the code's own output.
@@ -61,8 +78,8 @@ The screen suites (`cgos/tests/run.sh`) compare against frames from the real OS 
 - printf on the calculator (fxlibc) has no `*` width or precision: `"%.*s"` reads garbage. Cut strings with memcpy.
   The simulator refuses it too, and CI greps for it.
 - The calculator is far slower than the PC: measure with costtest.py, don't judge speed in the simulator.
-- Screen 396 x 224, RGB565. File names 8.3. CGOS.g3a under 3 MiB (`ROM 3` in `cgos/CMakeLists.txt`): the
-  loader copies at most 3.4 MiB to RAM, and what the add-in takes, its heap loses. Other add-ins: 2 MiB unless they say `ROM`.
+- Screen 396 x 224, RGB565. File names 8.3. What the add-in takes in RAM, its heap loses: what isn't needed all the time is in a part
+  (docs/ARCHITECTURE.md). Code in a part may not run at every key or from an interrupt, and may not be installed. Other add-ins: 2 MiB unless they say `ROM`.
 - Hardware and OS details: cgdoom-cg100's
   [PLATFORM.md](https://github.com/cheparukhin/cgdoom-cg100/blob/main/docs/PLATFORM.md) and
   [DEVELOPMENT.md](https://github.com/cheparukhin/cgdoom-cg100/blob/main/docs/DEVELOPMENT.md).
@@ -89,7 +106,7 @@ calculator or the OS frames. Unless your person gave you a specific task, work l
 3. Fork, branch `issue-N-short-name`, set up and build as above, then make the change.
 4. Check it the way the issue says, plus everything in "Done means" you can run. Add or update a test when the
    issue touches maths or a screen.
-5. Open a PR with the template filled in and "Closes #N" in it. Say what was run and what wasn't.
+5. Open a PR with the template filled in and "Closes #N" in it. Say what was run and what wasn't. Wait for the check `result` and mend what it names.
 6. Before opening a PR, rebase on the latest main. If another open PR touches the same file (one stats notes file,
    a shared test or `cgos/tests/baseline.txt`), finish that one first or put your branch on top of it and say so in
    the PR. Never set a test count in baseline.txt by guesswork: rebuild and record the real count after rebasing.

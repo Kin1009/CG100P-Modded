@@ -18,6 +18,7 @@ Then the counts (SIM_TEXTLOG "PS act v ..." a trial) against Casio's generator m
 import json, sys, numpy as np, subprocess, io, os
 from decimal import Decimal as Dm, getcontext, ROUND_FLOOR, ROUND_HALF_UP, ROUND_DOWN
 from PIL import Image
+from ref_index import scrape
 from conform import cursor_mask, list_strip_mask
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = 'sim/sim'
@@ -31,7 +32,7 @@ def q(im):
     return np.stack([a[..., 0] >> 3, a[..., 1] >> 2, a[..., 2] >> 3], axis=2)
 
 SCRAPE_PFX = 'SIN OK NEXTTAB BACK OK BACK HOME'.split()
-entries = [x for x in json.load(open('ref/scrape/index.json')) if x['path'].startswith('Prob Sim/')]
+entries = [x for x in scrape('Prob Sim/') if x['path'].startswith('Prob Sim/')]
 by = {x['path'][len('Prob Sim/'):]: x['keys'] for x in entries}
 def scrape_keys(name):
     if name in ('wf1/result2', 'wf1/ok2'):
@@ -250,4 +251,13 @@ if not words or any(w in 'sum/saved' for w in words):
             print('%-44s screen %s, Again %s' % ('sum/saved', 'same' if a and a == b else 'differs',
                                                  'same' if got == want else got[:6]))
         sums.append(ok)
+# (FIXCOIN) the animations' lists are read up to their { -1 }: the coin's had none, so a toss on the calculator read on past
+# it and hung. On this PC what followed ended the loop by luck, so the frames above did not see it
+if not words or any(w in 'sum/ends' for w in words):
+    import re
+    T = re.findall(r'psa_put_t const (\w+)\[\d*\] = \{(.*?)\};', open('../src/probsim_anim_data.c').read(), re.S)
+    bad = [n for n, t in T if not t.rstrip().endswith('{ -1 }')]
+    if bad or len(T) < 7:
+        print('%-44s no { -1 } at the end: %s (%d lists)' % ('sum/ends', bad, len(T)))
+    sums.append(not bad and len(T) >= 7)
 print('exact: %d of %d; differing pixels in the rest: %d' % (frames_good + sum(sums), frames_tot + len(sums), pixels))

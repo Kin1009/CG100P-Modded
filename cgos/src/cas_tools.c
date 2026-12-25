@@ -2,11 +2,13 @@
    compsq (ALG05), polydiv (ALG07), sumseries (CLC07), newton (NUM03),
    trap (NUM01), implicit and parametric dy/dx (CLC03, CLC04), verify (ALG10).
    Each logs its Working lines. */
+#include "gcse_on.h"
 #include "cas.h"
 #include <math.h>
 #include <stddef.h>
 #include <string.h>
 #include <stdio.h>
+#include "txtadd.h"
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
@@ -206,7 +208,7 @@ cx cas_newton(cx f, int s, cx x0, int n, int first)
         sv[s] = x;
         double fv = cas_eval(f, sv), dv = cas_eval(d, sv);
         if(!isfinite(fv) || !isfinite(dv)) { cas_work("f or f' has no value here: it fails", 0); break; }
-        if(dv == 0) { cas_work("f'(x)=0 here: it fails (a turning point)", 0); break; }
+        if(dv == 0 || (fabs(dv) < 1e-13 && fabs(fv) > 1e-9)) { cas_work("f'(x)=0 here: it fails (a turning point)", 0); break; }
         double nx = x - fv / dv;
         {
             char t[80];
@@ -223,23 +225,23 @@ cx cas_newton(cx f, int s, cx x0, int n, int first)
 }
 
 /* NOV0FIX2: the rule with the values put in, as a student writes it: 0.4/2(-3+0+2(-2.943-2.752)) */
-#define TRAP_NUM(out, size, x) snprintf(out, size, dec4 ? "%.4g" : "%.10g", x)
+#define TRAP_NUM(out, size, x) snprintf(out, size, dec4 ? "%.4g" : "%.10g", (x) * HALF_UP)
 static void trap_line(double h, double const *y, int n, bool dec4)
 {
     char t[72], v[24];
     int k = TRAP_NUM(t, sizeof t, h);
-    k += snprintf(t + k, sizeof t - k, "/2(");
-    TRAP_NUM(v, sizeof v, y[0]); k += snprintf(t + k, sizeof t - k, "%s", v);
-    TRAP_NUM(v, sizeof v, y[n]); k += snprintf(t + k, sizeof t - k, "%s%s", y[n] < 0 ? "" : "+", v);
+    k = txt_add(t, sizeof t, k, "/2(");
+    TRAP_NUM(v, sizeof v, y[0]); k = txt_add(t, sizeof t, k, "%s", v);
+    TRAP_NUM(v, sizeof v, y[n]); k = txt_add(t, sizeof t, k, "%s%s", y[n] < 0 ? "" : "+", v);
     if(n > 1) {
-        k += snprintf(t + k, sizeof t - k, "%s+2(", k > 30 ? " " : "");
+        k = txt_add(t, sizeof t, k, "%s+2(", k > 30 ? " " : "");
         for(int i = 1; i < n; i++) {
             TRAP_NUM(v, sizeof v, y[i]);
-            k += snprintf(t + k, sizeof t - k, "%s%s", i > 1 && y[i] >= 0 ? "+" : "", v);
+            k = txt_add(t, sizeof t, k, "%s%s", i > 1 && y[i] >= 0 ? "+" : "", v);
         }
-        k += snprintf(t + k, sizeof t - k, ")");
+        k = txt_add(t, sizeof t, k, ")");
     }
-    k += snprintf(t + k, sizeof t - k, ")");
+    k = txt_add(t, sizeof t, k, ")");
     if(k < (int)sizeof t - 1) cas_work(t, 0);       /* too long to show: the rule's words alone */
 }
 
@@ -249,11 +251,33 @@ static void trap_rects(double h, double sum, double y0, double yn)
 {
     char t[72];
     for(int i = 0; i < 2; i++) {
-        snprintf(t, sizeof t, "Rectangles, %s heights: %.6g", i ? "right" : "left", h * ((sum + (i ? yn - y0 : y0 - yn)) / 2));
+        snprintf(t, sizeof t, "Rectangles, %s heights: %.6g", i ? "right" : "left", h * ((sum + (i ? yn - y0 : y0 - yn)) / 2) * HALF_UP);
         for(char *p = t + 12; *p; p++) if(*p == '-') *p = '\x87';       /* the calculator's minus */
         cas_work(t, 0);
     }
     cas_work("More strips: smaller gaps, a closer area", 0);
+}
+
+/* EDXCALC: the same with letters among the y values (Edexcel 9MA0/01 Jun23 Q5a: a and b in the table, the area given:
+   "show that a+2b=51"): the rule in the letters, then what the letters make once the area is put equal to it */
+static cx trap_letters(cx ys, double h, int n)
+{
+    cx hx = 0, ends = cas_simplify(c_add(c_arg(ys, 0), c_arg(ys, n))), mid = c_int(0);
+    for(int q = 1; q <= 10000 && !hx; q *= 10) if(fabs(h * q - round(h * q)) < 1e-9) hx = c_rat((int64_t)round(h * q), q);
+    for(int i = 1; i < n; i++) mid = c_add(mid, c_arg(ys, i));
+    mid = cas_simplify(mid);
+    if(!hx) return 0;
+    cas_work("h=", c_flt(h));
+    cas_work("h/2 (first + last + 2(the rest))", 0);
+    cas_work_text("", "\x01\x06" "0\x02" "2\x03(\x06" "1 + 2(\x06" "2))", (cx[]){ c_flt(h), ends, mid }, 3);
+    cx in = cas_expand(c_add(ends, c_mul(c_int(2), mid))), let = c_int(0), rest = c_int(0);
+    for(int i = 0; i < (c_type(in) == C_ADD ? c_n(in) : 1); i++) {
+        cx t = c_type(in) == C_ADD ? c_arg(in, i) : in;
+        if(cas_has_letter(t)) let = c_add(let, t); else rest = c_add(rest, t);
+    }
+    cas_work_text("", "= \x01\x06" "0\x02" "2\x03(\x06" "1 + \x06" "2)", (cx[]){ c_flt(h), let, c_flt(cas_eval(rest, NULL)) }, 3);
+    cas_work_text("The area given = this, so", "\x06" "0 = \x06" "1\xa9" "Area - \x06" "2", (cx[]){ let, c_flt(2 / h), c_flt(cas_eval(rest, NULL)) }, 3);
+    return cas_error ? 0 : cas_simplify(c_mul(c_mul(c_rat(1, 2), hx), in));
 }
 
 /* NOV0FIX2: the rule on a table's y values (equally spaced, from a to b) */
@@ -263,6 +287,7 @@ cx cas_trap_list(cx ys, cx a, cx b)
     int n = c_type(ys) == C_LIST ? c_n(ys) - 1 : 0;
     if(!isfinite(av) || !isfinite(bv) || n < 1 || n > 50) return 0;
     double h = (bv - av) / n, sum = 0;
+    if(cas_has_letter(ys)) return trap_letters(ys, h, n);
     for(int i = 0; i <= n; i++) {
         y[i] = cas_eval(c_arg(ys, i), NULL);
         if(!isfinite(y[i])) return 0;
@@ -340,6 +365,41 @@ int cas_verify(cx l, cx r, int s, double *where)
         good++;
     }
     return good >= 3 ? 2 : 0;
+}
+
+/* the size of what is added up in a: how close to 0 its rounding leaves it */
+static double sum_size(cx a, double const *sv)
+{
+    if(c_type(a) != C_ADD) return fabs(cas_eval(a, sv));
+    double t = 0;
+    for(int i = 0; i < c_n(a); i++) t += sum_size(c_arg(a, i), sv);
+    return t;
+}
+/* is l = r for every value of the letter s (and of the others)? 3(x+2) = 3x+6, sin(2x) = 2 sin x cos x. The points are no
+   one's roots; one where a side has no value counts for nothing */
+int cas_always(cx l, cx r, int s)
+{
+    int e0 = cas_error, nw = cas_work_n();
+    cx L = cas_angle_unit ? cas_trig_radians(l) : l, R = cas_angle_unit ? cas_trig_radians(r) : r;
+    if(cas_error) { cas_error = e0; return 0; }
+    int same = 0, near = 0, other = 0;
+    unsigned seed = 7919;
+    for(int i = 0; i < 60; i++) {
+        double sv[S_COUNT];
+        for(int q = 0; q < S_COUNT; q++) { seed = seed * 1103515245u + 12345u; sv[q] = 0.0131 + (seed >> 8 & 0xffff) / 9973.0; if(q < S_THETA && seed >> 28 & 1) sv[q] = -sv[q]; }
+        sv[s] = (i & 1 ? -1 : 1) * (0.0317 + 0.0137 * i * i);       /* close to 0 and up to 48 */
+        double a = cas_eval(L, sv), b = cas_eval(R, sv);
+        if(!isfinite(a) || !isfinite(b)) continue;
+        if(fabs(a - b) <= 1e-11 * (sum_size(L, sv) + sum_size(R, sv))) { same++; near += a != 0 && sum_size(L, sv) < 1e6; } else other++;     /* (near: no x^9 so big that a 1 beside it is lost, no e^(-500x) that is 0) */
+    }
+    if(other) return near >= 5 ? 3 : 0;
+    if(same < 5) return 0;
+    cx d = cas_expand(c_sub(l, r));
+    if(cas_error || !c_is(d, 0)) { cas_error = e0; d = cas_simplify(c_sub(l, r)); }
+    bool shown = !cas_error && c_is(d, 0);
+    cas_error = e0;
+    cas_work_trim(nw);
+    return shown ? 1 : 2;
 }
 
 //--- Batch 2: limit, inverse, trig expand, rationalise, combine logs, sign change --------------
@@ -534,6 +594,9 @@ static bool no_letters(cx a)
     for(int q = 0; q < S_PI; q++) if(!c_free_of(a, q)) return false;
     return true;
 }
+/* EDXFIX5: for logcombine( itself ln(49/36) stays one ln (c_fn writes it 2ln(7/6)) */
+bool cas_log_one;
+static cx one_log(cx a) { return cas_log_one && c_type(a) == C_NUM && !c_is(a, 1) ? c_fn_raw(F_LN, a) : c_fn(F_LN, a); }
 int cas_log_groups;                     /* PFIX4: set by cas_logcombine: how many bases (groups) it made */
 cx cas_logcombine(cx f)
 {
@@ -565,7 +628,7 @@ cx cas_logcombine(cx f)
     for(int j = 0; j < nb; j++) if(cnt[j] > most) most = cnt[j];
     if(!ln_only && most < 2 && !moved) return 0;          /* log_2 x + log_3 x: no two of one base */
     cas_work(ln_only ? "k ln a = ln a^k, then ln a + ln b = ln ab" : "Same base: k log a = log a^k, log a + log b = log ab", 0);
-    for(int j = 0; j < nb && no < 24; j++) other[no++] = c_mul(base[j], c_fn(F_LN, cas_simplify(prod[j])));
+    for(int j = 0; j < nb && no < 24; j++) other[no++] = c_mul(base[j], one_log(cas_simplify(prod[j])));
     cas_log_groups = nb;
     return c_sum(other, no);
 }
@@ -776,6 +839,28 @@ static cx term(cx a, int i) { return c_type(a) == C_ADD ? c_arg(a, i) : a; }
    and where dy/dx = 0 (its top = 0, made y = .. or x = ..) */
 static cx implicit_top;                     /* PFIX4: dy/dx's top (8 - 2xy), set by cas_implicit */
 static bool implicit_stat;                  /* NOV3FIX2: the stationary points' line only when they are asked for (statpts) */
+/* V110MATHS3: a letter every term of the top and the bottom has, cancelled: AQA prints dy/dx that way ("show that
+   dy/dx = -(2xy+y^3)/(2x^2+4xy^2)", 7357/3 Jun19 Q9b(i)) */
+static cx implicit_cancel(cx d, int xs, int ys)
+{
+    cx t, b;
+    frac_split(d, &t, &b);
+    bool any = false;
+    int e0 = cas_error;
+    if(c_is(b, 1) || c_is(t, 0)) return d;
+    for(int k = 0; k < 2; k++) for(int s = k ? xs : ys, i = 0; i < 6; i++) {
+        if(!c_is(cas_simplify(cas_subst(t, s, ZERO)), 0) || !c_is(cas_simplify(cas_subst(b, s, ZERO)), 0) || cas_error) break;
+        cx t1 = cas_expand(c_div(t, c_sym(s))), b1 = cas_expand(c_div(b, c_sym(s)));
+        cx t0 = cas_subst(cas_subst(t1, s, ZERO), s == xs ? ys : xs, c_rat(7, 5)), b0 = cas_subst(cas_subst(b1, s, ZERO), s == xs ? ys : xs, c_rat(7, 5));
+        if(cas_error || !isfinite(cas_eval(t0, NULL)) || !isfinite(cas_eval(b0, NULL))) break;
+        t = t1; b = b1; any = true;
+    }
+    cx r = any && !cas_error ? cas_simplify(c_div(t, b)) : d;
+    if(cas_error || !r) r = d;
+    cas_error = e0;
+    return r;
+}
+
 cx cas_implicit(cx F, int xs, int ys)
 {
     cx L = c_type(F) == C_REL ? c_arg(F, 0) : F, Rt = c_type(F) == C_REL ? c_arg(F, 1) : ZERO;
@@ -812,6 +897,8 @@ cx cas_implicit(cx F, int xs, int ys)
     cx d = cas_simplify(c_neg(c_div(fx, fy)));
     if(cas_error) return 0;
     cas_work("dy/dx =", x_lead(d, xs));
+    cx dc = implicit_cancel(d, xs, ys);
+    if(c_cmp(dc, d)) { d = dc; cas_work("Cancel: dy/dx =", x_lead(d, xs)); }
     /* the stationary points' line: dy/dx = 0 when its top is 0 */
     int e0 = cas_error;
     cx top = cas_top(d);
@@ -1407,6 +1494,41 @@ static int showthat_logs(cx l, cx r)
     return -1;
 }
 
+/* EDXCALC: one product equal to another with an e in it, 8x e^(4x\xe5\xc2-1) = 8/x, to a target with ln x: one side over the
+   other is 1, then ln of each factor (Edexcel 9MA0/02 Jun24 Q6b) */
+static int showthat_ln_product(cx l, cx r, int s)
+{
+    int nw = cas_work_n(), e0 = cas_error;
+    cx q = cas_simplify(c_div(c_arg(l, 0), c_arg(l, 1))), sum[8], out = c_int(0);
+    int n = c_type(q) == C_MUL ? c_n(q) : 1;
+    bool e = false;
+    if(cas_error || n > 8) { cas_error = e0; return -1; }
+    for(int i = 0; i < n; i++) {
+        cx f = n > 1 ? c_arg(q, i) : q, b = c_type(f) == C_POW ? c_arg(f, 0) : f, k = c_type(f) == C_POW ? c_arg(f, 1) : c_int(1);
+        if(c_type(b) == C_SYM && c_kind(b) == S_E) { sum[i] = k; e = true; }
+        else if(cas_has_letter(k)) return -1;
+        else sum[i] = c_mul(k, c_fn(F_LN, b));
+        out = c_add(out, sum[i]);
+    }
+    if(!e || cas_error) { cas_error = e0; return -1; }
+    /* the target is this up to a number: the same ratio at three values (ln(1/4) and ln 2 never cancel as trees) */
+    cx L = cas_expand(out), R = c_sub(c_arg(r, 0), c_arg(r, 1)), k = 0;
+    double sv[S_COUNT], at[3];
+    for(int i = 0; i < S_COUNT; i++) sv[i] = NAN;
+    for(int i = 0; i < 3; i++) { sv[s] = 0.7 + 1.1 * i; at[i] = cas_eval(L, sv) / cas_eval(R, sv); }
+    for(int d = 1; d <= 12 && !k; d++) if(isfinite(at[0]) && fabs(at[0] * d - round(at[0] * d)) < 1e-9) k = c_rat((int64_t)round(at[0] * d), d);
+    int64_t kp, kq;
+    if(!k || !(fabs(at[0] - at[1]) < 1e-9) || !(fabs(at[0] - at[2]) < 1e-9)) { cas_error = e0; return -1; }
+    if(cas_error || !c_rational(k, &kp, &kq) || !kp) { cas_error = e0; cas_work_trim(nw); return -1; }
+    cas_work("Start:", l);
+    cas_work("Bring it to one side:", c_rel(R_EQ, q, ONE));
+    cas_work("Take ln (ln 1 = 0):", c_rel(R_EQ, L, ZERO));
+    if(!c_is(k, 1)) cas_work("Divide by", k);
+    if(c_cmp(c_rel(R_EQ, L, ZERO), r)) cas_work("Rearrange:", r);
+    cas_work("As required", 0);
+    return 1;
+}
+
 /* AS2: cos^2 -> 1 - sin^2 (the other way to sin2_out), for a target in sin only */
 static cx cos2_out(cx a)
 {
@@ -1634,8 +1756,240 @@ cx cas_target_letters(cx f, cx t, int s)
     return 0;
 }
 
+/* EDXFIX2: (1-cos 2x+sin 2x)/(1+cos 2x+sin 2x) = tan x (9MA0/01 Oct21 Q10a): top and bottom in sin x and cos x of one
+   degree (1 = sin^2+cos^2, cos 2x = cos^2-sin^2), factorised, what they share cancelled */
+static bool has_fn(cx a, int f);
+static int spare_sym(cx a, cx b, int not)
+{
+    for(int q = 0; q < 26; q++) if(q != S_X && q != 24 && q != not && c_free_of(a, q) && c_free_of(b, q)) return q;
+    return -1;
+}
+/* the angles in a: u is the smallest so far (0: none yet); false when they are not all u and 2u */
+static bool ratio_angle(cx a, cx *u)
+{
+    if(c_type(a) == C_FN) {
+        cx w = c_arg(a, 0);
+        if(c_kind(a) != F_SIN && c_kind(a) != F_COS) return false;
+        if(!*u || !c_cmp(c_mul(c_int(2), w), *u)) *u = w;
+        return !c_cmp(w, *u) || !c_cmp(w, c_mul(c_int(2), *u));
+    }
+    for(int i = 0; i < c_n(a); i++) if(!ratio_angle(c_arg(a, i), u)) return false;
+    return true;
+}
+static cx ratio_map(cx a, cx u, cx S, cx C)
+{
+    if(c_type(a) == C_FN) {
+        bool sn = c_kind(a) == F_SIN;
+        if(!c_cmp(c_arg(a, 0), u)) return sn ? S : C;
+        return sn ? c_mul(c_int(2), c_mul(S, C)) : c_sub(c_powi(C, 2), c_powi(S, 2));
+    }
+    if(c_type(a) == C_POW) return c_pow(ratio_map(c_arg(a, 0), u, S, C), c_arg(a, 1));
+    if(c_type(a) != C_ADD && c_type(a) != C_MUL) return a;
+    cx r = c_type(a) == C_ADD ? ZERO : ONE;
+    for(int i = 0; i < c_n(a); i++) { cx t = ratio_map(c_arg(a, i), u, S, C); r = c_type(a) == C_ADD ? c_add(r, t) : c_mul(r, t); }
+    return r;
+}
+/* a in S, C: its terms brought to one degree m by S^2+C^2 = 1; as a polynomial in S for C = 1. 0: not so */
+static cx ratio_poly(cx a, int S, int C, int *m)
+{
+    a = cas_expand(a);
+    if(cas_error || !a) return 0;
+    int n = c_type(a) == C_ADD ? c_n(a) : 1, dg[24];
+    if(n > 24) return 0;
+    *m = 0;
+    for(int i = 0; i < n; i++) {
+        cx t = c_type(a) == C_ADD ? c_arg(a, i) : a, c[7];
+        int d = cas_poly(t, S, c, 6);
+        if(d < 0) return 0;
+        cx lead = c[d], e[7];
+        int g = cas_poly(lead, C, e, 6);
+        if(g < 0) return 0;
+        for(int q = 0; q < S_PI; q++) if(!c_free_of(e[g], q)) return 0;
+        dg[i] = d + g;
+        if(dg[i] > *m) *m = dg[i];
+    }
+    cx r = ZERO, one = c_add(c_powi(c_sym(S), 2), ONE);
+    for(int i = 0; i < n; i++) {
+        if((*m - dg[i]) & 1) return 0;
+        r = c_add(r, c_mul(cas_subst(c_type(a) == C_ADD ? c_arg(a, i) : a, C, ONE), c_powi(one, (*m - dg[i]) / 2)));
+    }
+    return cas_expand(r);
+}
+/* p(S), of degree <= m, back as a form of degree m in sin u and cos u: its factors one by one */
+static cx ratio_back(cx p, int S, int m, cx sn, cx cs)
+{
+    cx f = cas_factor(p), out[12], c[7];
+    int n = f && c_type(f) == C_MUL ? c_n(f) : 1, k = 0, used = 0;
+    if(cas_error || !f || n > 9) return 0;
+    for(int i = 0; i < n; i++) {
+        cx g = c_type(f) == C_MUL ? c_arg(f, i) : f, b = g, r = ZERO;
+        int64_t e = 1;
+        if(c_type(g) == C_POW && c_integer(c_arg(g, 1), &e) && e > 0) b = c_arg(g, 0); else e = 1;
+        int d = cas_poly(b, S, c, 6);
+        if(d < 0) return 0;
+        for(int j = 0; j <= d; j++) r = c_add(r, c_mul(c[j], c_mul(c_powi(sn, j), c_powi(cs, d - j))));
+        used += d * (int)e;
+        if(!c_is(r, 1)) out[k++] = e > 1 ? c_raw(C_POW, (cx[]){ r, c_int(e) }, 2) : r;
+    }
+    if(used > m) return 0;
+    if(m > used) out[k++] = c_powi(cs, m - used);
+    return k == 0 ? ONE : k == 1 ? out[0] : c_raw(C_MUL, out, k);
+}
+static int showthat_ratio(cx l, cx r)
+{
+    int e0 = cas_error, w0 = cas_work_n(), m[4], S = spare_sym(l, r, -1), C = spare_sym(l, r, S), a, b;
+    cx q[4], u = 0, P[4], rt = cas_together(tan_out(r));
+    if(S < 0 || C < 0 || cas_error) goto no;
+    frac_split(l, &q[0], &q[1]);
+    frac_split(rt, &q[2], &q[3]);
+    if(cas_error || c_is(q[1], 1)) goto no;
+    for(int k = 0; k < 2; k++) for(int i = 0; i < 4; i++) if(!ratio_angle(q[i], &u)) goto no;       /* (twice: u is the smallest by then) */
+    if(!u) goto no;
+    for(int i = 0; i < 4; i++) if(!(P[i] = ratio_poly(ratio_map(q[i], u, c_sym(S), c_sym(C)), S, C, &m[i])) || c_is(P[i], 0) || cas_error) goto no;
+    if(m[0] != m[1] || m[2] != m[3] || !c_is(cas_expand(c_sub(c_mul(P[0], P[3]), c_mul(P[1], P[2]))), 0)) goto no;
+    cx sn = c_fn(F_SIN, u), cs = c_fn(F_COS, u), N = ratio_back(P[0], S, m[0], sn, cs), D = ratio_back(P[1], S, m[1], sn, cs), n1, d1, co[7];
+    if(!N || !D || cas_error) goto no;
+    frac_split(cas_simplify(c_div(cas_factor(P[0]), cas_factor(P[1]))), &n1, &d1);
+    a = cas_poly(n1, S, co, 6); b = cas_poly(d1, S, co, 6);
+    if(cas_error || a < 0 || b < 0 || (a > b ? a : b) >= m[0]) goto no;       /* nothing cancels: no use */
+    int g = a > b ? a : b;
+    cx n2 = ratio_back(n1, S, g, sn, cs), d2 = ratio_back(d1, S, g, sn, cs);
+    if(!n2 || !d2 || cas_error) goto no;
+    cas_work("Start:", l);
+    cas_work_text("Use", "1 = sin\x04" "2\x03(\x06" "0)+cos\x04" "2\x03(\x06" "0)", &u, 1);
+    cas_work_text("", "cos(\x06" "1) = cos\x04" "2\x03(\x06" "0)-sin\x04" "2\x03(\x06" "0)", (cx[]){ u, c_mul(c_int(2), u) }, 2);
+    cas_work_text("", "sin(\x06" "1) = 2 sin(\x06" "0) cos(\x06" "0)", (cx[]){ u, c_mul(c_int(2), u) }, 2);
+    for(int i = 0; i < 2; i++) {
+        cx c[7], sum = ZERO;
+        int d = cas_poly(P[i], S, c, 6);
+        for(int j = 0; j <= d; j++) sum = c_add(sum, c_mul(c[j], c_mul(c_powi(sn, j), c_powi(cs, m[i] - j))));
+        cas_work(i ? "Bottom:" : "Top:", sum);
+        cas_work_text("Factorise:", "\x06" "0", i ? &D : &N, 1);
+    }
+    cas_work_text("So", "\x01\x06" "0\x02\x06" "1\x03", (cx[]){ N, D }, 2);
+    cas_work_text("Cancel:", "\x01\x06" "0\x02\x06" "1\x03", (cx[]){ n2, d2 }, 2);
+    if(has_fn(r, F_TAN)) cas_work_text(c_type(r) == C_ADD || c_type(r) == C_MUL ? "Divide by cos:" : "", "= \x06" "0", &r, 1);
+    else if(c_cmp(c_div(n2, d2), r)) cas_work_text("", "= \x06" "0", &r, 1);
+    cas_work("As required", 0);
+    if(cas_error) goto no;
+    return 1;
+no: cas_error = e0;
+    cas_work_trim(w0);
+    return -1;
+}
+
+/* EDXFIX2: a quotient in root x that has a bracket top and bottom: (x+4 root x+4)/(2 root x (root x+2)^2) is
+   1/(2 root x) (9MA0/01 Oct21 Q14); r itself when nothing cancels */
+static cx root_map(cx a, int s, int T, bool *ok)
+{
+    int64_t p, q;
+    if(c_type(a) == C_SYM && c_kind(a) == s) return c_powi(c_sym(T), 2);
+    if(c_free_of(a, s)) return a;
+    if(c_type(a) == C_POW && c_type(c_arg(a, 0)) == C_SYM && c_rational(c_arg(a, 1), &p, &q) && q <= 2) return c_powi(c_sym(T), (int)(q == 2 ? p : 2 * p));
+    if(c_type(a) == C_POW && c_integer(c_arg(a, 1), &p)) return c_powi(root_map(c_arg(a, 0), s, T, ok), (int)p);
+    if(c_type(a) != C_ADD && c_type(a) != C_MUL) { *ok = false; return a; }
+    cx r = c_type(a) == C_ADD ? ZERO : ONE;
+    for(int i = 0; i < c_n(a); i++) { cx t = root_map(c_arg(a, i), s, T, ok); r = c_type(a) == C_ADD ? c_add(r, t) : c_mul(r, t); }
+    return r;
+}
+/* a side that is tan u that way (its lines are written): how many tan u the cancelled bracket is 0 at (bad[]), where the
+   side has no value; -1: it is not one */
+int cas_ratio_tan(cx a, cx *u, double *bad, int max)
+{
+    int e0 = cas_error, w0 = cas_work_n(), m, n = 0, S = spare_sym(a, a, -1), C = spare_sym(a, a, S);
+    cx q[2], P, l;
+    *u = 0;
+    if(S < 0 || C < 0) return -1;
+    frac_split(a, &q[0], &q[1]);
+    if(c_is(q[1], 1)) return -1;
+    for(int k = 0; k < 2; k++) for(int i = 0; i < 2; i++) if(!ratio_angle(q[i], u)) return -1;
+    if(!*u) return -1;
+    cx hf = cas_simplify(c_div(*u, c_int(2))), dbl = c_mul(c_int(2), hf);
+    if(cas_error || c_cmp(dbl, *u)) goto no;
+    int x_ = cas_main_symbol(a);
+    if(x_ >= 0 && c_free_of(subst_expr(subst_expr(q[1], c_fn(F_SIN, dbl), ONE), c_fn(F_COS, dbl), ONE), x_)) *u = hf;      /* (4x alone: tan 2x) */
+    if(!(P = ratio_poly(ratio_map(q[1], *u, c_sym(S), c_sym(C)), S, C, &m)) || cas_error) goto no;
+    l = cas_solve(P, S);
+    cas_work_trim(w0);
+    if(cas_error || !l || c_type(l) != C_LIST) goto no;
+    for(int i = 0; i < c_n(l); i++) {
+        double x = cas_eval(c_arg(l, i), NULL);
+        if(!isfinite(x)) continue;                          /* (not real) */
+        if(n == max) goto no;
+        bad[n++] = x;
+    }
+    if(showthat_ratio(a, c_fn(F_TAN, *u)) == 1) return n;
+no: cas_error = e0;
+    cas_work_trim(w0);
+    return -1;
+}
+static bool root_in(cx a, int s)
+{
+    int64_t p, q;
+    if(c_type(a) == C_POW && c_type(c_arg(a, 0)) == C_SYM && c_kind(c_arg(a, 0)) == s && c_rational(c_arg(a, 1), &p, &q) && q == 2) return true;
+    for(int i = 0; i < c_n(a); i++) if(root_in(c_arg(a, i), s)) return true;
+    return false;
+}
+cx cas_root_cancel(cx r, int s)
+{
+    int e0 = cas_error, w0 = cas_work_n(), T = spare_sym(r, r, s);
+    bool ok = true;
+    if(!r || T < 0 || !root_in(r, s)) return r;
+    cx n, d, n1, d1, rn, rd, c[13], root = c_pow(c_sym(s), c_rat(1, 2));
+    frac_split(r, &rn, &rd);
+    n = cas_expand(root_map(rn, s, T, &ok)); d = cas_expand(root_map(rd, s, T, &ok));
+    if(!ok || cas_error) goto no;
+    int dn = cas_poly(n, T, c, 12), dd = cas_poly(d, T, c, 12);
+    if(cas_error || dn < 1 || dd < 1) goto no;
+    cx fn = cas_factor(n), fd = cas_factor(d), g = cas_simplify(c_div(fn, fd));
+    if(cas_error) goto no;
+    for(int i = 0; i < c_n(fn) && c_type(fn) == C_MUL; i++) {       /* (1/2 of the top: a 2 below) */
+        int64_t p, q;
+        if(c_rational(c_arg(fn, i), &p, &q) && q > 1) { fn = c_mul(fn, c_int(q)); fd = c_mul(c_int(q), fd); break; }
+    }
+    frac_split(g, &n1, &d1);
+    int en = cas_poly(cas_expand(n1), T, c, 12), ed = cas_poly(cas_expand(d1), T, c, 12);
+    if(cas_error || en < 0 || ed < 0 || dn - en < 1 || dn - en != dd - ed) goto no;
+    /* (only a bracket: x^(1/2) alone was cancelled before) */
+    if(c_type(rn) != C_ADD && c_type(rn) != C_MUL) goto no;
+    cx out = cas_subst(g, T, root);
+    double sv[S_COUNT];
+    for(int i = 0; i < S_COUNT; i++) sv[i] = NAN;
+    for(int k = 1; k <= 3; k++) {
+        sv[s] = 0.71 * k + 0.13;
+        double a = cas_eval(r, sv), b = cas_eval(out, sv);
+        if(!isfinite(a) || !isfinite(b) || fabs(a - b) > 1e-9 * (1 + fabs(a))) goto no;
+    }
+    if(cas_error || !c_cmp(out, r)) goto no;
+    cas_work("One fraction:", r);
+    cas_work_text("Factorise:", "\x01\x06" "0\x02\x06" "1\x03", (cx[]){ cas_subst(fn, T, root), cas_subst(fd, T, root) }, 2);
+    cas_work("Cancel:", out);
+    return out;
+no: cas_error = e0;
+    cas_work_trim(w0);
+    return r;
+}
+
+/* EDXFIX9: x=root(2x+5) to x^2-2x-5=0: one side is the root, the other has none: square both */
+static int showthat_root(cx l, cx r)
+{
+    int e0 = cas_error, i = has_half(c_arg(l, 0)) ? 0 : 1;
+    cx S = cas_simplify(c_powi(c_arg(l, i), 2)), O = c_powi(c_arg(l, 1 - i), 2), k = 0;
+    if(has_half(c_arg(l, i)) && !has_half(c_arg(l, 1 - i)) && !cas_error && !has_half(S))
+        k = cas_simplify(c_div(cas_expand(c_sub(S, O)), cas_expand(c_sub(c_arg(r, 0), c_arg(r, 1)))));
+    bool ok = k && !cas_error && !c_is(k, 0);
+    for(int q = 0; q < S_PI; q++) ok = ok && c_free_of(k, q);
+    cas_error = e0;
+    if(!ok) return -1;
+    cas_work("Start:", l);
+    cas_work("Square both sides:", c_rel(R_EQ, i ? O : S, i ? S : O));
+    cas_work("Rearrange:", r);
+    cas_work("As required", 0);
+    return 1;
+}
 int cas_showthat(cx l, cx r, int s, double *where)
 {
+    int w00 = cas_work_n();
     if(c_type(l) == C_REL || c_type(r) == C_REL) {
         int e0 = cas_error;
         /* equations: the same up to a constant factor */
@@ -1653,8 +2007,10 @@ int cas_showthat(cx l, cx r, int s, double *where)
         }
         if(cas_error || letters || c_is(k, 0)) {
             cas_error = e0;
-            int v = showthat_rearrange(l, r);                   /* V110MATHS1 */
-            return v >= 0 ? v : showthat_logs(l, r);            /* PFIX1 */
+            int v = showthat_root(l, r);
+            if(v < 0) v = showthat_rearrange(l, r);             /* V110MATHS1 */
+            if(v < 0) v = showthat_logs(l, r);                  /* PFIX1 */
+            return v >= 0 ? v : showthat_ln_product(l, r, s);
         }
         cas_work("Start:", l);
         cas_work("All on one side:", c_rel(R_EQ, L, ZERO));
@@ -1760,6 +2116,10 @@ int cas_showthat(cx l, cx r, int s, double *where)
         }
         cas_error = e0;
     }
+    if(v == 2 && cas_edx && cas_edx()) {    /* EDXFIX2 */
+        int w1 = cas_work_n();
+        if(showthat_ratio(l, r) == 1) { cas_work_drop(w00, w1 - w00); return 1; }
+    }
     if(v == 2) {
         cas_work("Not reached by algebra: equal at every value tried", 0);
         return 2;
@@ -1772,6 +2132,19 @@ int cas_showthat(cx l, cx r, int s, double *where)
         int e0 = cas_error;
         bool same = !c_cmp(cas_expand(c_neg(n1)), cas_expand(n2)) && !c_cmp(cas_expand(c_neg(d1)), cas_expand(d2));
         cas_error = e0;
+        /* EDXCALC: a bottom of 1-sin\xe5\xc2 is cos\xe5\xc2, said and written (the scheme's M1), and the other way round */
+        for(int f = F_SIN; cas_edx && cas_edx() && f <= F_COS && c_type(d1) == C_ADD && c_n(d1) == 2; f++) {
+            cx u = 0, k = 0;
+            for(int i = 0; i < 2; i++) {
+                cx t = c_neg(c_arg(d1, i));
+                int64_t two;
+                if(c_type(t) == C_POW && c_type(c_arg(t, 0)) == C_FN && c_kind(c_arg(t, 0)) == f && c_integer(c_arg(t, 1), &two) && two == 2) { u = c_arg(c_arg(t, 0), 0); k = c_arg(d1, 1 - i); }
+            }
+            if(!u || !c_is(k, 1)) continue;
+            cx o = c_powi(c_fn(f == F_SIN ? F_COS : F_SIN, u), 2);
+            cas_work_text("", "1 - \x06" "0 = \x06" "1", (cx[]){ c_powi(c_fn(f, u), 2), o }, 2);
+            cas_work_text("", "= \x01\x06" "0\x02\x06" "1\x03", (cx[]){ n1, o }, 2);
+        }
         if(rationalised && same) cas_work("Multiply top and bottom by -1:", r);     /* NOV0FIX3: 1-2n to 2n-1, as the target */
         else if(!same) cas_work(rationalised ? "Simplify:" : "Rearrange:", r);
     }
@@ -1953,10 +2326,40 @@ static cx zero_roots(cx d1, int s)
     if(!sol && !cas_error) sol = cas_solve_turn(g, s);          /* CQ1: a trig dy/dx: every root in one turn (WA1: Degree too, see cas_statpts) */
     return sol;
 }
+/* V110FMPURE: e with one ln(u): a + b ln(u) with a and b cancelled down (10(200-x) ln(200/(200-x)): dy/dx = 10 ln(..) - 10
+   came out over (200-x)^2, and its zero wasn't found) */
+static cx find_ln(cx e, int s)
+{
+    if(c_type(e) == C_FN && c_kind(e) == F_LN && !c_free_of(e, s)) return e;
+    for(int i = 0; i < c_n(e); i++) { cx r = find_ln(c_arg(e, i), s); if(r) return r; }
+    return 0;
+}
+static cx put_ln(cx e, cx ln, cx L)
+{
+    if(!c_cmp(e, ln)) return L;
+    if(!c_n(e)) return e;
+    if(c_type(e) == C_ADD || c_type(e) == C_MUL) { cx r = c_int(c_type(e) == C_ADD ? 0 : 1); for(int i = 0; i < c_n(e); i++) r = c_type(e) == C_ADD ? c_add(r, put_ln(c_arg(e, i), ln, L)) : c_mul(r, put_ln(c_arg(e, i), ln, L)); return r; }
+    if(c_type(e) == C_POW) return c_pow(put_ln(c_arg(e, 0), ln, L), put_ln(c_arg(e, 1), ln, L));
+    if(c_type(e) == C_FN) return c_fn(c_kind(e), put_ln(c_arg(e, 0), ln, L));
+    return e;
+}
+static int tree_size(cx e) { int n = 1; for(int i = 0; i < c_n(e); i++) n += tree_size(c_arg(e, i)); return n; }
+cx cas_log_tidy(cx e, int s)
+{
+    cx ln = cas_error ? 0 : find_ln(e, s), k[2];
+    if(!ln || !c_free_of(e, 20)) return e;
+    cx L = c_sym(20), g = put_ln(e, ln, L), t = cas_together(g), top = t ? cas_top(t) : 0;
+    if(!top || cas_error || find_ln(g, s)) { cas_error = 0; return e; }
+    cx bot = cas_simplify(c_div(top, t));
+    if(cas_poly(top, 20, k, 1) != 1 || cas_error) { cas_error = 0; return e; }
+    cx a = cas_quot_tidy(cas_simplify(c_div(k[0], bot)), s), b = cas_quot_tidy(cas_simplify(c_div(k[1], bot)), s), r = c_add(a, c_mul(b, ln));
+    if(cas_error) { cas_error = 0; return e; }
+    return tree_size(r) < tree_size(e) ? r : e;
+}
 static cx statpts_(cx f, int s)
 {
     /* UX4: written as a mark scheme has it: dy/dx, where it is 0, each point with y and its nature */
-    cx d1 = cas_simplify(cas_diff(f, s));
+    cx d1 = cas_log_tidy(cas_simplify(cas_diff(f, s)), s);
     if(cas_error) return 0;
     cas_work("dy/dx =", d1);
     cx sol = zero_roots(d1, s);
@@ -1969,6 +2372,16 @@ static cx statpts_(cx f, int s)
         cx a = c_arg(sol, i);
         if(!c_free_of(a, S_I) || cas_undefined_at(f, s, a)) continue;     /* UX3: x=0 from e^x/x's top (x^2-x): not in the domain */
         xs[nx++] = a;
+    }
+    if(nx && cas_edx && cas_edx()) {             /* EDXCALC: how it was solved: -2(x+1)(x-4) = 0 (Edexcel 9MA0/01 Jun24 Q5b: "calculator only" is not enough) */
+        int e0 = cas_error;
+        cx nu, de, c[4];
+        frac_split(d1, &nu, &de);
+        if(!cas_error && cas_poly(nu, s, c, 3) >= 2) {
+            cx fa = cas_factor(nu);
+            if(!cas_error && c_type(fa) != C_ADD) cas_work_text("", "\x06" "0 = 0", &fa, 1);
+        }
+        cas_error = e0;
     }
     if(nx) {                                        /* "dy/dx = 0: x = -1 or x = 3" */
         char t[100];
@@ -2298,8 +2711,47 @@ cx cas_solve_more(cx eq, int s)
 /* f'(x) from first principles. h is worked as H and shown as "h" */
 static int shown_sym;
 static cx shown(cx a) { return cas_subst(a, shown_sym, c_sym(S_F0)); }
+/* EDXCALC: k sin(ax+b) or k cos(ax+b), by the compound angle formula and the two small-angle limits; 0: not that */
+static cx firstp_trig(cx f, int s)
+{
+    cx k = ONE, g = f;
+    if(c_type(f) == C_MUL) {
+        g = 0;
+        for(int i = 0; i < c_n(f); i++) {
+            cx a = c_arg(f, i);
+            if(c_free_of(a, s)) k = c_mul(k, a);
+            else if(g) return 0;
+            else g = a;
+        }
+    }
+    if(!g || c_type(g) != C_FN || (c_kind(g) != F_SIN && c_kind(g) != F_COS)) return 0;
+    bool sn = c_kind(g) == F_SIN;
+    cx u = c_arg(g, 0), m = cas_simplify(cas_diff(u, s));
+    if(cas_error || !c_free_of(m, s) || c_is(m, 0)) return 0;
+    cas_slot_name[0] = "h";
+    cx h = c_mul(m, c_sym(S_F0)), S = c_fn(F_SIN, u), C = c_fn(F_COS, u), Sh = c_fn(F_SIN, h), Ch = c_fn(F_COS, h);
+    if(cas_angle_unit) cas_work("Angles in radians", 0);
+    cx fh = cas_subst(f, s, c_add(c_sym(s), c_sym(S_F0)));
+    cas_work("f(x+h)=", fh);
+    bool one = c_is(k, 1);
+    char t[120];
+    char const *op = sn ? "+" : "-", *o = one ? "" : "\x06" "0(", *c = one ? "" : ")";
+    snprintf(t, sizeof t, "= %s\x06" "1 \x06" "2 %s \x06" "3 \x06" "4%s", o, op, c);
+    cx ref[5] = { k, sn ? S : C, Ch, sn ? C : S, Sh };
+    cas_work_text("", t, ref, 5);
+    snprintf(t, sizeof t, "f(x+h)-f(x) = %s\x06" "1 \x06" "2 %s \x06" "3 \x06" "4 - \x06" "1%s", o, op, c);
+    cas_work_text("", t, ref, 5);
+    snprintf(t, sizeof t, "\x01" "f(x+h)-f(x)\x02h\x03 = %s\x06" "1\x01\x06" "2 - 1\x02h\x03 %s \x06" "3\x01\x06" "4\x02h\x03%s", o, op, c);
+    cas_work_text("", t, ref, 5);
+    cas_work_text("As h\xe6\x9e" "0:", "\x01\x06" "0\x02h\x03 \xe6\x9e \x06" "1, \x01\x06" "2 - 1\x02h\x03 \xe6\x9e 0", (cx[]){ Sh, m, Ch }, 3);
+    cx r = cas_simplify(c_mul(c_mul(k, m), sn ? C : c_neg(S)));
+    if(cas_error) return 0;
+    cas_work(s == S_X ? "So dy/dx=" : "So the gradient=", r);
+    return r;
+}
 cx cas_firstp(cx f, int s)
 {
+    { cx t = cas_has_trig(f, s) ? firstp_trig(f, s) : 0; if(t || cas_error) return t; }
     int H = 7;
     if(!c_free_of(f, H) || s == H) H = S_F0;
     shown_sym = H;
@@ -2312,7 +2764,7 @@ cx cas_firstp(cx f, int s)
     cas_work("Divide by h:", shown(q));
     cx r = cas_simplify(cas_subst(q, H, ZERO));
     if(cas_error) return 0;
-    cas_work("As h\xe6\x9e" "0:", r);
+    cas_work(!(cas_edx && cas_edx()) ? "As h\xe6\x9e" "0:" : s == S_X ? "As h\xe6\x9e" "0: dy/dx=" : "As h\xe6\x9e" "0: gradient=", r);
     return r;
 }
 
@@ -2580,6 +3032,7 @@ static struct {
     bool piece[RG_N];               /* f defined between node i and i+1 */
     ivl_t out[2 * RG_N]; int nout;  /* the range */
     ivl_t dom[RG_N]; int ndom;      /* the domain (within a..b) */
+    bool many;                      /* two pieces share values: not one-to-one */
 } RG;
 static void rg_domain_line(char const *label);
 static bool rg_was;                 /* EDXALG: AQA's inverse and composite keep their lines: no range where there was none */
@@ -2622,20 +3075,50 @@ static void rg_sing(cx e, int s, cx *pts, int *n, int depth)
     for(int i = 0; i < c_n(e); i++) rg_sing(c_arg(e, i), s, pts, n, depth + 1);
 }
 
-/* f as x -> p from one side (side -1 from the left, 1 from the right; p infinite: x -> p) */
-static int rg_side(cx f, int s, double p, int side, double *L)
+/* f as x -> p from one side (side -1 from the left, 1 from the right; p infinite: x -> p): 0 to a number L, 1 or -1 to
+   infinity, 2 not told. A logarithm is slow (3-1/(ln x-2) goes to 3 as x -> 0, and is 3.04 at 1E-9): then from 1E-37 to
+   1E-300 away, each twice as many powers of 10 as the one before */
+static bool rg_slow;
+/* four values nearer and nearer, what they tell: as rg_side, or 3: not there yet, L where their steps lead */
+static __attribute__((noinline)) int rg_tell(cx f, int s, double p, int side, int far, double tol, double *v, double *L)
 {
-    double v[4];
+    static int16_t const e[3][4] = { { -3, -5, -7, -9 }, { 2, 4, 6, 8 }, { 38, 75, 150, 300 } };
+    bool fin = isfinite(p);
+    double k = fin ? side * fmax(1, fabs(p)) : p > 0 ? 1 : -1;
     for(int i = 0; i < 4; i++) {
-        double x = isfinite(p) ? p + side * fmax(1, fabs(p)) * pow(10, -3 - 2 * i) : p > 0 ? pow(10, 2 + 2 * i) : -pow(10, 2 + 2 * i);
-        v[i] = f_at(f, s, x);
+        int g = far ? fin ? -e[2][i] : e[2][i] : e[!fin][i];
+        v[i] = f_at(f, s, (fin ? p : 0) + k * pow(10, g));
     }
     if(isinf(v[3]) && !isnan(v[2])) return v[3] > 0 ? 1 : -1;
     if(!isfinite(v[1]) || !isfinite(v[2]) || !isfinite(v[3])) return 2;
-    double d1 = v[2] - v[1], d2 = v[3] - v[2];
-    if(fabs(d2) <= 1e-6 * (1 + fabs(v[3]))) { *L = v[3]; return 0; }
-    if((d1 > 0) == (d2 > 0) && fabs(d2) >= 0.5 * fabs(d1)) return d2 > 0 ? 1 : -1;
-    if(!rg_was && fabs(d2) <= 0.2 * fabs(d1)) { double r = d2 / d1; *L = v[3] + d2 * r / (1 - r); return 0; }     /* EDXALG: 5/(2x-9), still 2.5E-8 away */
+    double d1 = v[2] - v[1], d2 = v[3] - v[2], r = d2 / d1;
+    *L = v[3];
+    if(fabs(d2) <= tol * (1 + fabs(v[3]))) return 0;
+    if(r >= (far ? 1.2 : 4)) return d2 > 0 ? 1 : -1;
+    *L += d2 * r / (1 - r);
+    return fabs(r) <= 0.2 ? 3 : far && !(r > 0 && r < 0.75) ? 2 : 4;
+}
+static int rg_side(cx f, int s, cx at, double p, int side, double *L)
+{
+    double v[4];
+    bool fin = isfinite(p);
+    rg_slow = false;
+    int k = rg_tell(f, s, p, side, 0, 1e-6, v, L), e0 = cas_error;
+    if(k == 3) {
+        if(rg_was) return 2;
+        double w = !fin || p == 0 ? f_at(f, s, fin ? side * 1e-60 : p > 0 ? 1e60 : -1e60) : NAN;     /* EDXALG: 5/(2x-9), still 2.5E-8 away */
+        if(fabs(w - *L) < 1e-3) *L = w;             /* (rt x+2)/(2rt x-3): 0.5000026 without it */
+        return 0;
+    }
+    if(k != 4) return k;
+    if(fin && p != 0) f = cas_simplify(cas_subst(f, s, c_add(at, c_sym(s))));
+    if(cas_error) { cas_error = e0; return 2; }
+    k = rg_tell(f, s, fin ? 0 : p, side, 1, 1e-9, v, L);
+    if(k < 3) return k;
+    for(int q = 1; q < 7; q++) {                    /* a simple number that the values go to at that rate */
+        double c = round(*L * q) / q;
+        if(fabs(c - *L) < 1e-3 && fabs((v[3] - c) / (v[2] - c) - (v[2] - c) / (v[1] - c)) < 0.02) { *L = c; rg_slow = true; return 0; }
+    }
     return 2;
 }
 /* the limit's exact value where it can (else the decimal) */
@@ -2643,17 +3126,18 @@ static cx rg_limval(cx f, int s, cx at, double p, double L, int side)
 {
     int e0 = cas_error, w0 = cas_work_n();
     cx r = 0;
-    if(at) r = cas_limit(f, s, at);
+    if(rg_slow) ;
+    else if(at) r = cas_limit(f, s, at);
     else { int st = 2; r = cas_limit_inf(f, s, side, &st); if(st) r = 0; }
     if(cas_error || (r && !(fabs(cas_eval(r, NULL) - L) <= 1e-6 * (1 + fabs(L))))) { cas_error = e0; r = 0; }
-    if(!r && at) { r = cas_limit_num(f, s, at); if(cas_error || (r && !(fabs(cas_eval(r, NULL) - L) <= 1e-6 * (1 + fabs(L))))) { cas_error = e0; r = 0; } }
+    if(!r && at && !rg_slow) { r = cas_limit_num(f, s, at); if(cas_error || (r && !(fabs(cas_eval(r, NULL) - L) <= 1e-6 * (1 + fabs(L))))) { cas_error = e0; r = 0; } }
     cas_work_trim(w0);
     (void)p;
     if(!r) {
         if(fabs(L) < 1e-6) L = 0;
         if(fabs(L - round(L)) < 1e-6 * (1 + fabs(L))) L = round(L);
-        if(L == floor(L) && fabs(L) < 1e9) r = c_int((int64_t)L);
-        else r = c_flt(L);
+        for(int q = 1; q < 7 && !r && fabs(L) < 1e9; q++) if(fabs(L * q - round(L * q)) < 1e-12 * (1 + fabs(L))) r = c_rat((int64_t)round(L * q), q);
+        if(!r) r = c_flt(L);
     }
     return r;
 }
@@ -2767,8 +3251,8 @@ static bool rg_run2(cx f, int s, cx a, cx b)
             }
         }
         double L = 0;
-        if(i > 0) { RG.lk[i] = rg_side(f, s, p, isfinite(p) ? -1 : 1, &L); if(!RG.lk[i]) RG.lv[i] = rg_limval(f, s, RG.x[i], p, L, 1); }
-        if(i < n - 1) { RG.rk[i] = rg_side(f, s, p, isfinite(p) ? 1 : -1, &L); if(!RG.rk[i]) RG.rv[i] = rg_limval(f, s, RG.x[i], p, L, -1); }
+        if(i > 0) { RG.lk[i] = rg_side(f, s, RG.x[i], p, isfinite(p) ? -1 : 1, &L); if(!RG.lk[i]) RG.lv[i] = rg_limval(f, s, RG.x[i], p, L, 1); }
+        if(i < n - 1) { RG.rk[i] = rg_side(f, s, RG.x[i], p, isfinite(p) ? 1 : -1, &L); if(!RG.rk[i]) RG.rv[i] = rg_limval(f, s, RG.x[i], p, L, -1); }
     }
     /* each piece: defined at its middle?, its values, checked by values inside */
     int no = 0, nd = 0;
@@ -2788,7 +3272,7 @@ static bool rg_run2(cx f, int s, cx a, cx b)
         if(fin < 25) return rg_fail("f is undefined in places");
         RG.piece[i] = true;
         cx v1, v2; double d1v, d2v; bool c1, c2;
-        if(!rg_end(i, 1, &v1, &d1v, &c1) || !rg_end(i + 1, -1, &v2, &d2v, &c2)) return rg_fail("f has no limit at an end: give From, To");
+        if(!rg_end(i, 1, &v1, &d1v, &c1) || !rg_end(i + 1, -1, &v2, &d2v, &c2)) return rg_fail("Can't tell where f goes at an\nend: give From, To");
         ivl_t *o = &RG.out[no++];
         if(d1v <= d2v) *o = (ivl_t){ v1, v2, d1v, d2v, c1, c2 };
         else *o = (ivl_t){ v2, v1, d2v, d1v, c2, c1 };
@@ -2808,6 +3292,10 @@ static bool rg_run2(cx f, int s, cx a, cx b)
         RG.dom[nd++] = (ivl_t){ RG.x[i], RG.x[i], RG.xv[i], RG.xv[i], true, true };
     }
     if(!no) return rg_fail(a || b ? "f is undefined from From to To" : "f is undefined for every x");
+    for(int i = 0; i < no; i++) for(int j = 0; j < i; j++) {
+        double t = fmin(RG.out[i].hv, RG.out[j].hv), l = fmax(RG.out[i].lv, RG.out[j].lv);
+        if(t > l && !rg_same(t, l)) RG.many = true;
+    }
     RG.nout = ivl_merge(RG.out, no);
     RG.ndom = ivl_merge(RG.dom, nd);
     return true;
@@ -2918,20 +3406,27 @@ static void rg_summary(char const *fname, char const *sname, bool ends_given)
     tb_put("Interval:", &b);
     rg_extreme_line(0, sname, sname);
     rg_extreme_line(1, sname, sname);
-    /* the given ends where f is undefined: left out */
-    int nu = 0, ui[2];
-    if(ends_given) {
-        if(RG.x[0] && !RG.def[0]) ui[nu++] = 0;
-        if(RG.x[RG.n - 1] && !RG.def[RG.n - 1]) ui[nu++] = RG.n - 1;
-    }
-    if(nu) {
+    /* the given ends, and the x between them, where f is undefined: left out; an end left open is the question's own */
+    bool out = false;
+    for(int k = 0; k < 2 && ends_given; k++) {
+        int nu = 0, ui[RG_N];
+        for(int i = 0; i < RG.n; i++) {
+            bool end = !i || i == RG.n - 1;
+            if(RG.def[i] || !RG.x[i] || (!end && !(RG.piece[i - 1] && RG.piece[i]))) continue;
+            if((end && rg_open & (i ? 2 : 1)) != !k) continue;
+            ui[nu++] = i;
+        }
+        if(!nu || nu > 4) continue;
+        out = true;
         memset(&b, 0, sizeof b);
-        tb(&b, (!(ui[0] == 0) || rg_open & 1) && (ui[nu - 1] == 0 || rg_open & 2) ? "Not in the domain: x = " : "f is undefined at x = "); tbv(&b, RG.x[ui[0]]);
-        if(nu > 1) { tb(&b, " and x = "); tbv(&b, RG.x[ui[1]]); }
+        tb(&b, k ? "f is undefined at x = " : "Not in the domain: x = ");
+        for(int i = 0; i < nu; i++) { if(i) tb(&b, i == nu - 1 ? " and x = " : ", "); tbv(&b, RG.x[ui[i]]); }
         tb_put("", &b);
+    }
+    if(out) {
         memset(&b, 0, sizeof b);
         tb(&b, "The range is for ");
-        tb_ineq(&b, &RG.dom[0], "x");
+        tb_list(&b, RG.dom, RG.ndom, "x");
         tb_put("", &b);
     }
     for(int i = 0; i < RG.n; i++) {
@@ -2948,6 +3443,12 @@ static void rg_summary(char const *fname, char const *sname, bool ends_given)
     }
 }
 
+/* EDXFIX9: two x between a and b give one value (sin x with no end: round and round) */
+bool cas_many_to_one(cx f, int s, cx a, cx b)
+{
+    if(rg_run(f, s, a, b)) return RG.many;
+    return !(a && b) && cas_has_trig(f, s) && fabs(f_at(f, s, 1e6)) < 1e4;
+}
 /* f's range for a <= x <= b (0: no end that way). 0 when there is none (cas_range_why says why) */
 cx cas_fnrange(cx f, int s, cx a, cx b)
 {
@@ -3570,7 +4071,10 @@ static void vcross(cx const *a, cx const *b, cx *o)
 }
 static cx vlen(cx const *a) { return cas_simplify(c_sqrt(vdot(a, a))); }
 
-/* the angle between u and v: cos, then the angle (degrees) */
+/* the angle between u and v: cos, then the angle (degrees). EDXFIX2: and the triangle's angle when they are AB and BC,
+   one after the other (9MA0/01 Oct21 Q6b: cos ABC is 9/10, the vectors as printed give -9/10) */
+bool cas_vangle_corner;
+double cas_vangle_other;
 cx cas_vangle(cx u, cx v)
 {
     cx a[3], b[3];
@@ -3582,10 +4086,18 @@ cx cas_vangle(cx u, cx v)
     cas_work("|b|=", lb);
     cx c = cas_simplify(c_div(d, c_mul(la, lb)));
     cas_work("cos\xe6\x47=a.b/(|a||b|)=", c);
+    cas_vangle_other = 0;
     double cv = cas_eval(c, NULL);
     if(!isfinite(cv)) return c;
     double deg = acos(cv > 1 ? 1 : cv < -1 ? -1 : cv) * 180 / M_PI;
     cas_work(fabs(cv) < 1e-12 ? "a.b=0: perpendicular" : "\xe6\x47 (degrees)=", fabs(cv) < 1e-12 ? 0 : c_flt(deg));
+    if(!cas_vangle_corner && fabs(cv) >= 1e-12) {
+        cas_work("\xe6\x47 is between a and b drawn from the same point", 0);
+        cas_work("If a=AB and b=BC, turn AB round (BA) for angle ABC:", 0);
+        cas_work("cos ABC=-cos\xe6\x47=", cas_simplify(c_neg(c)));
+        cas_work("Angle ABC=180-\xe6\x47=", c_flt(180 - deg));
+        cas_vangle_other = 180 - deg;
+    }
     return c_flt(deg);
 }
 
@@ -3793,6 +4305,7 @@ char const *cas_pcart_why;               /* UX7: the eliminations tried, when no
 /* PFIX4: a number as Casio text: -1/4 as a minus and a fraction; false when it is not a fraction or whole */
 cx cas_subst_expr(cx a, cx from, cx to) { return subst_expr(a, from, to); }
 bool (*cas_edx)(void);
+bool (*cas_gcse)(void);
 static bool num_text(cx v, char *t, int size)
 {
     int64_t p, q;
@@ -3877,11 +4390,63 @@ static bool exp_of(cx a, int t)
     return false;
 }
 
+/* EDXFIX2: x and y fractions in t whose curve is a circle (9MA0/01 Oct21 Q13: (x-3)^2+y^2=4), found from three of its
+   points and then shown for every t */
+static bool has_fn(cx a, int f);
+static cx pcart_circle(cx x, cx y, int t)
+{
+    int e0 = cas_error, w0 = cas_work_n(), n = 0;
+    cx c[2], p[3][2], z = c_list((cx[]){ x, y }, 2);
+    for(int q = 0; q <= S_PI; q++) if(q != t && !c_free_of(z, q)) return 0;
+    if(any_trig(x) || any_trig(y) || has_fn(x, F_LN) || has_fn(y, F_LN) || exp_of(x, t) || exp_of(y, t) || has_half(x) || has_half(y)) return 0;
+    x = cas_together(x); y = cas_together(y);
+    if(cas_poly(x, t, c, 1) >= 0 || cas_poly(y, t, c, 1) >= 0) { cas_error = e0; return 0; }
+    for(int k = 0; k < 6 && n < 3; k++) {
+        p[n][0] = cas_simplify(cas_subst(x, t, c_int(k))); p[n][1] = cas_simplify(cas_subst(y, t, c_int(k)));
+        if(cas_error) { cas_error = 0; continue; }
+        int64_t a, b;
+        if(c_rational(p[n][0], &a, &b) && c_rational(p[n][1], &a, &b)) n++;
+    }
+    cx sq[3], D = ZERO, h = ZERO, v = ZERO;
+    if(n < 3) goto no;
+    for(int i = 0; i < 3; i++) sq[i] = c_add(c_powi(p[i][0], 2), c_powi(p[i][1], 2));
+    for(int i = 0; i < 3; i++) {
+        int j = (i + 1) % 3, k = (i + 2) % 3;
+        D = c_add(D, c_mul(p[i][0], c_sub(p[j][1], p[k][1])));
+        h = c_add(h, c_mul(sq[i], c_sub(p[j][1], p[k][1])));
+        v = c_add(v, c_mul(sq[i], c_sub(p[k][0], p[j][0])));
+    }
+    if(cas_error || c_is(D, 0)) goto no;
+    D = c_mul(c_int(2), D);
+    h = cas_simplify(c_div(h, D)); v = cas_simplify(c_div(v, D));
+    cx r2 = cas_simplify(c_add(c_powi(c_sub(p[0][0], h), 2), c_powi(c_sub(p[0][1], v), 2)));
+    cx U = c_sub(c_sym(23), h), V = c_sub(c_sym(24), v), a = cas_together(c_sub(x, h)), b = cas_together(c_sub(y, v)), an, ad, bn, bd;
+    if(cas_error || !c_is(cas_simplify(c_sub(cas_together(c_add(c_powi(a, 2), c_powi(b, 2))), r2)), 0)) goto no;
+    frac_split(a, &an, &ad); frac_split(b, &bn, &bd);
+    cas_work("From three points on it, a circle:", c_rel(R_EQ, c_add(c_powi(U, 2), c_powi(V, 2)), r2));
+    cas_work("Show it for every t", 0);
+    if(!c_is(h, 0)) cas_work_text("", "\x06" "0 = \x06" "1 = \x06" "2", (cx[]){ U, c_raw(C_ADD, (cx[]){ x, c_neg(h) }, 2), a }, 3);
+    if(!c_is(v, 0)) cas_work_text("", "\x06" "0 = \x06" "1 = \x06" "2", (cx[]){ V, c_raw(C_ADD, (cx[]){ y, c_neg(v) }, 2), b }, 3);
+    if(!c_cmp(ad, bd)) {
+        cx top = cas_expand(c_add(c_powi(an, 2), c_powi(bn, 2)));
+        cx lhs = c_add(c_powi(U, 2), c_powi(V, 2));
+        cas_work_text("Square and add:", "\x06" "0 = \x01(\x06" "1)\x04" "2\x03+(\x06" "2)\x04" "2\x03\x02(\x06" "3)\x04" "2\x03\x03", (cx[]){ lhs, an, bn, ad }, 4);
+        cas_work_text("Expand the top:", "\x01\x06" "0\x02(\x06" "1)\x04" "2\x03\x03", (cx[]){ top, ad }, 2);
+        cas_work_text("Factorise:", "\x01\x06" "2(\x06" "1)\x04" "2\x03\x02(\x06" "1)\x04" "2\x03\x03 = \x06" "2", (cx[]){ top, ad, r2 }, 3);
+    }
+    if(cas_error) goto no;
+    return c_rel(R_EQ, c_add(c_powi(U, 2), c_powi(V, 2)), r2);
+no: cas_error = e0;
+    cas_work_trim(w0);
+    return 0;
+}
+
 static cx ln_powers(cx a);
 cx cas_pcart(cx x, cx y, int t)
 {
     int X = 23, Y = 24;
     cas_pcart_why = NULL;
+    if(cas_edx && cas_edx()) { cx q = pcart_circle(x, y, t); if(q) return q; }
     {   /* EDXALG: x = a + b tan t, y in tan t and sec\xe5\xc2t: sec\xe5\xc2t = 1 + tan\xe5\xc2t (9MA0/02 Jun22 Q16b) */
         cx tn = c_fn(F_TAN, c_sym(t)), xt = subst_expr(x, tn, c_sym(10)), cc[2];
         int e0 = cas_error;
@@ -4027,6 +4592,18 @@ cx cas_parea(cx x, cx y, int t, cx t1, cx t2)
     cas_work("Integral:", F);
     cx A = cas_simplify(c_sub(cas_subst(F, t, t2), cas_subst(F, t, t1)));
     cas_work("Between the limits:", A);
+    /* below 0: the curve runs right to left as t goes up, or it is under the axis. The area is its size, when y dx/dt
+       keeps one sign (an ellipse once round too) */
+    if(A && !cas_error && cas_eval(A, NULL) < 0) {
+        double l = cas_eval(t1, NULL), w = (cas_eval(t2, NULL) - l) / 200;
+        bool up = false;
+        for(int i = 1; i < 200; i++) if(f_at(f, t, l + w * i) * w > 1e-9) up = true;
+        if(up) cas_work("Part counts as + and part as -: not one area", 0);
+        else {
+            cas_work("It is minus: x goes right to left, or the curve is below the x-axis", 0);
+            cas_work("Area=", A = cas_simplify(c_neg(A)));
+        }
+    }
     return A;
 }
 
@@ -4038,6 +4615,10 @@ cx cas_fixedpt(cx g, int s, cx x0, int n, int first)
 {
     double sv[S_COUNT], x = cas_eval(x0, NULL);
     for(int i = 0; i < S_COUNT; i++) sv[i] = NAN;
+    if(c_type(g) == C_REL) {                            /* EDXFIX9: x=sqrt(2x+5), as printed */
+        if(c_cmp(c_arg(g, 0), c_sym(s))) return 0;
+        g = c_arg(g, 1);
+    }
     if(!isfinite(x) || n < 1 || n > 30) return 0;
     cx vals[31];
     int k = 0;
@@ -4061,11 +4642,18 @@ cx cas_fixedpt(cx g, int s, cx x0, int n, int first)
             cas_work_text("", t, (cx[]){ c_flt(was), c_flt(x) }, 2);
         }
     }
+    bool gcse = gcse_on();         /* (GCSE's iteration has no g': only whether it has settled) */
     cx d = cas_simplify(cas_diff(g, s));
-    cas_work("g'(x)=", d);
+    if(!gcse) cas_work("g'(x)=", d);
     sv[s] = x;
-    double gd = cas_eval(d, sv);
-    if(isfinite(gd)) {
+    double gd = k > n ? cas_eval(d, sv) : NAN;           /* (it stopped: nothing to say of where it goes) */
+    if(gcse && k > n) {                         /* GCSE: no gradient, no diagram: do the values settle */
+        double y = x;
+        int m = 0;
+        for(; m < 2000 && isfinite(y); m++) { sv[s] = y; double z = cas_eval(g, sv); if(fabs(z - y) < 1e-11 * (1 + fabs(z))) break; y = z; }
+        cas_work(m < 2000 && isfinite(y) ? "The values settle on a root" : "The values do not settle: try another rearrangement", 0);
+    }
+    else if(isfinite(gd)) {
         cas_work("g' at the last value=", c_flt(gd));
         cas_work(fabs(gd) < 1 ? "|g'|<1 there: it converges" : "|g'|>1 there: it diverges (try another rearrangement)", 0);
         cas_work(gd > 0 ? "g'>0: a staircase diagram" : "g'<0: a cobweb diagram", 0);
@@ -4073,6 +4661,17 @@ cx cas_fixedpt(cx g, int s, cx x0, int n, int first)
     if(k >= 2) {
         double a = c_float(vals[k - 2]), b = c_float(vals[k - 1]);
         if(fabs(a - b) < 1e-9 * (1 + fabs(b))) cas_work("The values have settled: the root to this accuracy", 0);
+        else if((gcse || (cas_edx && cas_edx())) && isfinite(gd) && fabs(gd) < 1) {      /* EDXCALC: "it converges" beside a value that has not */
+            double y = b;
+            int m = 0;
+            for(; m < 2000 && isfinite(y); m++) { sv[s] = y; double z = cas_eval(g, sv); if(fabs(z - y) < 1e-11 * (1 + fabs(z))) { y = z; break; } y = z; }
+            if(m < 2000 && isfinite(y)) {
+                char t[80];
+                snprintf(t, sizeof t, "Not settled yet: more steps go to \x06" "0 = %.3f (3 d.p.)", y + (y < 0 ? -1e-10 : 1e-10));
+                for(char *p = t; *p; p++) if(*p == '-') *p = '\x87';
+                cas_work_text("", t, (cx[]){ c_flt(y) }, 1);
+            }
+        }
     }
     /* NOV3FIX2: "an interval of width 0.001" (AQA 7357/1 Jun21 Q7d): the first two values next to each other in one
        0.001 step, the root's step found by x - g(x) changing sign at its ends (a staircase never has the root between them) */
@@ -4145,6 +4744,74 @@ static int transf_fn(cx f, cx g, int s)
     if(!c_is(a, 1)) cas_work("Stretch parallel to the y-axis, scale factor", a);
     cas_work(c_is(a, 1) ? "Translation by the vector" : "then translation by the vector", c_list((cx[]){ cas_simplify(c_neg(c)), d }, 2));
     return c_is(a, 1) ? 1 : 7;
+}
+
+/* V110MATHS3: "describe a sequence of two transformations" (1/x to 3/(x-4), 7357/3 Jun25 Q9a; cos x to 5cos 2x):
+   g = a f(x+c)+d, c where f''/f' and g''/g' agree (a and d drop out), or a f(bx)+d with a simple b; a and d from two
+   points, then the whole checked exactly */
+static bool transf_ad(cx f, cx g, int s, cx *a, cx *d)
+{
+    int e0 = cas_error;
+    for(int t = 0; t < 2; t++) {                    /* (two pairs: one can be outside the domain) */
+        cx p = c_rat(t ? 53 : 3, 10), q = c_rat(t ? 93 : 13, 10);
+        cx f1 = cas_simplify(cas_subst(f, s, p)), f2 = cas_simplify(cas_subst(f, s, q)), g1 = cas_simplify(cas_subst(g, s, p)), g2 = cas_simplify(cas_subst(g, s, q));
+        cx df = cas_error ? 0 : cas_simplify(c_sub(f2, f1));
+        if(cas_error || c_is(df, 0) || !isfinite(cas_eval(df, NULL)) || !isfinite(cas_eval(g1, NULL)) || !isfinite(cas_eval(g2, NULL))) { cas_error = e0; continue; }
+        double av = cas_eval(c_div(c_sub(g2, g1), df), NULL);
+        cx A = 0;
+        for(int q1 = 1; q1 <= 12 && !A; q1++) if(fabs(av * q1 - round(av * q1)) < 1e-9) A = c_rat((int64_t)round(av * q1), q1);
+        if(!A || c_is(A, 0)) return false;
+        cx r = cas_simplify(cas_expand(c_sub(g, c_mul(A, f))));
+        if(!cas_error && letters_free(r, s)) { *a = A; *d = r; return true; }
+        /* (1/x and roots don't cancel by expanding: the difference is the same number at three places) */
+        double v = cas_eval(cas_subst(r, s, p), NULL), w = cas_eval(cas_subst(r, s, c_rat(67, 10)), NULL), z = cas_eval(cas_subst(r, s, c_rat(81, 10)), NULL);
+        cas_error = e0;
+        if(!isfinite(v) || !isfinite(w) || !isfinite(z) || fabs(v - w) > 1e-9 || fabs(v - z) > 1e-9) return false;
+        for(int q1 = 1; q1 <= 12; q1++) if(fabs(v * q1 - round(v * q1)) < 1e-8) { *a = A; *d = c_rat((int64_t)round(v * q1), q1); return true; }
+        return false;
+    }
+    return false;
+}
+static void transf_say(cx a, bool then)
+{
+    char const *w = then ? "then stretch parallel to the y-axis, scale factor" : "Stretch parallel to the y-axis, scale factor";
+    if(c_is(a, 1)) return;
+    if(c_is(a, -1)) { cas_work(then ? "then reflection in the x-axis" : "Reflection in the x-axis", 0); return; }
+    cas_work(w, a);
+}
+static int transf_two(cx f, cx g, int s)
+{
+    int e0 = cas_error;
+    cx a, d, x0 = c_rat(7, 10), C = c_sym(S_F0 + 1);
+    cx f1 = cas_simplify(cas_diff(f, s)), g1 = cas_simplify(cas_diff(g, s));
+    cx hf = cas_error || c_is(f1, 0) || c_is(g1, 0) ? 0 : cas_simplify(c_div(cas_diff(f1, s), f1)), hg = hf ? cas_simplify(c_div(cas_diff(g1, s), g1)) : 0;
+    if(hf && !cas_error && !c_free_of(hf, s)) {
+        cx sol = cas_solve(c_sub(cas_simplify(cas_subst(hf, s, c_add(x0, C))), cas_simplify(cas_subst(hg, s, x0))), S_F0 + 1);
+        for(int i = 0; !cas_error && sol && c_type(sol) == C_LIST && i < c_n(sol); i++) {
+            cx c = c_arg(sol, i);
+            if(!c_free_of(c, S_I) || c_is(c, 0) || !isfinite(cas_eval(c, NULL))) continue;
+            if(!transf_ad(cas_subst(f, s, c_add(c_sym(s), c)), g, s, &a, &d)) { cas_error = e0; continue; }
+            cas_work("g(x)=a f(x+c)+d with c=", c);
+            transf_say(a, false);
+            cas_work("then translation by the vector", c_list((cx[]){ cas_simplify(c_neg(c)), d }, 2));
+            return c_is(a, 1) ? 1 : c_is(a, -1) ? 12 : 7;
+        }
+    }
+    cas_error = e0;
+    static int8_t const bs[][2] = { { 2, 1 }, { 3, 1 }, { 4, 1 }, { 1, 2 }, { 1, 3 }, { 1, 4 }, { 5, 1 }, { 6, 1 }, { -1, 1 }, { -2, 1 } };
+    for(int i = 0; i < (int)(sizeof bs / sizeof *bs); i++) {
+        cx b = c_rat(bs[i][0], bs[i][1]);
+        cas_error = e0;
+        if(!transf_ad(cas_subst(f, s, c_mul(b, c_sym(s))), g, s, &a, &d)) continue;
+        cas_work("g(x)=a f(bx)+d, b=", b);
+        if(c_is(b, -1)) cas_work("Reflection in the y-axis", 0);
+        else cas_work("Stretch parallel to the x-axis, scale factor", cas_simplify(c_div(ONE, b)));
+        transf_say(a, true);
+        if(!c_is(d, 0)) cas_work("then translation by the vector", c_list((cx[]){ ZERO, d }, 2));
+        return c_is(a, 1) && c_is(d, 0) ? 3 : c_is(b, -1) ? 11 : c_is(d, 0) ? 8 : c_is(a, 1) ? 9 : 10;
+    }
+    cas_error = e0;
+    return 0;
 }
 
 /* which transformation takes y = f(x) to y = g(x): 1 translation, 2 stretch
@@ -4220,6 +4887,8 @@ int cas_transf_name(cx g, int s, cx p, cx q, cx *im)
     return kinds > 1 ? 9 : word ? word : 8;
 }
 
+/* GCSE: its schemes refuse a vector written like coordinates */
+static void gcse_vector(void) { if(gcse_on()) cas_work("Write it as a column, the 1st number on top", 0); }
 int cas_transf(cx f, cx g, int s)
 {
     cx d = cas_simplify(cas_expand(c_sub(g, f)));
@@ -4227,6 +4896,7 @@ int cas_transf(cx f, cx g, int s)
         if(c_is(d, 0)) { cas_work("g(x)=f(x): the same curve", 0); return 6; }
         cas_work("g(x)=f(x)+", d);
         cas_work("Translation by the vector", c_list((cx[]){ ZERO, d }, 2));
+        gcse_vector();
         return 1;
     }
     cx k = cas_simplify(c_div(g, f));
@@ -4275,6 +4945,7 @@ int cas_transf(cx f, cx g, int s)
                 cas_work("g(x)=f(x+c)+d with c=", c);
                 cas_work("d=", rest);
                 cas_work("Translation by the vector", c_list((cx[]){ cas_simplify(c_neg(c)), rest }, 2));
+                gcse_vector();
                 return 1;
             }
             if(!c_is(rest, 0)) continue;
@@ -4302,6 +4973,8 @@ int cas_transf(cx f, cx g, int s)
             return 7;
         }
     }
+    cas_error = e0;
+    { int k = transf_two(f, g, s); if(k) return k; }
     cas_error = e0;
     cas_work("No single translation, stretch or reflection found", 0);
     return 0;
@@ -4410,6 +5083,7 @@ cx cas_vtri(cx a, cx b, cx c)
     cx ba[3];
     for(int i = 0; i < 3; i++) ba[i] = c_neg(ab[i]);
     cx dB = vdot(ba, bc), dC = vdot(ac, bc);
+    if(c_is(area, 0)) { cas_work("AB and AC are parallel: the points are in a straight line, no triangle", 0); return area; }
     if(c_is(d1, 0)) cas_work("AB.AC=0: right angle at A", 0);
     else if(c_is(dB, 0)) cas_work("BA.BC=0: right angle at B", 0);
     else if(c_is(dC, 0)) cas_work("CA.CB=0: right angle at C", 0);
@@ -4892,9 +5566,12 @@ static cx sx_std(int f, cx p, cx u, int n)
         uk = sx_trunc(c_mul(uk, u), n);
     }
     r = sx_trunc(r, n);
-    if(f < 0) cas_work_text("", f == -2 ? "Binomial (1+u)\x04" "n\x03=\x06" "0" : "Series of e\x04" "u\x03=\x06" "0", &known, 1);   /* NOV0FIX3: the power raised, not ^ */
-    else cas_work(lab[li[f]], known);
-    cas_work("with u=", u);
+    if(f == -2) cas_binom_general(p, u, n / m + 1);         /* V200BINOM: the numbers put in */
+    else {
+        if(f < 0) cas_work_text("", "Series of e\x04" "u\x03=\x06" "0", &known, 1);   /* NOV0FIX3: the power raised, not ^ */
+        else cas_work(lab[li[f]], known);
+        cas_work("with u=", u);
+    }
     if(r) cas_work("Gives:", r);
     return r;
 }
@@ -4926,7 +5603,8 @@ static cx sx_go(cx f, int n)
         g0 = cas_subst(g, s, ZERO);
         if(c_is(g0, 0)) return 0;
         u = sx_trunc(c_sub(c_div(g, g0), ONE), n);
-        if(!c_is(g0, 1)) cas_work("Take out the factor:", c_mul(c_pow(g0, p), c_pow(c_add(ONE, u), p)));
+        if(c_is(g0, -1)) cas_work_text("", "Take out -1: \x06" "0 = -(\x06" "1)", (cx[]){ g, c_add(ONE, u) }, 2);     /* EDXFIX2: (the product is written as f again) */
+        else cas_binom_factor(g0, cas_expand(c_sub(g, g0)), p, u);        /* V200BINOM */
         r = sx_std(-2, p, u, n);
         if(whole) sx_valid(u, false);
         return r ? sx_trunc(c_mul(c_pow(g0, p), r), n) : 0;
@@ -5608,7 +6286,10 @@ static cx k2_exact(cx v, cx *rest, cx *kp, cx *argp)
         if(k && neg == nl) { k = c_neg(k); arg = c_pow(arg, c_int(-1)); }
         if(k) {
             if(nl > 1) {
-                if(c_type(arg) == C_NUM) { cas_work(c_is(k, 1) ? "One logarithm, ln(a): a=" : "One logarithm, k ln(a): a=", arg); if(!c_is(k, 1)) cas_work("k=", k); }
+                if(c_type(arg) == C_NUM) { cas_work(c_is(k, 1) ? "One logarithm, ln(a): a=" : "One logarithm, k ln(a): a=", arg);
+                    int64_t z;
+                    if(!c_is(k, 1)) cas_work("k=", k);
+                    if(c_integer(k, &z) && z > 1 && z < 10) cas_work("As one ln(a): a=", c_powi(arg, (int)z)); }
                 else cas_work("One logarithm:", c_mul(k, c_fn(F_LN, arg)));
             }
             cx a2 = k2_rat(arg);
@@ -5772,6 +6453,45 @@ static cx k2_pw1(cx a)
     return c_pow(k2_pw, c_int(m / k2_pn));
 }
 
+/* U = a B^r + b, B a straight line in x (u=1+\x86x, 9MA0/02 Oct21 Q12): B^r is w=(U-b)/a, so every power of B is a whole
+   power of w and no root of a square is left: f in w, x = h, dx/dU = dh */
+char const *cas_k2_why;
+static cx k2_rb, k2_rr, k2_root0;   /* B, r; the U where B is 0 */
+static cx k2_find_root(cx a)
+{
+    int64_t m;
+    if(c_type(a) == C_POW && !c_free_of(c_arg(a, 0), k2_us) && c_free_of(c_arg(a, 1), k2_us) && !c_integer(c_arg(a, 1), &m)) return a;
+    for(int i = 0; i < c_n(a); i++) { cx r = k2_find_root(c_arg(a, i)); if(r) return r; }
+    return 0;
+}
+static cx k2_rt2(cx a)
+{
+    int64_t m;
+    if(c_type(a) != C_POW || c_cmp(c_arg(a, 0), k2_rb) || !c_integer(cas_simplify(c_div(c_arg(a, 1), k2_rr)), &m)) return a;
+    return c_pow(k2_pw, c_int(m));
+}
+static cx k2_root_sub(cx f, cx g, int xs, int us, cx *h, cx *dh)
+{
+    int64_t q;
+    int e0 = cas_error;
+    k2_us = xs;
+    cx p = k2_find_root(g), t = c_sym(us), b, a;
+    if(!p) return 0;
+    k2_rb = c_arg(p, 0); k2_rr = c_arg(p, 1);
+    cx lm = cas_simplify(cas_diff(k2_rb, xs)), in_t = subst_expr(g, p, t);
+    a = cas_simplify(cas_diff(in_t, us)); b = cas_simplify(cas_subst(in_t, us, ZERO));
+    if(cas_error || !c_free_of(in_t, xs) || !c_free_of(a, us) || c_is(a, 0) || !c_free_of(lm, xs) || c_is(lm, 0)
+        || !c_integer(cas_simplify(c_div(ONE, k2_rr)), &q) || q < 2 || q > 6) { cas_error = e0; return 0; }
+    k2_pw = c_div(c_sub(t, b), a);
+    k2_root0 = b;
+    cx c0 = cas_simplify(cas_subst(k2_rb, xs, ZERO));
+    *h = c_div(c_sub(c_pow(k2_pw, c_int(q)), c0), lm);
+    *dh = c_div(c_mul(c_int(q), c_pow(k2_pw, c_int(q - 1))), c_mul(lm, a));
+    cx r = cas_subst(k2_map(f, k2_rt2), xs, *h);
+    if(cas_error) { cas_error = e0; return 0; }
+    return r;
+}
+
 /* substitution with a given U = g(x) or x = g(U): every line of the change of
    variable. target: the printed integrand in U with an unknown constant */
 static cx cas_intsub(cx f, cx sub, cx lo, cx hi, cx target, bool *indef)
@@ -5784,9 +6504,13 @@ static cx cas_intsub(cx f, cx sub, cx lo, cx hi, cx target, bool *indef)
     bool rev = !c_free_of(f, ls) && c_free_of(g, ls);
     if(rev) { xs = ls; us = c_free_of(g, 20) ? cas_main_symbol(g) : 20; }
     else { us = ls; xs = cas_main_symbol(f); }
-    if(xs < 0 || us < 0 || xs == us || c_free_of(g, rev ? us : xs) || !c_free_of(f, us)) return 0;
-    if(lo && (!k2_defined(f, xs, lo, hi) || !c_free_of(lo, us) || !c_free_of(hi, us))) return 0;
-    cx U = c_sym(us), h = 0, dh = 0, raw, fu, fs0 = 0;
+    if(xs < 0) { cas_k2_why = "f has no x in it"; return 0; }
+    if(!c_free_of(f, us)) { cas_k2_why = "f: in x, not in u"; return 0; }
+    if(us < 0 || xs == us || c_free_of(g, rev ? us : xs)) { cas_k2_why = "The substitution needs x in it"; return 0; }
+    if(lo && !k2_defined(f, xs, lo, hi)) { cas_k2_why = "f has no value somewhere between the limits"; return 0; }
+    if(lo && (!c_free_of(lo, us) || !c_free_of(hi, us))) { cas_k2_why = "The limits: values of x"; return 0; }
+    cas_k2_why = "This substitution doesn't turn f into an integral in u alone";
+    cx U = c_sym(us), h = 0, dh = 0, raw, fu, fs0 = 0, in_u = 0;
     char lab[72];
     char const *un = k2_name(us), *xn = k2_name(xs);
     double sv[S_COUNT], xm = lo ? (cas_eval(lo, NULL) + cas_eval(hi, NULL)) / 2 : 1.3;
@@ -5820,21 +6544,27 @@ static cx cas_intsub(cx f, cx sub, cx lo, cx hi, cx target, bool *indef)
             }
         }
         nw = cas_work_n();
-        if(cas_error || !c_free_of(fs, xs)) { cas_error = e0; sol = cas_solve(c_sub(U, g), xs); cas_work_trim(nw); }
+        if(cas_error || !c_free_of(fs, xs)) { cas_error = e0; in_u = k2_root_sub(f, g, xs, us, &h, &dh); }
+        if(in_u) {
+            snprintf(lab, sizeof lab, "%s=", xn); cas_work(lab, h);
+            snprintf(lab, sizeof lab, "d%s/d%s=", xn, un); cas_work(lab, dh);
+        }
+        else if(cas_error || !c_free_of(fs, xs)) { cas_error = e0; sol = cas_solve(c_sub(U, g), xs); cas_work_trim(nw); }
         else fs0 = fs;
         sv[xs] = xm;
         sv[us] = cas_eval(g, sv);
         for(int i = 0; sol && !cas_error && c_type(sol) == C_LIST && i < c_n(sol) && !h; i++)
             if(c_free_of(c_arg(sol, i), S_I) && fabs(cas_eval(c_arg(sol, i), sv) - xm) < 1e-9 * (1 + fabs(xm))) h = k2_map(c_arg(sol, i), k2_sq1);
         cas_error = e0;
-        if(h) {
+        if(h && !in_u) {
             dh = k2_map(cas_simplify(cas_diff(h, us)), k2_sq1);
             snprintf(lab, sizeof lab, "%s=", xn); cas_work(lab, h);
             snprintf(lab, sizeof lab, "d%s/d%s=", xn, un); cas_work(lab, dh);
         }
     }
     if(cas_error) return 0;
-    if(h) {
+    if(in_u) raw = fu = c_mul(in_u, dh);
+    else if(h) {
         raw = c_mul(cas_subst(f, xs, h), dh);
         if(rev) { snprintf(lab, sizeof lab, "Put in %s and d%s:", xn, xn); cas_work(lab, raw); }
         k2_us = us;
@@ -5862,12 +6592,18 @@ static cx cas_intsub(cx f, cx sub, cx lo, cx hi, cx target, bool *indef)
     if(lo) {
         ul = rev ? k2_inv(g, us, lo) : cas_simplify(cas_subst(g, xs, lo));
         uh = rev ? k2_inv(g, us, hi) : cas_simplify(cas_subst(g, xs, hi));
-        if(!ul || !uh || cas_error) { cas_error = e0; return 0; }
+        if(!ul || !uh || cas_error) { cas_error = e0; cas_k2_why = "u has no value at a limit"; return 0; }
     }
     /* the same function? (a root taken with the wrong sign is put right) */
     if(h) {
         static const double at[4] = { 0.7, 0.35, 1.9, 2.6 };
         double um = lo ? (cas_eval(ul, sv) + cas_eval(uh, sv)) / 2 : NAN, a = NAN, b = NAN;
+        if(in_u) {          /* (against the integral as typed, at the x between the limits) */
+            sv[xs] = xm;
+            sv[us] = cas_eval(g, sv);
+            a = cas_eval(fu, sv); b = cas_eval(c_mul(f, dh), sv);
+            if(!(fabs(a - b) <= 1e-7 * (1 + fabs(b)))) return 0;
+        }
         for(int i = -1; i < 4 && !(isfinite(a) && isfinite(b)); i++) {
             sv[us] = i < 0 ? um : at[i];
             if(!isfinite(sv[us])) continue;
@@ -5880,6 +6616,27 @@ static cx cas_intsub(cx f, cx sub, cx lo, cx hi, cx target, bool *indef)
         }
     }
     snprintf(lab, sizeof lab, "Integral in %s, of:", un); cas_work(lab, fu);
+    if(cas_edx && cas_edx()) {              /* EDXFIX5: 6/(u(3+2u)) with its du, as printed */
+        cx t, b;
+        frac_split(fu, &t, &b);
+        b = c_free_of(b, us) ? b : cas_factor(b);
+        snprintf(lab, sizeof lab, "\xe6\xbb\x01\x06" "0\x02\x06" "1\x03 d%s", un);
+        if(!cas_error && c_type(b) == C_MUL) cas_work_text("", lab, (cx[]){ t, b }, 2);
+        cas_error = e0;
+    }
+    if(in_u && !c_is(k2_pw, 0) && c_type(k2_pw) == C_ADD) {     /* 2(u-1)^3/u as the question prints it */
+        cx rest = 0;
+        int m = 0;
+        for(int i = 2; i < 9; i++) {
+            cx q = cas_simplify(c_div(fu, c_pow(k2_pw, c_int(i))));
+            if(cas_error || !q) { cas_error = e0; break; }
+            for(int d = 0; d < S_COUNT; d++) sv[d] = 0.7;
+            double z = cas_eval(k2_root0, NULL), v = (sv[us] = z + 1e-7, cas_eval(q, sv));
+            if(!isfinite(v) || fabs(v) > 1e4) break;
+            rest = q; m = i;
+        }
+        if(m) cas_work_text("", c_is(rest, 1) ? "= \x06" "0" : "= \x06" "0 \xa9 \x06" "1", (cx[]){ c_pow(k2_pw, c_int(m)), rest }, 2);
+    }
     if(lo) {
         snprintf(lab, sizeof lab, "Lower limit: %s=", un); cas_work(lab, ul);
         snprintf(lab, sizeof lab, "Upper limit: %s=", un); cas_work(lab, uh);
@@ -5901,9 +6658,11 @@ static cx cas_intsub(cx f, cx sub, cx lo, cx hi, cx target, bool *indef)
         else cas_work(c_is(cas_simplify(c_sub(target, fu)), 0) ? "This is the printed form:" : "Not the printed form:", target);
         cas_error = e0;
     }
+    cas_k2_why = "In u it can't be integrated exactly";
     nw = cas_work_n();
-    cx F = cas_integrate(fu, us);
+    cx open = in_u ? cas_expand(fu) : fu, F = cas_integrate(open, us);
     cas_work_trim(nw);
+    if(in_u && F && !cas_error && c_cmp(open, fu)) cas_work("Multiplied out:", open);
     if(!F || cas_error) {
         cas_error = e0;
         cx w2 = cas_expand(k2_map(fu, k2_dbl1));
@@ -5916,7 +6675,7 @@ static cx cas_intsub(cx f, cx sub, cx lo, cx hi, cx target, bool *indef)
     else cas_work_text("Integrate:", "\x06" "0+c", &F, 1);        /* PFIX1: the constant comes in as they integrate */
     if(lo) {
         cx r = k2_limits(F, us, ul, uh);
-        if(!k2_agrees(f, xs, lo, hi, r)) return 0;
+        if(!k2_agrees(f, xs, lo, hi, r)) { cas_k2_why = "The result failed its check: not shown"; return 0; }
         cas_area_check(f, xs, rev ? 0 : cas_subst(F, us, g), lo, hi);      /* PFIX3: the area when f crosses the x-axis */
         return r;
     }
@@ -6167,7 +6926,23 @@ static cx k2_dec(cx e)
     return c_raw(C_MUL, (cx[]){ c_int(p < 0 ? -1 : 1), c_sym(S_F0 + 9 + k2_nf++ % 3), rest }, 3);
 }
 
+/* EDXFIX5: the sign of v with every letter a positive constant: 1, -1, or 0 when it depends on them (A-B): each
+   letter is tried far larger and far smaller than each other one */
+static int k2_sign(cx v)
+{
+    int up = 0, down = 0;
+    for(int i = 0; i < 10; i++) {
+        cx w = v;
+        for(int s = 0; s < 26; s++) if(!c_free_of(w, s)) w = cas_subst(w, s, (s >> i / 2 & 1) == (i & 1) ? c_int(1000) : c_div(ONE, c_int(1000)));
+        double d = cas_eval(w, NULL);
+        if(d > 0) up++;
+        if(d < 0) down++;
+    }
+    return up == 10 ? 1 : down == 10 ? -1 : 0;
+}
+
 /* the printed equation (D for the derivative, or just its right side): is it the one formed? */
+static int k2_vars[2] = { -1, -1 };             /* its letters that change (derates) */
 static void k2_check(cx target, cx D, cx rhs)
 {
     if(!target) return;
@@ -6175,6 +6950,23 @@ static void k2_check(cx target, cx D, cx rhs)
     cx t = c_type(target) == C_REL ? cas_subst(target, 3, D) : c_rel(R_EQ, D, target);
     cx d = cas_simplify(cas_subst(c_sub(c_arg(t, 0), c_arg(t, 1)), c_kind(D), rhs));
     bool same = !cas_error && c_is(d, 0);
+    if(!same && !cas_error && k2_vars[0] >= 0) {
+        /* EDXFIX5: -k/R^2 for -K/(4 pi R^2): k is any constant, so it is that */
+        cx p = c_arg(t, 1), q = cas_simplify(c_div(rhs, p));
+        for(int s = 0; s < 26 && !cas_error; s++) {
+            if(s == 19 || s == k2_vars[0] || s == k2_vars[1] || c_free_of(p, s) || !c_free_of(cas_simplify(c_div(p, c_sym(s))), s)) continue;
+            if(!c_free_of(q, 19) || !c_free_of(q, k2_vars[0]) || !c_free_of(q, k2_vars[1]) || c_type(c_arg(t, 0)) != C_SYM) break;
+            char l[80];
+            cx v = cas_simplify(c_mul(q, c_sym(s)));
+            int sg = k2_sign(v);        /* ("where k is a positive constant": +k/R^2 is not it) */
+            cas_work(sg < 0 ? "NOT the printed form, the sign differs:" : "The printed form:", t);
+            snprintf(l, sizeof l, sg < 0 ? "With %s>0 it is wrong: %s would be" : !sg ? "As required only if this is positive: %s="
+                     : c_free_of(rhs, s) ? "As required, with a new constant %s for" : "As required if %s is a new constant, not the %s above, for", k2_name(s), k2_name(s));
+            cas_work(l, v);
+            cas_error = e0;
+            return;
+        }
+    }
     cas_error = e0;
     if(c_type(target) == C_REL || !same) cas_work(same ? "Rearrange to the printed form:" : "NOT the printed form:", t);
     if(same) cas_work(c_type(target) == C_REL ? "As required" : "The printed form, as required", 0);
@@ -6271,6 +7063,7 @@ static cx cas_detank(cx v0, cx fin, cx fout, cx sin, cx target)
     cas_work("Rate in:", sin);
     cx res = c_sub(sin, out);
     cas_work("Rate of change = rate in - rate out", 0);
+    cas_work("Assumed: it mixes evenly at once (really it takes time)", 0);     /* V110FMPURE: the usual last part */
     k2_check(target, D, res);
     k2_hand(S_X, T, 0, res);
     return c_rel(R_EQ, D, res);
@@ -6362,7 +7155,9 @@ static cx cas_derates(cx geo, cx given, cx rate, cx extra)
     }
     cx d = k2_dec(res);
     if(d) cas_work("In decimals:", c_rel(R_EQ, D, d));
+    k2_vars[0] = o; k2_vars[1] = in;
     k2_check(extra, D, res);
+    k2_vars[0] = -1;
     k2_hand(var, T, 0, res);
     return c_rel(R_EQ, D, res);
 }

@@ -12,6 +12,7 @@
    rows. */
 #include "recur_graph.h"
 #include "theme.h"
+#include "lines.h"
 #include "settings.h"
 #include <gint/display.h>
 
@@ -21,18 +22,69 @@ static double win[6] = { -6.3, 6.3, 1, -3.1, 3.1, 1 }, other[6];
 static int depth;
 static bool full;               /* the tab bar is gone */
 static int web_at = -1;         /* Web Graph: the point the pointer is on; -1 not started */
-static int web_lines;           /* ... and how many lines are drawn */
+static int web_lines[RC_NSEQ];  /* ... and how many lines of each sequence's are drawn */
 static int web_seq, ph_a, ph_b;
 static bool ph_sums;
+bool rg_go_home;                /* HOME was pressed in a tool */
+static gt_setup_t set_keep;
+static bool vwin_keep, bare_keep, full_keep, split_keep;
+static int nfn_keep, nmark_keep;
 
 static void get_window(double *w) { w[0] = gt_xmin; w[1] = gt_xmax; w[2] = gt_xscl; w[3] = gt_ymin; w[4] = gt_ymax; w[5] = gt_yscl; }
 static void put_window(double const *w) { gt_xmin = w[0]; gt_xmax = w[1]; gt_xscl = w[2]; gt_ymin = w[3]; gt_ymax = w[4]; gt_yscl = w[5]; }
 
-/* Between these two, Graph&Table's window is this app's */
-static void enter(void) { if(!depth++) { get_window(other); put_window(win); } }
-static void leave(void) { if(!--depth) { get_window(win); put_window(other); } }
+static void web_clear(void) { memset(web_lines, 0, sizeof web_lines); }
+static void draw_extra(void);
+static bool auto_range(double *w);
+static void draw_tabs(void) { rc_tabs(1); }
+static void web_status(void) { gt_status_prompt("Press [OK]"); }
 
-void rg_reset(void) { rg_mode = RG_NONE; web_at = -1; web_lines = 0; full = false; }
+/* Between these two, Graph&Table's drawing and tools (gt_graph.c) are this app's, as Conic Graphs
+   does it (V110KEYS: Zoom, Sketch, Pan and the half window were not here): its own View Window,
+   Settings and tab bar, no functions, the points or the web over the axes */
+static void enter(void)
+{
+    if(depth++) return;
+    get_window(other); put_window(win);
+    set_keep = gt_set; vwin_keep = gt_show_vwin; bare_keep = gt_bare_axes; full_keep = gt_graph_full;
+    split_keep = gt_split_graph_on;
+    nfn_keep = gt_nfn; nmark_keep = gt_nmark;
+    gt_set.grid = set_v[SI_GRID]; gt_set.axes = set_v[SI_AXES]; gt_set.coord = set_v[SI_COORD];
+    gt_set.label = false; gt_set.showeq = set_v[SI_SHOWEQ]; gt_set.plot = set_v[SI_PLOTCOL];
+    gt_set.sketch = set_v[SI_SKETCH]; gt_set.plot_type = set_v[SI_DRAWTYPE];
+    gt_show_vwin = set_v[SI_VWIN];
+    gt_nfn = 0; gt_nmark = 0;
+    gt_bare_axes = true;
+    gt_graph_full = full;
+    gt_split_graph_on = rc_split_on;
+    gt_extra_draw = draw_extra;
+    gt_auto_range = auto_range;
+    gt_tabs_draw = draw_tabs;
+    gt_status_draw = rg_mode == RG_WEB ? web_status : NULL;
+    gt_split_right = rc_split_right;
+}
+static void leave(void)
+{
+    if(--depth) return;
+    get_window(win); put_window(other);
+    full = gt_graph_full;
+    gt_set = set_keep; gt_show_vwin = vwin_keep; gt_bare_axes = bare_keep; gt_graph_full = full_keep;
+    gt_split_graph_on = split_keep;
+    gt_nfn = nfn_keep; gt_nmark = nmark_keep;
+    gt_extra_draw = NULL;
+    gt_auto_range = NULL;
+    gt_tabs_draw = NULL;
+    gt_status_draw = NULL;
+    gt_split_right = NULL;
+}
+/* Table with Graph: the half window the active one (rc_split_on) */
+static bool half(void) { return set_v[SI_TABLEGRAPH]; }
+static void enter_half(void) { enter(); if(half()) gt_split_enter(); }
+static void leave_half(void) { if(half()) gt_split_leave(); leave(); }
+static void behind(void) { enter_half(); gt_behind_graph(); leave_half(); }
+static void behind_tool(void) { enter_half(); gt_behind_tool(); leave_half(); }
+
+void rg_reset(void) { rg_mode = RG_NONE; web_at = -1; web_clear(); full = false; rc_split_on = false; gt_sketch_clear(); }
 
 static void px(int x, int y, uint16_t c)
 {
@@ -59,6 +111,7 @@ static void dot(int x, int y, uint16_t c)
 
 static void points(int a, int b, bool sums, bool joined)
 {
+    bool smooth = joined && gt_ln_begin(popup_colours[rc_seq[a].colour], GT_NORMAL);       /* V200SMOOTH */
     /* b < 0: the terms of a against n */
     uint16_t c = popup_colours[rc_seq[a].colour];
     int lx = 0, ly = 0;
@@ -66,7 +119,8 @@ static void points(int a, int b, bool sums, bool joined)
     for(int r = 0; r < rc_rows; r++) {
         rc_cell_t u = rc_term(r, a, b >= 0 && sums);
         rc_cell_t v = b < 0 ? u : rc_term(r, b, sums);
-        if(u.err || v.err) { have = false; continue; }
+        if(u.err || v.err) { have = false; if(smooth) ln_lift(); continue; }
+        if(smooth) { ln_to(gt_px(b < 0 ? rc_n0 + r : u.v), gt_py(v.v)); continue; }
         int x = gt_sx(b < 0 ? rc_n0 + r : u.v), y = gt_sy(v.v);
         if(joined) {
             if(have && abs(x - lx) < 2000 && abs(y - ly) < 2000) gt_curve_line(lx, ly, x, y, c);
@@ -74,10 +128,20 @@ static void points(int a, int b, bool sums, bool joined)
         else dot(x, y, c);
         lx = x; ly = y; have = true;
     }
+    if(smooth) ln_end();
 }
 
+static int fc_s;
+static bool fc_at(double col, double *row)
+{
+    bool ok;
+    *row = gt_py(rc_formula(fc_s, rc_n0, gt_frac_x(col), &ok));
+    return ok && !isnan(*row);
+}
 static void formula_curve(int s)
 {
+    fc_s = s;
+    if(gt_ln_curve(fc_at, false, popup_colours[rc_seq[s].colour], GT_NORMAL)) return;
     int lx = 0, ly = 0;
     bool have = false;
     for(int x = CX0; x <= CX1; x += 3) {
@@ -95,6 +159,11 @@ static void formula_curve(int s)
    gt_curve_line joins them, 1 px thick */
 static void diagonal(void)
 {
+    if(gt_ln_begin(OS_BLACK, GT_THIN)) {
+        ln_move(PX0 - 1, gt_py(gt_frac_x(PX0 - 1))); ln_to(PX1 + 1, gt_py(gt_frac_x(PX1 + 1)));
+        ln_end();
+        return;
+    }
     for(int x0 = CX0; x0 + 3 <= CX1; x0 += 3) {
         int y0 = gt_sy(gt_col_x(x0)), y1 = gt_sy(gt_col_x(x0 + 3));
         int dy = abs(y1 - y0), sy = y1 < y0 ? -1 : 1, n = dy > 3 ? dy : 3, m = dy > 3 ? 3 : dy;
@@ -108,15 +177,15 @@ static void diagonal(void)
 
 /* The web's points: (start, 0), up to the curve, across to y = x, ... Draws
    the first lines of them and returns point number at in *x, *y */
-static void web_walk(int lines, int at, double *x, double *y)
+static void web_walk(int seq, int lines, int at, double *x, double *y)
 {
-    double a = rg_webstart[web_seq], b = 0;
+    double a = rg_webstart[seq], b = 0;
     *x = a; *y = b;
     for(int k = 1; k <= lines || k <= at; k++) {
         double na = a, nb = b;
         if(k & 1) {
             bool ok;
-            nb = rc_formula(web_seq, rc_n0, a, &ok);
+            nb = rc_formula(seq, rc_n0, a, &ok);
             if(!ok) break;
         }
         else na = b;
@@ -126,7 +195,7 @@ static void web_walk(int lines, int at, double *x, double *y)
     }
 }
 
-/* the trace pointer, cut at the plot's left and bottom edges (measured) */
+/* the trace pointer, cut at the plot's left, top and bottom edges (measured) */
 static void pointer(int cx, int cy)
 {
     uint16_t keep[19][19];
@@ -134,7 +203,7 @@ static void pointer(int cx, int cy)
         for(int r = 0; r < 19; r++)
             for(int c = 0; c < 19 && !pass; c++) {
                 int x = cx - 9 + c, y = cy - 9 + r;
-                if((x >= PX0 && y <= PY1) || x < 0 || x >= FR_W || y < 0 || y >= FR_H) continue;
+                if((x >= PX0 && y >= PY0 && y <= PY1) || x < 0 || x >= FR_W || y < 0 || y >= FR_H) continue;
                 uint16_t *p = &gint_vram[DWIDTH * (FR_Y + y) + FR_X + x];
                 keep[r][c] = *p;
             }
@@ -153,7 +222,7 @@ static void pointer(int cx, int cy)
     for(int r = 0; r < 19; r++)
         for(int c = 0; c < 19; c++) {
             int x = cx - 9 + c, y = cy - 9 + r;
-            if((x >= PX0 && y <= PY1) || x < 0 || x >= FR_W || y < 0 || y >= FR_H) continue;
+            if((x >= PX0 && y >= PY0 && y <= PY1) || x < 0 || x >= FR_W || y < 0 || y >= FR_H) continue;
             gint_vram[DWIDTH * (FR_Y + y) + FR_X + x] = keep[r][c];
         }
 }
@@ -166,41 +235,74 @@ static void readout(int x, char const *head, double v)
     gt_readout(x, at_bottom(198), OS_BLACK, t);
 }
 
-void rg_draw(bool tabs)
+static void draw_extra(void)
 {
-    enter();
-    int nfn = gt_nfn, nmark = gt_nmark;
-    bool gfull = gt_graph_full, notabs = gt_no_tabs;
-    gt_nfn = 0; gt_nmark = 0;
-    gt_graph_full = full && web_at < 0; gt_no_tabs = true;
-    gt_bare_axes = true;
-    gt_graph_screen();
-    gt_bare_axes = false;
-    gt_nfn = nfn; gt_nmark = nmark; gt_graph_full = gfull; gt_no_tabs = notabs;
-    if(rg_mode == RG_POINTS || rg_mode == RG_JOINED) {
+    if(rg_mode == RG_POINTS || rg_mode == RG_JOINED)
         for(int i = 0; i < rc_ncol; i++) points(rc_cols[i], -1, false, rg_mode == RG_JOINED);
-    }
-    else if(rg_mode == RG_PHASE) points(ph_a, ph_b, ph_sums, false);
-    else if(rg_mode == RG_WEB) {
+    if(rg_mode == RG_PHASE) points(ph_a, ph_b, ph_sums, false);
+    if(rg_mode == RG_WEB) {
+        double x, y;
         for(int i = 0; i < rc_ncol; i++) formula_curve(rc_cols[i]);
         diagonal();
-        double x, y;
-        web_walk(web_lines, web_at, &x, &y);
-        gt_status_prompt("Press [OK]");
-        if(full && web_at < 0) gt_full_marks();
-        if(web_at >= 0) {
-            char t[200];
-            rc_linear(web_seq, t, sizeof t);
-            gt_readout(0, 24, popup_colours[rc_seq[web_seq].colour], t);
-            readout(0, "X", x);
-            readout(at_mid_x(192), "Y", y);
-            pointer(gt_sx(x), gt_sy(y));
+        for(int i = 0; i < rc_ncol; i++) web_walk(rc_cols[i], web_lines[rc_cols[i]], 0, &x, &y);
+    }
+}
+
+/* Zoom Auto (measured): x stays, y from the lowest point to the highest; the web's from y=x and the curves */
+static bool auto_range(double *w)
+{
+    double lo = 1e300, hi = -1e300;
+    for(int i = 0; i < rc_ncol; i++) {
+        if(rg_mode == RG_WEB) {
+            for(int x = GX0; x <= GX1; x++) {
+                bool ok;
+                double v = rc_formula(rc_cols[i], rc_n0, gt_col_x(x), &ok);
+                if(ok && fabs(v) < 1e50) { if(v < lo) lo = v; if(v > hi) hi = v; }
+            }
+            if(w[0] < lo) lo = w[0];
+            if(w[1] > hi) hi = w[1];
+            continue;
+        }
+        if(rg_mode == RG_PHASE && rc_cols[i] != ph_b) continue;
+        for(int r = 0; r < rc_rows; r++) {
+            rc_cell_t c = rc_term(r, rc_cols[i], rg_mode == RG_PHASE && ph_sums);
+            if(!c.err && fabs(c.v) < 1e50) { if(c.v < lo) lo = c.v; if(c.v > hi) hi = c.v; }
         }
     }
-    if(tabs && !full) {
-        drect(FR_X, FR_Y + TABS_ROW - 1, FR_X + FR_W - 1, FR_Y + TABS_ROW - 1, OS_WHITE);
-        rc_tabs(1);
+    if(lo > hi) return false;
+    if(lo == hi) { lo -= 1; hi += 1; }
+    w[2] = lo; w[3] = hi;
+    return true;
+}
+
+/* the graph screen; tabs false: behind a popup */
+void rg_draw(bool tabs)
+{
+    enter_half();
+    if(rg_mode == RG_WEB && web_at >= 0) {
+        double x, y;
+        char t[200];
+        gt_draw_bare();
+        rc_linear(web_seq, t, sizeof t);
+        gt_readout(0, 24, popup_colours[rc_seq[web_seq].colour], t);
+        web_walk(web_seq, 0, web_at, &x, &y);
+        readout(0, "X", x);
+        readout(at_mid_x(192), "Y", y);
+        int cx = gt_sx(x), cy = gt_sy(y);
+        if(cx >= PX0 && cx <= PX1 && cy >= PY0 && cy <= PY1) pointer(cx, cy);
     }
+    else if(tabs) gt_graph_screen();
+    else gt_behind_graph();
+    leave_half();
+}
+/* Table with Graph with the table active: the graph above row 168, under the table */
+void rg_split(void)
+{
+    enter();
+    bool was = gt_graph_full;
+    gt_graph_full = false;
+    gt_split_graph();
+    gt_graph_full = was;
     leave();
 }
 
@@ -239,142 +341,142 @@ bool rg_view_window(void (*under)(void), bool with_draw)
 
 bool rg_open(int mode, int a, int b, bool sums, void (*under)(void))
 {
-    if(set_v[SI_VWIN] && !rg_view_window(under, true)) return false;
+    if(set_v[SI_VWIN] && !half() && !rg_view_window(under, true)) return false;
     rg_reset();
     rg_mode = mode;
     ph_a = a; ph_b = b; ph_sums = sums;
     web_seq = rc_cols[0];
+    rc_split_on = half();       /* (measured: no View Window there, the graph's window is the active one at once) */
     return true;
 }
+void rg_bare(void)
+{
+    enter_half();
+    gt_draw_bare();
+    leave_half();
+}
+void rg_full(void) { full = true; }
+/* Tools > Switch Active Window, or OK on the table */
+void rg_switch(void)
+{
+    if(rg_mode == RG_NONE) { rg_reset(); rg_mode = RG_POINTS; }
+    full = false;
+    rc_split_on = true;
+}
 
-static void behind_graph(void) { rg_draw(true); }
-
-/* Trace along the plotted terms (LEFT, RIGHT; UP, DOWN change sequence) */
+/* Trace along the plotted terms (LEFT, RIGHT; UP, DOWN change sequence). V110KEYS (measured): the formula at the top,
+   n= and the term at the bottom; Phase Graph has n= on a line of its own over its two terms */
 static void trace(void)
 {
     int r = 0, s = 0;
-    bool was = full;
-    full = true;
+    bool phase = rg_mode == RG_PHASE;
     key_wait_release();
-    while(rc_rows) {
-        rg_draw(false);
-        enter();
-        int a = rg_mode == RG_PHASE ? ph_a : rc_cols[s];
-        rc_cell_t u = rc_term(r, a, rg_mode == RG_PHASE && ph_sums);
-        rc_cell_t v = rg_mode == RG_PHASE ? rc_term(r, ph_b, ph_sums) : u;
-        double x = rg_mode == RG_PHASE ? u.v : rc_n0 + r;
-        char t[32];
-        snprintf(t, sizeof t, "n=%d", rc_n0 + r);
-        gt_readout(0, at_bottom(174), OS_BLACK, t);
-        if(!u.err && !v.err) {
-            readout(0, "X", x);
-            readout(at_mid_x(192), "Y", v.v);
-            gt_pointer(gt_sx(x), gt_sy(v.v), 0xf81f);
+    while(rc_rows && !rg_go_home) {
+        int a = phase ? ph_a : rc_cols[s];
+        rc_cell_t u = rc_term(r, a, phase && ph_sums), v = phase ? rc_term(r, ph_b, ph_sums) : u;
+        double x = phase ? u.v : rc_n0 + r;
+        gt_draw_bare();
+        char t[400], l1[200], l2[200];
+        rc_linear(a, l1, sizeof l1);
+        if(phase) {
+            rc_linear(ph_b, l2, sizeof l2);
+            char *e1 = strchr(l1, '='), *e2 = strchr(l2, '=');
+            if(e1 && e2) {
+                *e1 = *e2 = 0;
+                snprintf(t, sizeof t, "{%s,%s}=%s,%s", l1, l2, e1 + 1, e2 + 1);
+            }
+            else snprintf(t, sizeof t, "%s", l1);
         }
-        leave();
+        else snprintf(t, sizeof t, "%s", l1);
+        gt_readout(0, 24, popup_colours[rc_seq[a].colour], t);
+        snprintf(t, sizeof t, "n=%d", rc_n0 + r);
+        gt_readout(0, at_bottom(phase ? 174 : 198), OS_BLACK, t);
+        char nm[16];
+        int sg = phase && ph_sums ? snprintf(nm, sizeof nm, "\xE5\x51") : 0;
+        if(phase && !u.err) {
+            snprintf(nm + sg, sizeof nm - sg, "%c" SUB_N, "uvw"[a]);
+            readout(0, nm, u.v);
+        }
+        if(!v.err) {
+            snprintf(nm + sg, sizeof nm - sg, "%c" SUB_N, "uvw"[phase ? ph_b : a]);
+            readout(at_mid_x(192), nm, v.v);
+        }
+        if(!u.err && !v.err) {
+            int cx = gt_sx(x), cy = gt_sy(v.v);
+            if(cx >= PX0 && cx <= PX1 && cy >= PY0 && cy <= PY1) pointer(cx, cy);
+        }
         dupdate();
         int k = key_wait();
-        if(k == K_BACK || k == K_AC || k == K_EXE || k == K_HOME) break;
+        if(k == K_HOME) rg_go_home = true;
+        if(k == K_BACK || k == K_AC || k == K_HOME) break;
         if(k == K_RIGHT && r < rc_rows - 1) r++;
         if(k == K_LEFT && r > 0) r--;
-        if(k == K_UP || k == K_DOWN) s = (s + (k == K_DOWN ? 1 : rc_ncol - 1)) % rc_ncol;
+        if(!phase && (k == K_UP || k == K_DOWN)) s = (s + (k == K_DOWN ? 1 : rc_ncol - 1)) % rc_ncol;
     }
-    full = was;
 }
 
 static void tools(void)
 {
-    static popitem_t const it[5] = { { "View Window", NULL, 0 }, { "Trace", NULL, 0 }, { "Zoom", NULL, POP_CHEVRON },
+    enum { SWITCH, WINDOW, START, TRACE, ZOOM, SKETCH, PAN };
+    static popitem_t const all[7] = { { "Switch Active Window", NULL, 0 }, { "View Window", NULL, 0 },
+        { "Set Web Graph Start", NULL, 0 }, { "Trace", NULL, 0 }, { "Zoom", NULL, POP_CHEVRON },
         { "Sketch", NULL, POP_CHEVRON }, { "Pan", NULL, 0 } };
-    int t = popup_list("Tools", it, 5, 0, behind_graph);
-    if(t < 0) return;
-    full = true;
-    if(t == 0) rg_view_window(behind_graph, false);
-    if(t == 1) trace();
-    if(t == 2) {
-        static popitem_t const zl[2] = { { "Zoom In", NULL, 0 }, { "Zoom Out", NULL, 0 } };
-        int z = popup_list("Tools > Zoom", zl, 2, 0, behind_graph);
-        if(z >= 0) {
-            double f = z ? 2 : 0.5;
-            for(int a = 0; a < 6; a += 3) {
-                double c = (win[a] + win[a + 1]) / 2, h = (win[a + 1] - win[a]) / 2 * f;
-                win[a] = c - h; win[a + 1] = c + h;
-            }
-        }
+    static popitem_t const sl[8] = { { "Clear Screen", NULL, 0 }, { "Plot", NULL, 0 }, { "Line", NULL, 0 },
+        { "Circle", NULL, 0 }, { "Vertical Line", NULL, 0 }, { "Horizontal Line", NULL, 0 },
+        { "Pen", NULL, 0 }, { "Text", NULL, 0 } };
+    static uint8_t const sketch_of[8] = { 0, 4, 5, 6, 7, 8, 9, 10 };        /* Graph&Table's numbers for them */
+    popitem_t it[7];
+    int ids[7], n = 0, sel = 0;
+    for(int i = 0; i < 7; i++) {
+        if((i == SWITCH && !half()) || (i == START && rg_mode != RG_WEB) || (i == PAN && half())) continue;
+        it[n] = all[i]; ids[n++] = i;
     }
+    while((sel = popup_list("Tools", it, n, sel, behind)) >= 0) {
+        int t = ids[sel];
+        if(t == SWITCH) { rc_split_on = false; return; }
+        if(t == START) { rc_web_start(behind); full = true; web_clear(); return; }
+        if(t == TRACE && rg_mode == RG_WEB) { web_clear(); web_at = 0; web_seq = rc_cols[0]; full = true; return; }       /* (measured: as OK) */
+        enter_half();
+        gt_hold_graph();
+        bool done = true;
+        if(t == WINDOW) { gt_value_hook = cut_value_text; gt_view_window(behind_tool, false); gt_value_hook = NULL; }
+        if(t == TRACE) trace();
+        if(t == ZOOM) done = gt_zoom_menu(behind);
+        if(t == SKETCH) {
+            int s = popup_list("Tools > Sketch", sl, 8, 0, behind);
+            if((done = s >= 0)) gt_sketch(sketch_of[s]);
+        }
+        if(t == PAN) gt_pan();
+        if(done) gt_graph_full = true;
+        leave_half();
+        if(done) { web_clear(); break; }
+    }
+    if(sel < 0) full = true;            /* (measured) */
+    if(sel < 0 && popup_exit_key == K_HOME) rg_go_home = true;
 }
+
+bool rg_busy(void) { return web_at >= 0; }
 
 bool rg_key(int k)
 {
-    if(k == K_BACK) {
-        if(web_at >= 0) { web_at = -1; return true; }
-        return false;
-    }
-    if(k == K_TOOLS) { tools(); return true; }
-    if(k == K_OK || k == K_EXE) {
-        full = true;
-        if(rg_mode == RG_WEB) {
-            if(web_at < 0) { web_at = 0; web_lines = 0; }
-            else if(web_at < 400) { web_at++; if(web_at > web_lines) web_lines = web_at; }
-        }
+    if(web_at >= 0) {           /* a web is being drawn (measured): OK the next line, UP and DOWN another sequence's web,
+                                   BACK and AC stop (the lines stay until the graph is drawn anew), no other key */
+        if(k == K_BACK || k == K_AC) web_at = -1;
+        if((k == K_OK || k == K_EXE) && web_at < 400 && ++web_at > web_lines[web_seq]) web_lines[web_seq] = web_at;
+        for(int i = 0; (k == K_UP || k == K_DOWN) && rc_ncol > 1 && i < rc_ncol; i++)
+            if(rc_cols[i] == web_seq) { web_seq = rc_cols[(i + (k == K_DOWN ? 1 : rc_ncol - 1)) % rc_ncol]; web_at = 0; break; }
         return true;
     }
-    if(web_at >= 0) return true;        /* (measured: no moving while a web is drawn) */
-    int dx = k == K_RIGHT ? 1 : k == K_LEFT ? -1 : 0, dy = k == K_UP ? 1 : k == K_DOWN ? -1 : 0;
-    if(dx || dy) {
-        double w = (win[1] - win[0]) * 36 / GW, h = (win[4] - win[3]) * 36 / GH;
-        win[0] += dx * w; win[1] += dx * w;
-        win[3] += dy * h; win[4] += dy * h;
-        full = true;
-    }
+    if(k == K_BACK) return false;
+    if(k == K_TOOLS) { tools(); return true; }
+    if(k == K_SHIFT && os_shift_unused) full = true;
+    if(k == K_SHIFT || k == K_ALPHA) return true;
+    web_clear();
+    if(rg_mode == RG_WEB && (k == K_OK || k == K_EXE)) { web_at = 0; web_seq = rc_cols[0]; full = true; return true; }
+    enter_half();
+    gt_graph_key(k);
+    leave_half();
     return true;
-}
-
-/* Table with Graph: the graph window in the left half. (Measured: the
-   window's rows, half its columns, nothing from row 168 down, where the
-   table's value is. The graphs drawn in it are not measured.) */
-#define HX1 189
-static int half_x(double v) { return GX0 + gt_to_px((v - win[0]) / (win[1] - win[0]) * (HX1 - GX0)); }
-static int full_y(double v) { return GY1 - gt_to_px((v - win[3]) / (win[4] - win[3]) * GH); }
-static void part(int x, int y, uint16_t c)
-{
-    if(x >= GX0 && x <= HX1 && y >= GY0 && y < 168) gint_vram[DWIDTH * (FR_Y + y) + FR_X + x] = c;
-}
-
-void rg_split(void)
-{
-    double sx = win[2], sy = win[5];
-    int ay = half_x(0), ax = full_y(0);
-    bool grid = sx > 0 && sy > 0 && sx * (HX1 - GX0) / (win[1] - win[0]) >= 16 && sy * GH / (win[4] - win[3]) >= 16;
-    for(int dir = 0; dir < 2; dir++) {
-        double s = dir ? sy : sx, lo = win[dir ? 3 : 0], hi = win[dir ? 4 : 1];
-        if(!(s > 0)) continue;
-        double k = ceil(lo / s - 1e-9), n = floor(hi / s + 1e-9) - k + 1;
-        for(int i = 0; i < n && n <= 200; i++) {
-            int at = dir ? full_y((k + i) * s) : half_x((k + i) * s);
-            if(grid) {
-                if(dir) for(int x = GX0; x <= HX1; x++) part(x, at, theme_grid_colour());
-                else for(int y = GY0; y < 168; y++) part(at, y, theme_grid_colour());
-            }
-        }
-        for(int i = 0; i < n && n <= 200; i++) {
-            int at = dir ? full_y((k + i) * s) : half_x((k + i) * s);
-            for(int d = 1; d <= 3; d++) {
-                if(dir) part(ay + d, at, OS_BLACK);
-                else part(at, ax - d, OS_BLACK);
-            }
-        }
-    }
-    for(int x = GX0; x <= HX1; x++) part(x, ax, OS_BLACK);
-    for(int y = GY0; y < 168; y++) part(ay, y, OS_BLACK);
-    if(rg_mode == RG_NONE) return;
-    for(int i = 0; i < rc_ncol; i++)
-        for(int r = 0; r < rc_rows; r++) {
-            rc_cell_t v = rc_term(r, rc_cols[i], false);
-            if(v.err) continue;
-            int x = half_x(rc_n0 + r), y = full_y(v.v);
-            for(int a = -1; a <= 1; a++) for(int b = -1; b <= 1; b++) part(x + a, y + b, popup_colours[rc_seq[rc_cols[i]].colour]);
-        }
 }
 
 /* SAVE1: Recursion's View Window, for its state record (recur.c) */

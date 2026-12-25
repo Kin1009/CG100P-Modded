@@ -12,10 +12,13 @@
 6. search    HOME's search: the app by its words
 7. themes    every theme: no colour a theme does not map (SIM_THEMECHECK); Full Screen
 Not compared: a file dialog left by HOME is closed here (the OS has it open when Python comes back)"""
-import io, json, os, re, subprocess, sys, tempfile
+import io, json, os, re, subprocess, sys, tempfile, zlib
+import scratch
+import partfiles
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image
+import ref_index
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 import pyreplay as P
 words = [w for w in sys.argv[1:] if w != '-v']
@@ -40,7 +43,7 @@ def scrape(x):
     a = Image.open('ref/scrape/frames/%s.png' % x['frame']).convert('RGB').crop((0, 0, 384, 216))
     return x['path'], -1 if im is None else int(P.differ(a, im).sum())
 # (leave-save-...: recorded after other keys the scrape does not name; h2_, h3_ and 3. have that question)
-S = [x for x in json.load(open('ref/scrape/index.json')) if x['path'].startswith('Python/') and '/leave-save' not in x['path']]
+S = [x for x in ref_index.scrape('Python/') if x['path'].startswith('Python/') and '/leave-save' not in x['path']]
 with ThreadPoolExecutor(8) as ex:
     for n, d in ex.map(scrape, S): check('scrape %s %s' % (n, d), d == 0, '%d px' % d)
 
@@ -146,9 +149,11 @@ check('builds: build-giac.sh copies cgos/mpy', re.search(r'for d in .*mpy', open
       and re.search(r'for d in .*mpy', open('../../tools/build-codemap-test.sh').read()))
 if os.path.exists('../CGOS.g3a'):
     b = open('../CGOS.g3a', 'rb').read()
-    check('builds: CGOS.g3a under 3 MiB, with the interpreter', len(b) < 3 << 20 and b'pystack exhausted' in b, len(b))
+    # (V200CORE: a part of CG100+, a file beside it: partfiles.py)
+    check('builds: CGOS.g3a in what the loader copies to RAM, with the interpreter', len(b) <= 0x377000
+          and b'pystack exhausted' in partfiles.unpacked('../CGOS.g3a').get('python', b''), len(b))
 if os.path.exists('../CGOS-giac.g3a'):
-    check('builds: CGOS-giac.g3a has it', b'pystack exhausted' in open('../CGOS-giac.g3a', 'rb').read())
+    check('builds: CGOS-giac.g3a has it', b'pystack exhausted' in partfiles.unpacked('../CGOS-giac.g3a').get('python', b''))
 src = ''.join(open(f, encoding='latin1').read() for f in glob.glob('../src/py*.c') + glob.glob('../mpy/*.c'))
 check("builds: Casio's turtle.py and pyplot.py are read from the OS, not in the source", 'def forward' not in src and 'def scatter' not in src)
 check('builds: MicroPython has its licence', 'The MIT License' in open('../mpy/LICENSE').read())

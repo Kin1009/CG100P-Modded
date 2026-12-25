@@ -82,8 +82,10 @@ WORK Min -R when x=104.0362435
 ## t19 binomial 3 terms
 WORKQ binomial((1+x)^((1)/(2)),x,3)
 WORK Expand (a+bx)^(n) with a = 1, b = 1, n = (1)/(2)
-WORK Write as a^(n)(1+(b)/(a)x)^(n) = √(1+x)
-WORK Valid while |(b)/(a)x| < 1: (x)<1
+WORK (1+x)^((1)/(2)) = 1+((1)/(2))x+(((1)/(2))(−(1)/(2)))/(2!)x²+...
+WORK = 1+(x)/(2)-(x²)/(8)+...
+WORK n is not a positive whole number, so the terms never end
+WORK Valid while |x| < 1: (x)<1
 
 ## t05 forces and friction
 WORKQ θ=0°, m=2, g=9.8, μ=0.3, a=0.5
@@ -143,6 +145,7 @@ WORK Sum n = (15(1+√(2)))/(32)
 WORK Sum to infinity: S∞ = (a)/(1-r)
 WORK S∞ = ((√(2))/(4))/(1-(√(2))/(2))
 WORK S∞ = (1+√(2))/(2)
+WORK -1<r<1, so the series converges
 
 ## arithmetic series
 WORKQ a=3, d=2, n=10

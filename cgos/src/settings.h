@@ -118,8 +118,33 @@ enum {
        2 + n: country n, on an OS whose own cannot be read (country.c). Not a row. Appended */
     SI_REGION,
     /* V200COUNTRY: 1: Language or Country was changed here and the OS has not saved it yet: the next off is its own,
-       with its message (os_save_due). Not a row. Appended */
+       with its message (os_save_due). Not a row. Appended.
+       V200KINFIX, V200CABLE: + 2, + 4: Link's "When plugged in" is Nothing, Remote (usblink.c: CG100P.CFG has no value left for it) */
     SI_OSSAVE,
+    /* V200ANIM: SI_MENUANIM is a choice now: 0 Off, 1 Slide (what On was; a new CG100+, or a file from before the
+       setting: this), 2 Fade, 3 Zoom, 4 Push, 5 CRT (menuanim.h). Animation Speed: 0 Fast, 1 Normal, 2 Relaxed. Appended */
+    SI_ANIMSPEED,
+    /* V200ANIM: System > Display Settings > Power-off. SI_OFFANIM is its Style (offfx.h OS_*: 0 Off, 1 CG100+, 2 Casio as
+       before, 3 Your Screen, 4 Theme, 5 Minimal, 6 Name, 7 Your Own), SI_OFFFX its Effect (FX_*: 0 CRT, as before).
+       Start-up Animation: 0 Your Screen (it was called None), the default, 1 CG100+, 2 Fade, 3 CRT, 4 Your Own. Appended */
+    SI_OFFFX, SI_STARTANIM,
+    /* V200STOP: Calculate's SETTINGS > EXE on Old Line: EXE on a lit calculation of the history: 0 Copy, the default:
+       into the input line, as OK does; 1 Work Out Again: Casio's way. + on only. Appended: older files load as Copy */
+    SI_OLDEXE,
+    /* V200CARET: System > Display Settings > Cursor (caret.h): Smooth Cursor: 0 Off, 1 Slow, 2 Medium (the default), 3 Fast; Blink: 0 Casio,
+       1 Fade (the default), 2 Pulse, 3 Solid; Shape: 0 Casio, 1 Thin, 2 Block, 3 Outline, 4 Underline. + on only. Past the 80th value:
+       in the file's second part (settings.c, cfg2_t). Appended */
+    SI_CARET, SI_CARETBLINK, SI_CARETSHAPE,
+    /* V200SMOOTH: Graph Lines (0 Smooth, the default; 1 Casio, OS 02.20's own pixels): every graph's and drawing's lines
+       (lines.h). System > Display Settings, and last in each graph app's Settings. + on only. Appended */
+    SI_LINES,
+    /* V200DIM: Behind Menus (theme.h BM_*): 0 Automatic, the default: Darken in a theme, Casio's dots in Light; 1 Casio;
+       2 Darken; 3 Darken More. System > Display Settings. + on only. Appended */
+    SI_BEHIND,
+    /* V200SUBJ: the subjects a person takes, SI_SUBJ + SJ_* (subject.h): 0 this file has none (carried over from SI_BOARD, which stays
+       for an older CG100+), 1 not taken, 2 + its board. Not rows: My Subjects. NSJ_MAX of them, some for subjects to come. Appended */
+#define NSJ_MAX 12
+    SI_SUBJ, SI_SUBJ_LAST = SI_SUBJ + NSJ_MAX - 1,
     SI_COUNT
 };
 
@@ -160,6 +185,7 @@ static inline int set_get(int item) { return set_v[item]; }
 #define set_fracmixed() set_v[SI_FRAC]        /* Fraction Result: a b/c */
 #define set_pirt()      set_v[SI_PIRT]
 #define set_x10()       set_v[SI_X10]
+bool set_x10_sci(void);         /* it is on (2) Sci Notation, for math2d.c */
 #define set_simplify()  set_v[SI_SIMPLIFY]    /* 1 Manual */
 
 /* The names Calculate uses (lvalues) */
@@ -177,8 +203,9 @@ void settings_run(uint8_t const *items, int n, void (*draw_behind)(void));
 void settings_menu(void (*draw_behind)(void));
 /* Each app's list, Casio's order (n in *n) */
 enum { SA_CALC, SA_EQUATION, SA_DIST, SA_STAT, SA_GT, SA_NUMINEQ, SA_RECUR, SA_CONIC,
-       SA_3D, SA_DYNA, SA_SHEET, SA_FIN, SA_GEOM, SA_PROBSIM, SA_APPS };
+       SA_3D, SA_DYNA, SA_SHEET, SA_FIN, SA_GEOM, SA_PROBSIM, SA_MATRIX, SA_APPS };       /* SA_MATRIX: Calculate's Vector and Matrix tabs (V110KEYS) */
 uint8_t const *settings_items(int app, int *n);
+void settings_app(int app, void (*draw_behind)(void));     /* ... shown: its SETTINGS key */
 
 /* The mode words (Fix3, a+bi ...) over Calculate's status bar pictures;
    os_status calls it */
@@ -219,4 +246,5 @@ int settings_search_geo0(void);             /* the first Geometry row */        
 bool settings_search_open(int i, void (*draw_behind)(void));
 extern uint8_t settings_default_angle;     /* GT5: the angle with no saved settings: 0 Degree */
 extern uint8_t settings_default_full;      /* V110FIXES: Full Screen with no CG100P.CFG: 1 On (the simulator: only SIM_FULLDEF=1) */
+extern uint8_t settings_default_anim;      /* V200ANIM: Menu Animations with no saved value: 1 Slide (the simulator: only SIM_ANIMDEF=1) */
 extern uint8_t settings_default_lower;     /* EZ3: Lowercase Letters with no saved value: 1 On (the suites' SIM_LOWER=0: Off) */

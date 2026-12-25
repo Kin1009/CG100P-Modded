@@ -147,10 +147,10 @@ w = words('UP ALPHA 7 TOOLS', 'stat')
 check('+on SUB name typing: TOOLS opens Tools', all(t in w for t in LT), w[-200:])
 check('+off List cell typing: TOOLS does nothing', same('1 2 EXE 7 TOOLS', '1 2 EXE 7', 'stat', True))
 check('Discrete (Table) cell: CATALOG opens the Catalog', 'Catalog' in words('TOOLS 1 CATALOG', 'dist') or 'Catalog' in words('UP EXE CATALOG', 'dist'))
-check('Hypothesis Test (Distribution > Binomial > TOOLS) p field: CATALOG opens the Catalog', 'Catalog' in words('EXE TOOLS 3 DOWN CATALOG', 'dist'))
-check('Hypothesis Test p field: VARIABLE opens Variable', 'Variable' in words('EXE TOOLS 3 DOWN VARIABLE', 'dist'))
-check('Hypothesis Test p typing: CATALOG opens the Catalog', 'Catalog' in words('EXE TOOLS 3 DOWN 1 CATALOG', 'dist'))
-check('Least n field: CATALOG opens the Catalog', 'Catalog' in words('EXE TOOLS 4 CATALOG', 'dist'))
+check('Hypothesis Test (Distribution > Binomial > TOOLS) p field: CATALOG opens the Catalog', 'Catalog' in words('EXE TOOLS 4 DOWN CATALOG', 'dist'))
+check('Hypothesis Test p field: VARIABLE opens Variable', 'Variable' in words('EXE TOOLS 4 DOWN VARIABLE', 'dist'))
+check('Hypothesis Test p typing: CATALOG opens the Catalog', 'Catalog' in words('EXE TOOLS 4 DOWN 1 CATALOG', 'dist'))
+check('Least n field: CATALOG opens the Catalog', 'Catalog' in words('EXE TOOLS 5 CATALOG', 'dist'))
 check('r-th Success field: VARIABLE opens Variable', 'Variable' in words('EXE TOOLS 5 VARIABLE', 'dist'))
 check('Formula Solver field: CATALOG opens the Catalog', 'Catalog' in words('TOOLS 1 5 7 EXE CATALOG'))
 check('Formula Solver field: VARIABLE opens Variable', 'Variable' in words('TOOLS 1 5 7 EXE VARIABLE'))
@@ -165,7 +165,8 @@ check('induction r*r! = (n+1)!: not proved', 'They are equal' not in w and 'true
 # |sin x| = 1/2 in Trig Solve (Abs from CATALOG > Numeric Calc > 1)
 TSA = TS + 'CATALOG 4 1 SIN XTT RPAR RIGHT SHIFT LPAR 1 FRAC 2 RIGHT EXE '
 # the roots are drawn in the maths font (not in the text log): the same frame as sin(x)^2=1/4, whose roots are 30, 150, 210, 330
-check('Trig Solve |sin x|=1/2: the roots of sin(x)^2=1/4', same_head(TSA + 'NEXTTAB', TS + 'SIN XTT RPAR SQUARE SHIFT LPAR 1 FRAC 4 RIGHT EXE NEXTTAB', 192, SIM_DEG='1'))
+# (188: under it is the top of the next line of the Working, cut at the tabs, V200EDGES)
+check('Trig Solve |sin x|=1/2: the roots of sin(x)^2=1/4', same_head(TSA + 'NEXTTAB', TS + 'SIN XTT RPAR SQUARE SHIFT LPAR 1 FRAC 4 RIGHT EXE NEXTTAB', 188, SIM_DEG='1'))
 check('Trig Solve |sin x|=1/2: four roots, not an error', 'Every root' in words(TSA + 'NEXTTAB', SIM_DEG='1'))
 # nCr in Series Sum: sum of 5Cr, r=1..5 = 31
 check('Series Sum 5Cr, r=1 to 5: 31 (the frame of 31/5 summed 5 times)', same_head('TOOLS 2 5 CATALOG 3 3 ' + R + 'EXE DOWN 5 EXE EXE', 'TOOLS 2 3 1 FRAC 5 RIGHT EXE DOWN 5 EXE EXE', 70, 'recur'))
@@ -196,7 +197,7 @@ SCREENS = [
     ('Trapezium', NM + '4 ', 'equation', 5),       # NOV0FIX2: f(x), y values, From, To; NOV2FIX1: Ordinates (EXE skips Strips, which follows it)
     ('By Substitution', TI + 'EXE ', 'calc', 4),
     ('Mean Value', TI + 'DOWN DOWN DOWN EXE ', 'calc', 4),
-    ('Binomial Expansion', TE + 'EXE ', 'calc', 3),   # NOV1FIX2: Bracket, Terms, Term in x^k
+    ('Binomial Expansion', TE + 'EXE ', 'calc', 5),   # NOV1FIX2: Bracket, Terms, Power of x; V200BINOM: Coefficient, In front
     ('R Form', 'TOOLS UP UP UP EXE ', 'calc', 3),
     ('Series Sum', 'TOOLS 2 ', 'recur', 3),
     ('Induction', 'TOOLS 3 ', 'recur', 2),
