@@ -239,3 +239,4 @@ v200kin173test 225 225
 v200syruptest 86 86
 sizetest 4 4
 unlztest 132 132
+v200animalltest 66 66
