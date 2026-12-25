@@ -2675,7 +2675,7 @@ help	wraps	1035	x_statnotes.c:255	Do not reject : Insufficient evidence at the _
 line, maths font	19 characters	77	cudb.c:369	My files:
 line, maths font	19 characters	123	dyna.c:125	Variable    :%s
 line, maths font	19 characters	88	explorer.c:555	Other File
-line, maths font	19 characters	71	gt_func.c:978	%d:Line
+line, maths font	19 characters	71	gt_func.c:979	%d:Line
 line, maths font	19 characters	95	probsim.c:1434	%s:List%d
 line, maths font	19 characters	118	stat.c:1161 stat.c:1733 stat.c:2837 +4	Binomial Test
 line, maths font	19 characters	76	stat.c:1267	Graph%d
@@ -2707,10 +2707,10 @@ message	wraps	218	cudb.c:1549	Rename it on a computer.
 message	wraps	270	explorer.c:369	Can't open: its name is too long
 message	wraps	250	explorer.c:369	or has letters the calculator
 message	wraps	281	explorer.c:369	lacks. Rename it on a computer.
-message	wraps	74	gt_func.c:789 x_eqx.c:6107	No Graph
-message	wraps	208	gt_func.c:789 x_eqx.c:6107	Type a y= function first
-message	wraps	151	gt_func.c:1529	Cannot solve this
-message	wraps	160	gt_func.c:1529	equation exactly.
+message	wraps	74	gt_func.c:790 x_eqx.c:6107	No Graph
+message	wraps	208	gt_func.c:790 x_eqx.c:6107	Type a y= function first
+message	wraps	151	gt_func.c:1530	Cannot solve this
+message	wraps	160	gt_func.c:1530	equation exactly.
 message	wraps	228	gt_graph.c:4564	No maximum in this window
 message	wraps	226	gt_graph.c:4564	No minimum in this window
 message	wraps	146	gt_graph.c:4604	No exact working
@@ -2728,7 +2728,10 @@ message	wraps	213	mytheme.c:224 mytheme.c:600	storage can't be written
 message	wraps	217	mytheme.c:547	6 custom themes at most:
 message	wraps	140	mytheme.c:547	delete one first
 message	wraps	184	mytheme.c:600	Can't save the theme:
-message	wraps	140	python.c:930	Needs OS 02.20
+message	wraps	84	python.c:534 python.c:535 textedit.c:387	Not saved
+message	wraps	167	python.c:535 textedit.c:387	Storage full, or the
+message	wraps	150	python.c:535 textedit.c:387	name is too long.
+message	wraps	140	python.c:939	Needs OS 02.20
 message	wraps	164	sci.c:1901	The power is empty
 message	wraps	251	sci.c:1901	Type it first: a whole number
 message	wraps	241	sci.c:1902	The power is a whole number
@@ -2770,9 +2773,6 @@ message	wraps	295	sysapp.c:1391 sysapp.c:1393	while Power Mode is Battery Saver
 message	wraps	177	sysapp.c:1393	Smooth Cursor is off
 message	wraps	192	sysapp.c:1393	Fade and Pulse are off
 message	wraps	131	textedit.c:223	The text is full
-message	wraps	84	textedit.c:387	Not saved
-message	wraps	167	textedit.c:387	Storage full, or the
-message	wraps	150	textedit.c:387	name is too long.
 message	wraps	166	textedit.c:607	it can't be edited.
 message	wraps	168	textedit.c:614	Can't read this file
 message	wraps	190	usblink.c:160	Not on this OS version
@@ -6281,7 +6281,7 @@ row	250	74	geom_box.inc:378	Clear all
 row	250	46	geom_box.inc:396	Build
 row	250	51	geom_box.inc:397	Use it
 row	250	84	geom_box.inc:397	Next page
-row	250	91	gt_func.c:807 homesearch.c:614	Key Points
+row	250	91	gt_func.c:808 homesearch.c:614	Key Points
 row	250	116	gt_graph.c:3713	Crosses at x=
 row	250	187	gt_graph.c:4562	(asymptote at x = %s)
 row	250	98	gt_graph.c:4749	Drawn with 
@@ -6428,8 +6428,8 @@ row	250	146	homesearch.c:653 sci_gcse_stat.inc:1919	Pairs of Numbers
 row	250	123	homesearch.c:654 sci_gcse_geo.inc:2418	Joined Shapes
 row	250	160	homesearch.c:654 sci_gcse_geo.inc:2387	3-D: Line and Base
 row	250	196	homesearch.c:655	hs_board_rows: codes
-row	250	77	keywait.c:291	cg-start
-row	250	72	keywait.c:305	cg-wake
+row	250	77	keywait.c:292	cg-start
+row	250	72	keywait.c:306	cg-wake
 row	250	275	letters.c:9	Type a number here, not a letter
 row	250	282	matrix.c:99	+ and - need two of the same size
 row	250	385	matrix.c:312	Powers and the inverse need a square matrix
@@ -6527,11 +6527,12 @@ row	250	150	parts.c:10	It isn't installed
 row	250	313	parts.c:11	It's from another version of CG100+
 row	250	165	parts.c:12	Its file is damaged
 row	250	119	parts.c:20	Can't open %s
-row	250	81	parts.c:202	icbi @%0
-row	250	78	parts.c:298	Sciences
-row	250	95	parts.c:298 sci_gcse.c:37	GCSE Maths
-row	250	173	parts.c:298	Geometry, Financial
-row	250	119	parts.c:298	A-level Maths
+row	250	56	parts.c:168	 in use
+row	250	81	parts.c:217	icbi @%0
+row	250	78	parts.c:313	Sciences
+row	250	95	parts.c:313 sci_gcse.c:37	GCSE Maths
+row	250	173	parts.c:313	Geometry, Financial
+row	250	119	parts.c:313	A-level Maths
 row	250	64	popup.c:1171	Invalid
 row	250	34	popup.c:1171	Too 
 row	250	58	powertime.c:14 powertime.c:16	2 Min.
@@ -6558,14 +6559,14 @@ row	250	88	probsim.c:1809	Sector %d
 row	250	70	probsim.c:1810	Type %s
 row	250	272	python.c:51	abcdefghijklmnopqrstuvwxyz "
 row	250	271	python.c:137	LMNOPQRSTUVWXYZabcdefghijkl
-row	250	149	python.c:966	Catalog > All > %s
-row	250	108	python.c:968	Catalog > %s
-row	250	194	python.c:1341	MicroPython v1.29.0
-row	250	182	python.c:1341	MicroPython v1.9.4
-row	250	180	python.c:1344	* SHELL Initialized *
-row	250	69	python.c:1354	from %s
-row	250	77	python.c:1357	 import *
-row	250	133	python.c:1367	File "%s", line 
+row	250	149	python.c:975	Catalog > All > %s
+row	250	108	python.c:977	Catalog > %s
+row	250	194	python.c:1350	MicroPython v1.29.0
+row	250	182	python.c:1350	MicroPython v1.9.4
+row	250	180	python.c:1353	* SHELL Initialized *
+row	250	69	python.c:1363	from %s
+row	250	77	python.c:1366	 import *
+row	250	133	python.c:1376	File "%s", line 
 row	250	243	recur.c:179	Table Start %d is before %s
 row	250	217	recur.c:183 recur.c:611	Table End must be > Start
 row	250	290	recur.c:194	A formula uses an empty sequence
@@ -12870,6 +12871,9 @@ row	250	330	solver.c:386	So Lft=Rgt between %s=%s and %s=%s
 row	250	308	solver.c:395	True for every %s, not only this one
 row	250	112	solver.c:401	Other roots: 
 row	250	136	solver.c:847	Working: Solver
+row	250	214	stall.c:70	CG100+ is not answering
+row	250	148	stall.c:71	AC: leave CG100+
+row	250	222	stall.c:128	... and went on by itself
 row	250	199	stat.c:1046	Exp Regression(ae^b\x90)
 row	250	189	stat.c:1046	Exp Regression(ab^\x90)
 row	250	253	stat.c:1056	Exp Regression Graph(ae^b\x90)
