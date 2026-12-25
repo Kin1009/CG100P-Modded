@@ -105,7 +105,7 @@ check('source: cg_flash_mode() means "from flash" (the table\'s first page below
 for f, what in (('files.c', 'file calls'), ('power.c', 'power-off'), ('battery.c', 'battery reads')):
     s = code_only(read('lib', f))
     check('source: %s: %s are one world switch with nothing to repair after' % (f, what),
-          'gint_world_switch(' in s and 'gtlb' not in s and 'tlb/' not in s)
+          'cg_os_run(' in s and 'gtlb' not in s and 'tlb/' not in s)
 
 # --- 2. builds ---------------------------------------------------------------------------------------
 s = syms(ELF)

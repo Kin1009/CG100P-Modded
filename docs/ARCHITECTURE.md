@@ -70,7 +70,7 @@ be open at once and call each other, for no part ever lies where another one is 
 
 1. Code outside a part calls one of its functions. What it reaches is a stub in the core (lib/coldlink.py makes one for each function of a part that
    anything else names). Open: the stub counts the call, jumps, and counts it back on return; a call from part to part is a jump alone.
-2. Not open: one block of the heap, one read of the file, its bytes' sum compared with the one **the core was linked with**, unpacked (LZ4), data
+2. Not open: one block of the heap, one read of the file, its bytes' sum compared with the one **the core was linked with**, unpacked (`cgos/src/unlz.S`), data
    cache written back, instruction cache dropped. Then the jump.
 3. It stays open. When memory runs short, parts that no call is in are closed, the one not used longest first. A part that another open one
    is being called from stays too.
@@ -114,6 +114,14 @@ CG100+ had grown to 3,577,108 bytes of the 3,604,480 the loader copies, and ever
 For giac B was the only one left: 3 MB of code is too large to unpack into RAM. The next section says how the OS's moving of files was dealt with.
 
 Deflate or LZ4: Python 1.29 (178 KB) opened in 185 ms from 118 KB of deflate and in 59 ms from 136 KB of LZ4, in the emulator. So LZ4.
+
+Since v200size a format of its own, LZ4's idea made for parts (`lib/host/lzpack.c` describes it): matches reach 256 KB back, a near one is a byte shorter, one at the
+distance before needs no distance. The parts are 7 % smaller by it, and its unpacker is in assembler, so they open faster than with LZ4 as well. As much again comes from
+the compiler: code whose registers and order are not shuffled (`-fno-rename-registers -fno-schedule-insns2`) is as long as before and packs better. A new part's files want those
+two flags in `cgos/CMakeLists.txt`; not what draws while a key is held.
+
+`cgos/tools/sizes.py` prints what takes the space, by app or by file, for any build. `cgos/tests/sizetest.py` fails when CG100+ grows by more than 1 %; growth that is meant is
+recorded with `--update`.
 
 ## giac
 
@@ -182,7 +190,49 @@ part 258 KB bigger; the rest within 5 ms of the table.
 
 With Geometry and Financial in a part of their own, and their new cards: the core is about 130 KB smaller again.
 
-With giac as a part too: the core 1,795,972 (301,180 left), all parts but giac 2,580,276, giac's file 3,134,688, everything 7,510,936. HOME after a start and the free
+After v200size (same day, same code): all of it 4,011,296 bytes, was 4,363,308: the core 1,793,600, the seven parts 2,217,696 (A-level Maths 1,281,172). First openings: Solve a
+Question 455 ms (534), x²=9 188 (209), a Python script 100 (107), a Chemistry form 63 (76), a GCSE type 107 (133), a Computer Science form 51 (56). The next ones as before.
+
+With giac as a part too (measured before v200size): the core 1,795,972 (301,180 left), all parts but giac 2,580,276, giac's file 3,134,688, everything 7,510,936. HOME after a start and the free
 heap there are the same with and without giac's file: 667 ms, 3,334,580.
 
 `tests/partsmeasure.py` makes these numbers.
+
+# The USB cable: one owner
+
+`lib/cable.c` says who has the cable. Nothing else powers the USB module, and nothing else enters Casio's OS (`cg_os_run()` is the one door).
+
+| state | the module | who may change it |
+|---|---|---|
+| **out** | off | the cable goes in |
+| **in**: plugged in, nobody has it | off: a computer sees nothing | the person chooses; or our link, if the setting says so |
+| **link**: CG100+'s own link (`cg100-remote`, the rig) | on, its interrupt answered | the cable goes out, an OS call, a session, the setting |
+| **Casio**: one of Casio's sessions: USB Flash, OS Update (Screen Receiver has its place) | Casio's code has it, inside one `cg_os_run()` | the session ends |
+
+The rules:
+
+1. **Nothing is attached before a choice.** On HOME the cable opens CG100+'s own Select Connection Mode. Link > When plugged in has the three answers: Ask
+   (the default), Nothing, Remote. Remote is our link, on every screen, and then no box opens: never two owners.
+2. **The pull-up is on only while somebody answers.** gint's `gint_world_switch()` powers the USB module when it comes back from the OS and puts its registers
+   back as they were, and `usb_close()` leaves the pull-up bit set in them. So after the link had been open once, every file call and every battery reading
+   (one in 10 s) plugged in a device that nobody answered. Now the bit is cleared before `usb_close()`, `cg_os_run()` checks it after every call,
+   and the module's clock goes off at the next key wait.
+3. **The link opens only from a key wait**, never while CG100+ starts, restarts, saves or leaves; at least 100 ms after it was closed, so that a computer sees it go.
+4. **Casio's screens are Casio's whole screen.** Casio draws 384 x 216 from the panel's first row; CG100+'s frame is in the middle, 4 rows lower, or fills the glass, in
+   a theme. So the choice is CG100+'s own box, over the screen it belongs to; then an empty page is put up exactly where Casio draws, in Casio's
+   colours, and Casio's code goes on from it. Its pop-up is skipped: the function is copied to RAM with that one call answered.
+5. Every opening, closing, session and change of the cable is noted in RAM with its time: `cg100-remote log` prints it.
+
+A session is `cg_usb_session(kind)` (`lib/usbflash.h`); a new kind is a line in its table and a row in `cgos/src/usblink.c`.
+
+## The ways that were compared
+
+| | **A: nothing before the choice; our link by a setting** | B: our link waits until HOME's box is answered | C: as it was, never closed during an enumeration |
+|---|---|---|---|
+| a computer sees before the choice | **nothing** | nothing on HOME, our link everywhere else | our link, always |
+| owners at once | **one** | one on HOME | two: the box closes the link under the computer |
+| `cg100-remote`, the rig | set Remote once, then as before | as before, after 2 s on HOME | as before |
+| Casio Unlocked (the installer) | only ever looked for the link to say "leave CG100+ first": not needed any more | the same | keeps saying it |
+| a student with a cable | the calculator charges quietly | a device their computer has no driver for | the same |
+
+The link is a developer's tool: the installer sends nothing over it. So it is what has to be asked for, not USB Flash.

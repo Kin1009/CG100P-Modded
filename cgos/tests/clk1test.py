@@ -352,13 +352,13 @@ bad = []
 for fn in sorted(os.listdir(LIB)):
     if not fn.endswith('.c'): continue
     s = open(os.path.join(LIB, fn)).read()
-    for m in re.finditer(r'gint_world_switch\(GINT_CALL', s):
+    for m in re.finditer(r'cg_os_run\(GINT_CALL', s):
         body = s[:m.start()]
         start = body.rfind('\n{')
         if 'cg_clock_os();' not in body[start:]:
             bad.append(fn)
-sites = sum(len(re.findall(r'gint_world_switch\(GINT_CALL', open(os.path.join(LIB, f)).read())) for f in os.listdir(LIB) if f.endswith('.c'))
-case('src: each of lib\'s %d world switches (files, power-off, battery) has cg_clock_os() before it' % sites,
+sites = sum(len(re.findall(r'cg_os_run\(GINT_CALL', open(os.path.join(LIB, f)).read())) for f in os.listdir(LIB) if f.endswith('.c'))
+case('src: each of lib\'s %d calls of the OS (files, power-off, battery) has cg_clock_os() before it' % sites,
      sites >= 3 and not bad, bad)
 sysc = open(os.path.join(LIB, 'sys.c')).read()
 fn_body = lambda s, name: s[s.index(name):s.index('\n}', s.index(name))]
@@ -369,7 +369,7 @@ case('src: a safe start (DEL held) never reads or writes the clock (cg_clock_ini
 case('src: cg_idle waits with cg_clock_wait()', 'cg_clock_wait();' in fn_body(sysc, 'void cg_idle(void)'))
 case('src: cg_quit puts the OS\'s clock back first', fn_body(sysc, 'void cg_quit(void)').split('\n')[2].strip().startswith('cg_clock_os();'))
 case('src: the exit destructor (abort and the kill chord too) puts it back', 'cg_clock_os();' in fn_body(sysc, 'static void cg_unprotect(void)'))
-rem = open(os.path.join(LIB, 'remote.c')).read()
+rem = open(os.path.join(LIB, 'cable.c')).read()
 lo = fn_body(rem, 'static bool link_open(void)\n{')
 case('src: the USB link opens only at the OS\'s clock', lo.index('cg_clock_os();') < lo.index('usb_open('))
 kw = open(os.path.join(HERE, '..', 'src', 'keywait.c')).read()

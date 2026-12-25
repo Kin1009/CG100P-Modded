@@ -1,7 +1,7 @@
 """V200CORE: the parts of a build (CG*.CGP, docs/ARCHITECTURE.md) for the suites that put it on the emulated calculator: beside
 CGOS.g3a, in cgos/parts-cmtest/ for CGOS-cmtest.g3a. A build from before the parts has none. V200GIAC: giac's file belongs to every build and
 is only for the 15 MB storage: a suite that wants it installed too uses GIAC, the same CGOS.g3a by another path."""
-import glob, os, re, tempfile
+import glob, os, re, sys, tempfile
 
 CG = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 GIAC_FILE = os.path.join(CG, 'CGGIAC.CGP')                                      # tools/build-giac.sh
@@ -26,7 +26,9 @@ def of(g3a):
 
 
 def unpacked(g3a):
-    """{pack: its bytes in memory}: the LZ4 blocks of its files"""
+    """{pack: its bytes in memory}: the packed blocks of its files (lib/host/unlz.py)"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'lib', 'host'))
+    from unlz import unlz
     r = {}
     for p in paths(g3a):
         if p == GIAC_FILE: continue                                             # (it runs in place: nothing is packed)
@@ -34,21 +36,7 @@ def unpacked(g3a):
         for i in range(int.from_bytes(b[64:66], 'big')):
             row = b[96 + 32 * i:128 + 32 * i]
             at, n = int.from_bytes(row[12:16], 'big'), int.from_bytes(row[16:20], 'big')
-            z, out, i_ = b[at:at + n], bytearray(), 0
-            while True:
-                t, i_ = z[i_], i_ + 1
-                def more(l):
-                    nonlocal i_
-                    while l >= 15 and z[i_] == 255: l, i_ = l + 255, i_ + 1
-                    if l >= 15: l, i_ = l + z[i_], i_ + 1
-                    return l
-                l = more(t >> 4)
-                out += z[i_:i_ + l]
-                i_ += l
-                if i_ >= len(z): break
-                d, i_ = z[i_] | z[i_ + 1] << 8, i_ + 2
-                for _ in range(more(t & 15) + 4): out.append(out[-d])
-            r[row[:12].rstrip(b'\0').decode()] = bytes(out)
+            r[row[:12].rstrip(b'\0').decode()] = unlz(b[at:at + n])
     return r
 
 

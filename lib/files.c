@@ -6,6 +6,7 @@
    somewhere else is copied through a P1 bounce buffer. The approach is
    CGDoom's (src/gint/files.c), reduced to whole-file reads and writes. */
 #include "cg.h"
+#include "cable.h"
 #include "codemap.h"
 
 #include <gint/bfile.h>
@@ -381,7 +382,7 @@ static int os_job(void *arg)
 static void os_call(job_t *job)
 {
     cg_clock_os();          /* CLK1: no flash access at a raised clock: the OS's first */
-    cg_remote_hold();       /* V110FIXES: also while a host is still asking who this is (linkplan.h) */
+    cg_remote_hold();       /* V110FIXES: also while a host is still asking who this is (cable.c) */
     cg_mark(CG_MARK_FILE);
 #if defined(GINT_CU) && GINT_CU >= 1
     uint64_t t0 = cu_clock_us();    /* GINT1: each OS call goes in the crash log */
@@ -393,7 +394,7 @@ static void os_call(job_t *job)
     uint32_t volatile *hg = cg_file_busy && cg_file_busy(writes) ? os_hourglass() : NULL;
     uint32_t hg_was = 0;
     if(hg) { hg_was = *hg; *hg = 0; }
-    gint_world_switch(GINT_CALL(os_job, (void *)job));
+    cg_os_run(GINT_CALL(os_job, (void *)job));
     if(hg) *hg = hg_was;
     if(cg_file_busy) cg_file_busy(-1);
     g_os_calls++;

@@ -23,6 +23,7 @@
 #include "website.h"
 #include "mytheme.h"
 #include "country.h"
+#include "usblink.h"
 #include "menuanim.h"
 #include "offstyle.h"
 #include <stdlib.h>
@@ -234,7 +235,7 @@ static os_next_t backlight_page(void)
 static uint16_t tp_c(uint16_t c)
 {
     return c == TH_T_DIM || c == TH_T_SEL || c == TH_T_SEL_INK || c == TH_T_INK || c == TH_T_GRID
-        || c == TH_T_BLK || c == TH_T_BLK_INK ? c ^ 0x0020 : c;
+        || c == TH_T_BLK || c == TH_T_BLK_INK || c == TH_T_DIM2 ? c ^ 0x0001 : c == TH_T_SHADOW || c == TH_T_EDGE ? 0x00e2 : c;
 }
 static void tp_rect(int x0, int y0, int x1, int y1, uint16_t c)
 {
@@ -804,8 +805,7 @@ static os_next_t version_page(void)
                a page of its own with where the source is */
             static popitem_t const t[4] = { { "OS Update", NULL, 0 }, { "Licence", NULL, 0 }, { "Supporters", NULL, 0 }, { "Exact Maths", NULL, 0 } };
             int p = sys_list("Tools", t, os_extras ? 4 : 1, draw_version);
-            if(p == 0)
-                popup_message("OS Update: leave CG100+", "and use the OS's System app", draw_version);
+            if(p == 0) link_update(draw_version);       /* V200CABLE: Casio's own, as Link's */
             else if(p == 3) { if(exact_page() == GO_HOME) return GO_HOME; }
             else if(p > 0) {
                 sup_top = 0;
@@ -1122,7 +1122,9 @@ static cgrow_t const cg_all[] = {
     /* V110FILES: bigger letters in lists and menus (popup.c), graph colours apart for colour-blind eyes (theme.c) */
     { "Large Text", PG_DISPLAY, CK_TOG, SI_LARGETEXT },
     { "Colour-blind Safe", PG_DISPLAY, CK_TOG, SI_GRAPHCOL },
+    { "Graph Lines", PG_DISPLAY, CK_LIST, SI_LINES },           /* V200SMOOTH (lines.h) */
     { "Question on HOME", PG_DISPLAY, CK_TOG, SI_HOMEQ },       /* V102 */
+    { "Behind Menus", PG_DISPLAY, CK_LIST, SI_BEHIND },         /* V200DIM (theme.h) */
     { "Menu Animations", PG_DISPLAY, CK_LIST, SI_MENUANIM },    /* V110MYTHEME, V200ANIM (menuanim.c) */
     { "Animation Speed", PG_DISPLAY, CK_LIST, SI_ANIMSPEED },   /* V200ANIM: only while there are any */
     { "Cursor", PG_DISPLAY, CK_OFF, SI_CARET },                 /* V200CARET: a page of its own */
@@ -1144,6 +1146,8 @@ static uint8_t const style_order[ST_COUNT] = { ST_CG, ST_SCREEN, ST_THEME, ST_MI
 static char const *const fx_names[FX_COUNT] = { "CRT", "Fade", "Shutter", "Dissolve", "Glitch", "Rings" };
 static char const *const anim_names[ANIM_STYLES] = { "Off", "Slide", "Fade", "Zoom", "Push", "CRT" };
 static char const *const speed_names[3] = { "Fast", "Normal", "Relaxed" };
+static char const *const line_names[2] = { "Smooth", "Casio" };
+static char const *const behind_names[BM_STYLES] = { "Automatic", "Casio", "Darken", "Darken More" };
 static char const *const start_names[SU_COUNT] = { "Your Screen", "CG100+", "Fade", "CRT", "Your Own" };   /* V200CARET: was "None": the screen you left, at once */
 static char const *const caret_names[CARET_SPEEDS] = { "Off", "Slow", "Medium", "Fast" };
 static char const *const blink_names[BLINK_COUNT] = { "Casio", "Fade", "Pulse", "Solid" };
@@ -1160,7 +1164,9 @@ static cglist_t const cg_lists[] = {
     { SI_OFFANIM, ST_COUNT, style_names, "Power-off Style:" }, { SI_OFFFX, FX_COUNT, fx_names, "Power-off Effect:" },
     { SI_MENUANIM, ANIM_STYLES, anim_names, "Menu Animations:" }, { SI_ANIMSPEED, 3, speed_names, "Animation Speed:" },
     { SI_STARTANIM, SU_COUNT, start_names, "Start-up Animation:" }, { SI_LEVEL, 2, level_names, "Level:" },
+    { SI_LINES, 2, line_names, "Graph Lines:" },
     { SI_CARET, CARET_SPEEDS, caret_names, "Smooth Cursor:" }, { SI_CARETBLINK, BLINK_COUNT, blink_names, "Blink:" }, { SI_CARETSHAPE, SHAPE_COUNT, shape_names, "Shape:" },
+    { SI_BEHIND, BM_STYLES, behind_names, "Behind Menus:" },
 };
 static cglist_t const *cg_list(int item)
 {

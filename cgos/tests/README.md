@@ -2,7 +2,7 @@
 
     cgos/tests/run.sh --touched  build the simulator from this working copy, run what your change needs, compare with baseline.txt
     cgos/tests/run.sh stattest   one suite
-    cgos/tests/run.sh            every suite (half an hour of a whole PC; one at a time: a second one waits)
+    cgos/tests/run.sh            every suite (about ten minutes of a whole PC; one at a time: a second one waits)
     python3 cgos/tests/stattest.py -v word    one suite, with side-by-side sheets in tests/conform/
 
 - The simulator is `cgos/sim` (sim.c + build.sh): it compiles every `cgos/src/*.c` except main.c, home.c and
@@ -25,6 +25,8 @@
 - ineqtest.py: inequalities vs reviewed answers (ineqtest_expected.txt; --update after checking by hand).
 - inttest.py (SymPy): every integral in inttest_cases.txt must integrate and differentiate back.
 - castest.py (needs SymPy: ~/dev/cg100/venv/bin/python tests/castest.py): the symbolic core against SymPy.
+- sizetest.py: what takes the space, by app; fails when the build is over 1 % larger than sizes.txt. Growth that is meant: `sizetest.py --update`.
+- unlztest.py: the parts' unpacker (src/unlz.S) as built, run instruction by instruction on everything its format has.
 
 ## Which suites run when (V200BATCH)
 
@@ -117,6 +119,9 @@
   restart in the emulator. `SIM_COUNTRY=int|pt|uk|us`: CG100+ and the OS in that country; `SIM_OSCOUNTRY=..`: the OS only
   (`none`: an OS that is not known). Without them the simulator is on United Kingdom, as every other suite was recorded.
   The emulator suites set Casio's own Country to United Kingdom first (`v101emu.CASIO_UK`): their flash is International.
+- v200animalltest.py (V200ANIMALL): every change of the screen that a key makes is animated. It plays the routes of
+  `crashhunt_routes.txt`; a frame that changes more than a line at once fails, unless `ALLOWED` in it says why it may.
+  `-v walk` lists every one. A new screen needs a route there and nothing else
 - v200edgestest.py (V200EDGES): a row that only partly fits on a scrolled page is drawn cut, not left white. Every page of
   `v200edges_pages.txt` is scrolled to its end and back in four modes; `v200edgescan.py name -d folder` shows one page's gaps. A new
   page with a list gets a line there. `v200edges_vanilla.txt` is what the pages show with the + off

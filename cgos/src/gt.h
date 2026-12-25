@@ -133,6 +133,19 @@ double gt_col_x(int col);          /* the x of a column and the y of a row */
 double gt_row_y(int row);
 void gt_status_prompt(char const *text);
 void gt_curve_line(int x0, int y0, int x1, int y1, uint16_t c);
+/* V200SMOOTH: thin smooth lines on the plot (lines.h). False: Casio's are wanted. gt_ln_begin: a path in the plot's box.
+   gt_ln_curve: the row of the curve at each column (upright: the column at each row), fractions of a pixel, false where there
+   is none. gt_ln_param: its place at t, from lo to hi; side: the branch t is on, never joined to another (or NULL).
+   gt_px, gt_py: where x and y are; gt_frac_x, gt_frac_y: the x of a column, the y of a row */
+typedef bool (*ln_fn_t)(double t, double *r);
+typedef bool (*ln_pt_t)(double t, double *x, double *y);
+bool gt_ln_begin(uint16_t c, int style);
+bool gt_ln_curve(ln_fn_t at, bool upright, uint16_t c, int style);
+bool gt_ln_param(ln_pt_t at, int (*side)(double t), double lo, double hi, double pitch, uint16_t c, int style);
+double gt_px(double x);
+double gt_py(double y);
+double gt_frac_x(double col);
+double gt_frac_y(double row);
 double gt_fval(int i, double x, bool *ok);
 double gt_eval(expr_t const *e, int var, double v, bool *ok);
 double gt_fval_any(int i, double x, bool *ok);          /* ... however large the value (a curve stops at 10^9) */

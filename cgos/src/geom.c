@@ -27,6 +27,7 @@
 #include "osfont.h"
 #include "math2d.h"
 #include "theme.h"
+#include "lines.h"
 #include "vars.h"
 #include "eval.h"
 #include "gt.h"
@@ -544,8 +545,15 @@ static double s2wy(double sy) { return vcy - (sy + yoff - OY) / vs; }
 
 //--- Drawing ----------------------------------------------------------------------------------------
 
+/* V200SMOOTH: Graph Lines Smooth: a line as thin as Casio's, a selected one 3 wide */
+static bool smooth_seg(double x0, double y0, double x1, double y1, int w, uint16_t c)
+{
+    int const b[4] = { 0, TOP, FR_W - 1, FR_H - 1 };
+    return ln_line(b, x0, y0, x1, y1, c, w ? GT_THIN + LN_WIDE : GT_THIN);
+}
 static void seg_px(int x0, int y0, int x1, int y1, uint16_t c)
 {
+    if(smooth_seg(x0, y0, x1, y1, 0, c)) return;
     int dx = abs(x1 - x0), dy = -abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, e = dx + dy;
     while(1) {
         px(x0, y0, c);
@@ -598,6 +606,7 @@ static void seg_both(int x0, int y0, int x1, int y1, uint16_t c)
 
 static void thick_seg(int x0, int y0, int x1, int y1, int w, uint16_t c)
 {
+    if(smooth_seg(x0, y0, x1, y1, w, c)) return;
     if(w == 1) {
         /* (cgemu) a selected line: four lines a pixel apart across it (from 1 above or left to 2 below or
            right), three if it is level or upright */
@@ -634,6 +643,8 @@ static int n5;                  /* an attached angle: always 6 */
 static void round_px(double cx, double cy, double r, double a0, double a1, bool whole, int w, uint16_t c)
 {
     if(r <= 0 || r > 20000) return;
+    { int const b[4] = { 0, TOP, FR_W - 1, FR_H - 1 };
+      if(ln_arc(b, cx, cy, r, whole ? 0 : a0, whole ? 2 * M_PI : a1, c, w ? GT_THIN + LN_WIDE : GT_THIN)) return; }
     if(whole) { circle_px(ifl(cx + .5), ifl(cy + .5), ifl(r + .5), w, c); return; }
     /* (V101GEOM3, cgemu: 3 arcs, every pixel) an arc: straight pieces, one for each whole 5 degrees */
     double span = a1 - a0;
@@ -870,7 +881,6 @@ static double pt_line_d(gob_t const *o, double x, double y)
     if(seg_like(o->k) && t > 1) t = 1;
     return dist(x, y, o->x + t * dx, o->y + t * dy);
 }
-static double ln_angle(gob_t const *o) { return atan2(o->y2 - o->y, o->x2 - o->x); }
 
 /* the angle between two line objects (radians): at a shared end, the one between them; else 0..pi/2 */
 static double two_angle(gob_t const *o, gob_t const *p)
@@ -1509,10 +1519,17 @@ static void draw_curve(gob_t const *o, int style)      /* 0 plain, 1 under the p
             if(ok && fabs(sy) < 30000) handle((int)(x + .5), ifl(sy + .5), style);
         }
         if(hmode == 2) return;
+        bool smooth = ln_begin(0, TOP, FR_W - 1, FR_H - 1, w ? OS_BLACK : c, w ? GT_THIN + LN_WIDE : GT_THIN);
+        double before = 0;
         for(int x = 0; x < FR_W; x++) {
             bool ok;
             double y = fval(o, s2wx(x), &ok), sx, sy;
             w2s(0, y, &sx, &sy);
+            if(smooth) {
+                if(!ok || fabs(sy) >= 30000 || (had && fabs(sy - before) >= FR_H)) { ln_lift(); had = false; }
+                if(ok && fabs(sy) < 30000) { ln_to(x, sy); before = sy; had = true; }
+                continue;
+            }
             if(ok && fabs(sy) < 30000) {
                 int Y = ifl(sy + .5);
                 if(had && abs(Y - ly) < FR_H) { if(w) thick_seg(x - 1, ly, x, Y, 1, c); else seg_px(x - 1, ly, x, Y, c); }
@@ -1520,6 +1537,7 @@ static void draw_curve(gob_t const *o, int style)      /* 0 plain, 1 under the p
             }
             else had = false;
         }
+        if(smooth) ln_end();
         return;
     }
     if(ln_kind(o->k)) {
@@ -3494,6 +3512,7 @@ static void kind_icon(int x, int y, int icon, bool lit)
    right and below (cgemu, OS 02.20) */
 static void round_frame(int L, int T, int Rr, int B)
 {
+    theme_shadow_rect(FR_X + L, FR_Y + T, FR_X + Rr, FR_Y + B);
     static int8_t const top[8][4] = { { 6, -8, 0, 0 }, { 4, -6, 0, 0 }, { 3, 6, -8, -5 }, { 2, 4, -6, -4 },
         { 1, 3, -5, -3 }, { 1, 2, -4, -3 }, { 0, 2, -4, -2 }, { 0, 1, -3, -1 } };
     static int8_t const bot[9][4] = { { 0, 2, -4, 0 }, { 1, 2, -4, 0 }, { 1, 3, -5, -1 }, { 2, 4, -6, -1 },
@@ -4369,6 +4388,50 @@ static bool geom_load(void)     /* the drawing and the files, the first time (fa
 /* V110GEOM: Geometry's pictures are unpacked when it first opens (packed_assets.c; the sim has them) */
 __attribute__((weak)) int assets_unpack_lazy(void) { return 1; }
 
+/* V101GEOM3's blink, a second each. V200POWER: the whole screen was drawn and sent every second; now it is drawn once
+   more, and the box where the two pictures differ goes back and forth. A key, or -1: no room for that, draw again */
+static int blink_wait(void)
+{
+    int k = key_wait_timeout(1000), x0 = DWIDTH, x1 = -1, y0 = DHEIGHT, y1 = -1;
+    if(k >= 0) return k;
+    qlev = 3 - qlev;
+    size_t n = (size_t)DWIDTH * DHEIGHT * sizeof *gint_vram;
+    uint16_t *was = malloc(n), *box = NULL;
+    if(!was) return -1;
+    memcpy(was, gint_vram, n);
+    draw_screen();
+    for(int y = 0; y < DHEIGHT; y++) {
+        uint16_t const *a = was + DWIDTH * y, *b = gint_vram + DWIDTH * y;
+        if(!memcmp(a, b, DWIDTH * sizeof *a)) continue;
+        int l = 0, r = DWIDTH - 1;
+        while(a[l] == b[l]) l++;
+        while(a[r] == b[r]) r--;
+        if(l < x0) x0 = l;
+        if(r > x1) x1 = r;
+        if(y < y0) y0 = y;
+        y1 = y;
+    }
+    int w = x1 - x0 + 1, h = y1 - y0 + 1;
+    if(y1 >= 0) box = malloc((size_t)w * h * sizeof *box);
+    for(int r = 0; box && r < h; r++) memcpy(box + w * r, was + DWIDTH * (y0 + r) + x0, w * sizeof *box);
+    free(was);
+    if(y1 >= 0) cg_update_rect(x0, y0, x1, y1);
+    if(y1 >= 0 && !box) { while((k = key_wait_timeout(1000)) < 0) { qlev = 3 - qlev; draw_screen(); dupdate(); } return k; }
+    while((k = key_wait_timeout(1000)) < 0) {
+        qlev = 3 - qlev;
+        if(!box) continue;
+        for(int r = 0; r < h; r++)
+            for(int c = 0; c < w; c++) {
+                uint16_t *p = &gint_vram[DWIDTH * (y0 + r) + x0 + c], t = *p;
+                *p = box[w * r + c];
+                box[w * r + c] = t;
+            }
+        cg_update_rect(x0, y0, x1, y1);
+    }
+    free(box);
+    return k;
+}
+
 os_next_t geom_main(void)
 {
     key_wait_release();
@@ -4398,8 +4461,8 @@ os_next_t geom_main(void)
         int k;
         /* (cgemu, V101GEOM3) what is under the pointer blinks: yellow for a second, black for a second */
         if(hv >= 0 && qlev && !grasp && (!tool || tool == T_REFL || tool == T_TRS || tool == T_TAN)) {
-            k = key_wait_timeout(1000);
-            if(k < 0) { qlev = 3 - qlev; continue; }
+            k = blink_wait();
+            if(k < 0) continue;
             if(qlev == 1) qlev = 2;
         }
         else k = key_wait();

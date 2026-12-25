@@ -101,8 +101,8 @@ CASES = [
     ('int-1-x4p1', cmd('INTEGRATE') + 'FRAC 1 DOWN XTT POW 4 RIGHT PLUS 1 EXE', True, 'the ln/tan^-1 form (4 terms)'),
     ('int-1-2pcos', cmd('INTEGRATE') + 'FRAC 1 DOWN 2 PLUS COS XTT EXE', True, "giac's jump-free tan^-1 form"),
     ('int-x2-ex-sinx', cmd('INTEGRATE') + 'XTT SQUARE EXP XTT RIGHT SIN XTT EXE', True, 'e^x (...) + c'),
-    ('defint-sqrtx-0-1', cmd('INTEGRATE') + 'FRAC SQRT XTT RIGHT DOWN 1 PLUS XTT RIGHT COMMA XTT COMMA 0 COMMA 1 EXE', True,
-     '2 - pi/2'),
+    ('defint-sqrtx-0-1', cmd('INTEGRATE') + 'FRAC SQRT XTT RIGHT DOWN 1 PLUS XTT RIGHT COMMA XTT COMMA 0 COMMA 1 EXE wait=300', True,
+     '2 - pi/2'),        # (300 ms more: in some builds the picture came just before EXE's work began)
     ('int-sinx-x-refused', cmd('INTEGRATE') + 'FRAC SIN XTT RPAR DOWN XTT EXE', True,
      "No exact integral (giac's Si(x) is not CG100+'s: turned away)"),
     # V101WORK: x^4-10x^2+1 is a quadratic in x^2 with Working of CG100+'s own now (giac not asked, the same roots);
@@ -151,9 +151,10 @@ else:
             # second later the rest is the same and the cursor the other way
             shot2 = emu(keys[:-5] + '30500', name + '-blink')[0]
             ok_frame = os.path.exists(shot2) and os.path.exists(ref) and same_png(shot2, ref)
-        for more in (3000, 3500):
-            # V200GIAC: cgemu's tap may end while giac still works (the ring is there: V200STOP). With time to end, the cursor either way
-            if not ok_frame and asked: ok_frame = same_png(emu('%s wait=%d' % (keys, more), name + '-later')[0], ref)
+        for w in (1500, 2000, 3000, 3500):
+            # V200SMOOTH, V200GIAC: the picture can come while giac still works (the emulator takes a pause for the end; the ring is there:
+            # V200STOP): with time to end, and half a blink after that, one of them is the reference to the pixel
+            if not ok_frame and os.path.exists(ref): ok_frame = same_png(emu(keys + ' wait=%d' % w, '%s-%d' % (name, w))[0], ref)
         calls = mem[1] if mem else -1
         check('emulator: %s: %s' % (name, what), ok_frame, 'frame differs from v1giac_ref (out/v1giac/%s.png)' % name)
         check('emulator: %s: giac %s' % (name, 'asked' if asked else 'not asked'), (calls > 0) == asked,

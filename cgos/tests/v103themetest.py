@@ -430,10 +430,14 @@ for a in TABBED:
 # ... and behind a popup the dimmed bar and its tab stay dark in a dark theme (they went pale: the bar in Casio's
 # frame, the active tab in both), light only where the tabs' names are
 dk8 = [t for t in ORDER if lum(rgb(PAL[t]['bg'])) < 0.2]
+def tab8(j, keys):
+    return float(np.median(lum(run([j[1]] + keys, dict({'SIM_FULL': '1'} if j[2] else {}, SIM_THEME=j[0]))[0][-3, 40:180])))
+
+
+# (V200DIM: what is behind is the screen as it was, with half its light: Blueprint's active tab is light, so half of that)
 with ThreadPoolExecutor(max_workers=max(2, (os.cpu_count() or 4) // 2)) as ex:
-    v = ['%s%s %s: %.2f' % r for r in ex.map(lambda j: (j[0], ' (Full Screen)' if j[2] else '', j[1], float(np.median(lum(
-        run([j[1], 'TOOLS'], dict({'SIM_FULL': '1'} if j[2] else {}, SIM_THEME=j[0]))[0][-3, 40:180])))),
-        [(t, a, f) for t in dk8 for a in ('1', '4', '5') for f in (0, 1)]) if r[3] > 0.2]
+    v = ['%s%s %s: %.2f' % r[:4] for r in ex.map(lambda j: (j[0], ' (Full Screen)' if j[2] else '', j[1], tab8(j, ['TOOLS']), tab8(j, [])),
+        [(t, a, f) for t in dk8 for a in ('1', '4', '5') for f in (0, 1)]) if r[3] > max(0.2, 0.55 * r[4])]
 check('8. behind a popup the active tab is dark in every dark theme (%d)' % len(dk8), dk8 and not v, '%d: %s' % (len(v), ' | '.join(v[:4])))
 
 # --- 6. OLED ------------------------------------------------------------------------------------------
@@ -494,7 +498,7 @@ def keys_case(j):
     bad = 0
     for i in strip_keep(len(a)):
         if abs(a[i] - b[i]) + abs(a[i + 1] - b[i + 1]) + abs(a[i + 2] - b[i + 2]) > 48 and \
-                not (how in ('Dark', 'OLED') and (b[i], b[i + 1], b[i + 2]) in MARKS):
+                not (how in ('Dark', 'OLED') and ((b[i], b[i + 1], b[i + 2]) in MARKS or n == 's_no_bad' and i // 1152 == 168)):      # (V200DIM: the shadow's last row, not in the OS's picture)
             bad += 1
     return n, how, bad
 

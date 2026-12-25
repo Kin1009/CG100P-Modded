@@ -328,7 +328,7 @@ case('setting: 2 DOWN lights the Power-off Effect row (not the top one)', down3 
 w, h, d = ppm(top)
 sb = [y for y in range(0, h) if at(d, w, 381, y) == (0, 0, 0)]
 # V110MYTHEME: an eighth row, Menu Animations; V200CARET: one more, Cursor, last: the others are where they were
-case('setting: the page scrolls by its last rows (Menu Animations, Cursor)', 120 < len(sb) < 168, len(sb))
+case('setting: the page scrolls by its last rows (Menu Animations, Graph Lines, Behind Menus, Cursor)', 110 < len(sb) < 168, len(sb))       # (V200DIM: eleven rows)
 _, errv = sim(PP + ROW, vanilla=True, extra={'SIM_TEXTLOG': '1'})
 case('setting: hidden with the extras off (no Power-off Effect row)', 'Power-off' not in errv.replace('Power-off Effect', 'Power-off') and 'Power-off Animation' not in errv)
 
@@ -418,10 +418,10 @@ pw = open(os.path.join(ROOT, 'lib', 'power.c')).read()
 kw = open(os.path.join(ROOT, 'cgos', 'src', 'keywait.c')).read()
 g = pw.find('if(!message && !memcmp(cg_os_version(), "02.20.0000", 10))')
 case('src: lib/power.c: for PowerOff(0) on 02.20 the applied level is made the user\'s first, before the world switch',
-     g > 0 and 'if(u >= 1 && u <= 5) *OS_LEVEL_APPLIED = u;' in pw[g:g + 200] and g < pw.index('gint_world_switch(GINT_CALL'))
+     g > 0 and 'if(u >= 1 && u <= 5) *OS_LEVEL_APPLIED = u;' in pw[g:g + 200] and g < pw.index('cg_os_run(GINT_CALL'))
 # V101TLB: no TLB repair any more (lib/codemap.c keeps the pages mapped): cg_power_wake comes straight after the call
 case('src: lib/power.c: cg_power_wake runs right after the OS\'s power-off returns, before the link is opened again',
-     re.search(r'gint_world_switch\(GINT_CALL\(off_in_os, ram \? \(void \*\)ram : \(void \*\)a, message \? 1 : 0, \(void \*\)ev\)\);[^\n]*\n\s*if\(cg_power_wake\) cg_power_wake\(\);[^\n]*\n(?s:.){0,400}?cg_remote_release\(\);', pw)
+     re.search(r'cg_os_run\(GINT_CALL\(off_in_os, ram \? \(void \*\)ram : \(void \*\)a, message \? 1 : 0, \(void \*\)ev\)\);[^\n]*\n\s*if\(cg_power_wake\) cg_power_wake\(\);[^\n]*\n(?s:.){0,400}?cg_remote_release\(\);', pw)
      is not None and 'gtlb' not in pw)
 case('src: keywait.c: no off message with the extras (V1PWR: unless Casio) or for dead batteries; the picture only with Power-off Animation',
      'power_off_quiet = own || off_quiet;' in kw

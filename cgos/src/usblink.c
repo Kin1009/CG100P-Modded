@@ -1,8 +1,9 @@
 /* V200KINFIX: Link, the USB cable's app: the cable's state, USB Flash (the calculator's storage as a drive on the
-   computer) and OS Update. Both are the OS's own (lib/usbflash.c): USB Flash its "Select Connection Mode", which Casio's
-   HOME shows when the cable goes in, OS Update what System > OS Update runs. HOME shows that box by itself too, with
-   the extras on (link_watch), unless "Pop-up on HOME" is off or the cable is in use by the installer or the rig
-   (lib/remote.c): their link works from every screen, Link open or not.
+   computer) and OS Update. Both are Casio's own code (lib/usbflash.c). HOME asks by itself which of them when the cable
+   goes in (link_watch), as Casio's HOME does.
+   V200CABLE: the question is CG100+'s box, over the screen it belongs to; then an empty page goes up where Casio draws,
+   and its screens go on from that. A computer sees nothing before the choice. CG100+'s own link (lib/remote.c: cg100-remote,
+   the rig) is one of When plugged in's three answers (docs/ARCHITECTURE.md, "The USB cable: one owner").
 
    The app was Kin1009's idea (PR #149, "USB1"); the pictures are tools/mklink.py's. */
 #include "os.h"
@@ -10,9 +11,11 @@
 #include "theme.h"
 #include "settings.h"
 #include "usblink.h"
+#include "menuanim.h"
 #include "cg.h"
 #ifndef M2_HOST
 #include "usbflash.h"
+#include "cable.h"
 #endif
 #include "elog.h"
 #include "parts.h"
@@ -20,100 +23,149 @@
 
 extern bopti_image_t img_sys_status, img_link_pics;
 void os_save_now(void);         /* keywait.c */
-bool python_leave(void (*behind)(void));
 
-/* The OS's screen, over ours. Saved first: the storage is the computer's meanwhile, and an add-in that runs from
-   flash starts again when its own file was changed (lib/usbguard.S) */
-static bool os_screen(bool (*open)(void))
+/* When plugged in, in SI_OSSAVE's second and third bit (CG100P.CFG's 80 values are all taken) */
+enum { PLUG_ASK, PLUG_NOTHING, PLUG_REMOTE };
+#define PLUG_BITS 6
+static int plug_mode(void) { return set_v[SI_OSSAVE] & 4 ? PLUG_REMOTE : set_v[SI_OSSAVE] & 2 ? PLUG_NOTHING : PLUG_ASK; }
+
+#ifndef M2_HOST
+/* lib/cable.c, lib/usbflash.c */
+bool cg_link_wanted(void) { return plug_mode() == PLUG_REMOTE; }
+void __real_dupdate(void);
+void cg_panel_plain(void) { __real_dupdate(); }     /* Casio's colours, not the theme's */
+#endif
+
+/* The cable, in or out, once it has stayed so: a plug bounces as it goes in or out */
+#define STEADY_MS 120
+static int8_t steady = -1, moved;
+static uint32_t moved_at;
+static int cable_look(bool start)
 {
+    int c = cg_usb_cable();
+    if(start || c < 0) steady = moved = (int8_t)c;
+    else if(c != moved) { moved = (int8_t)c; moved_at = cg_ms(); }
+    else if(c != steady && cg_ms() - moved_at >= STEADY_MS) steady = moved;
+    return steady;
+}
+static bool cable_gone(void) { return cable_look(false) == 0; }
+
+/* Casio's screens are 384 x 216 with its status bar: ours of the screen it opens from, and nothing under it. Not shown
+   from here: lib/usbflash.c puts it where Casio's is */
+static void casio_page(void (*behind)(void))
+{
+    bool full = os_full_screen;
+    os_full_screen = false;
+    behind();
+    drect(OS_X, OS_Y + 24, OS_X + OS_W - 1, OS_Y + OS_H - 1, OS_WHITE);
+    os_full_screen = full;
+}
+
+/* Saved first: the storage is the computer's meanwhile, and an add-in that runs from flash starts again when its own
+   file was changed (lib/usbguard.S) */
+static void casio_session(cg_usb_kind_t kind, void (*behind)(void))
+{
+    ELOG(elog_flush);           /* V101CRASH: the error log is in storage before the computer reads it */
     os_save_now();
-    bool ok = open();
+    casio_page(behind);
+    bool ok = cg_usb_session(kind);
+    theme_dirty(0, DHEIGHT - 1);
+    anim_forget();              /* (Casio's last page is on the panel, no screen of ours) */
     parts_look_again();         /* (V200CORE: the computer may have brought a part, or taken one) */
     giac_new_files();           /* (V200GIAC: and giac's) */
-    /* the popup closes on a key's press: lib's own wait, all keys up, or
+    /* Casio's last box closes on a key's press: lib's own wait, all keys up, or
        that key (still held) comes back here as a fresh press and EXIT
        would leave My files too (cgemu) */
     (key_wait_release)();
     key_wait_release();
-    return ok;
+    cable_look(true);           /* the cable still in: no second box by itself */
+    if(!ok) popup_message(cg_usb_cable() < 0 ? "Not on this OS version" : "Not enough memory",
+                          cg_usb_cable() < 0 ? "(02.00 and 02.20 only)" : NULL, behind);
 }
+
+static void (*flash_draw)(int cable);
+static void flash_behind(void) { flash_draw(cable_look(false)); }
 
 int link_flash(void (*draw)(int cable))
 {
     key_wait_release();
-    ELOG(elog_flush);           /* V101CRASH: the error log is in storage before the computer reads it */
-    int cable = cg_usb_cable();
+    int cable = cable_look(true);
+    bool again = true;
     while(1) {
-        draw(cable);
-        dupdate();
-        /* the cable in (now, or already when this opened), or EXE: the OS's
-           own popup; EXE also in case the cable check misses a cable */
-        if(cable == 1) break;
-        int k = key_wait_timeout(200);
+        if(again) { draw(cable); dupdate(); }
+        int k = os_key_wait_watch(100), was = cable;
         if(k == K_HOME) return LINK_HOME;
         if(k == K_BACK || k == K_AC) return LINK_BACK;
-        if((k == K_EXE || k == K_OK) && cable == 0) break;
-        if(cable >= 0) cable = cg_usb_cable();
+        if((k == K_EXE || k == K_OK) && cable == 1) break;
+        cable = cable_look(false);
+        if(was == 0 && cable == 1) break;           /* it went in: that is the answer */
+        again = k >= 0 || cable != was;             /* (a key may have put something over it) */
     }
-    os_screen(cg_usb_flash);
+    flash_draw = draw;
+    casio_session(CG_USB_FLASH, flash_behind);
     return LINK_DONE;
 }
 
 //--- HOME ----------------------------------------------------------------------------
 
-/* the installer or the rig may be what the cable is for: they speak within this time of its going in */
-#define BOX_WAIT_MS 2000
-#define BOX_OFF 2               /* SI_OSSAVE's second bit (CG100P.CFG's 80 values are all taken) */
-static bool box_on(void) { return !(set_v[SI_OSSAVE] & BOX_OFF); }
-static int8_t was = -1;
-static bool due;
-static uint32_t in_at;
-
-bool link_watched(void) { return os_extras && box_on() && cg_usb_cable() >= 0; }
+bool link_watched(void) { return os_extras && plug_mode() == PLUG_ASK && cg_usb_cable() >= 0; }
 
 bool link_watch(bool start)
 {
-    int c = cg_usb_cable();
-    if(start || c == 0) due = false;
-    else if(c == 1 && was == 0) { due = true; in_at = cg_ms(); }
-    was = (int8_t)c;
-    if(!due || (int32_t)(cg_ms() - in_at) < BOX_WAIT_MS) return false;
-    due = false;
-    return !cg_remote_used();
+    int was = steady;
+    return cable_look(start) == 1 && !start && was == 0;
 }
 
-void link_box(void)
+/* BAT1, V200POWER: once a second; quicker only while the plug is going in */
+int link_look(void) { return moved != steady ? 40 : 1000; }
+
+static char const *const modes[] = { "USB Flash", "OS Update" };
+void link_box(void (*behind)(void))
 {
-    ELOG(elog_flush);
-    os_screen(cg_usb_flash);
-    was = (int8_t)cg_usb_cable();
+    popup_ask_off = cable_gone;
+    int m = popup_ask("Select Connection Mode", modes, 2, behind);
+    popup_ask_off = NULL;
+    if(m >= 0) casio_session(m ? CG_USB_UPDATE : CG_USB_FLASH, behind);
+}
+
+void link_update(void (*behind)(void))
+{
+    if(cg_usb_cable() < 0) popup_message("OS Update: leave CG100+", "and use the OS's System app", behind);
+    else casio_session(CG_USB_UPDATE, behind);
 }
 
 //--- The screen ----------------------------------------------------------------------
 
-enum { ROW_FLASH, ROW_UPDATE, ROW_BOX, NROWS };
-static char const *const row_name[NROWS] = { "USB Flash", "OS Update", "Pop-up on HOME" };
+enum { ROW_FLASH, ROW_UPDATE, ROW_PLUG, NROWS };
+static char const *const row_name[NROWS] = { "USB Flash", "OS Update", "When plugged in" };
+static char const *const plug_name[] = { "Ask", "Nothing", "Remote" };
 static int lsel;
-static bool waiting;            /* a row was opened with no cable: it opens when the cable goes in */
+static bool waiting;            /* USB Flash was picked with no cable: it opens when the cable goes in */
 
-static int state_now(void)
+/* What the screen says, once two looks agree (no flicker while a computer asks who this is) */
+enum { SAY_OUT, SAY_IN, SAY_WAIT, SAY_LINKED };
+static int say, say_next;
+static void state_look(bool start)
 {
-    return cg_usb_cable() != 1 ? 0 : cg_remote_connected() ? 2 : 1;
+    int s = SAY_OUT;
+    if(cable_look(start) == 1) s = plug_mode() != PLUG_REMOTE ? SAY_IN : cg_cable_state() == CG_CABLE_LINKED ? SAY_LINKED : SAY_WAIT;
+    if(start || s == say_next || s == SAY_OUT || say == SAY_OUT) say = s;
+    say_next = s;
 }
 
 /* as Equation's Type list: the title, then rows of 48 px with a picture at the right; the cable's state has the line
    between them */
 static void link_draw(void)
 {
-    static char const *const state_name[3] = { "Not connected", "Cable in", "Connected" };
-    int st = state_now();
+    static char const *const state_name[] = { "Not connected", "Plugged in", "Remote: not connected yet", "Remote: connected" };
+    static uint8_t const state_pic[] = { 0, 1, 1, 2 };
     assets_unpack_img(&img_link_pics);
     os_clear();
     os_status(&img_sys_status);
     os_text(FR_X, FR_Y + 24, OSF_MATH, 0x001f, "Link");
-    bool ask = waiting && !st;
-    os_text(FR_X + 18, FR_Y + 51, OSF_MENU, ask ? 0x001f : OS_BLACK, ask ? "Plug in the USB cable" : state_name[st]);
-    dsubimage(FR_X + at_right(295), FR_Y + 47, &img_link_pics, 0, 192 + 24 * st, 84, 24, DIMAGE_NONE);
+    bool ask = waiting && say == SAY_OUT;
+    os_text(FR_X + 18, FR_Y + 51, OSF_MENU, ask ? 0x001f : OS_BLACK, ask ? "Plug in the USB cable" : state_name[say]);
+    dsubimage(FR_X + at_right(295), FR_Y + 47, &img_link_pics, 0, 192 + 24 * state_pic[say], 84, 24, DIMAGE_NONE);
     for(int r = 0; r < NROWS; r++) {
         int y = FR_Y + 72 + 48 * r;
         bool s = r == lsel;
@@ -122,17 +174,19 @@ static void link_draw(void)
             theme_sel_rect(FR_X, y, FR_X + list_end(false), y + 47);
         }
         os_text(FR_X + 18, y + 15, OSF_MENU, s ? OS_WHITE : OS_BLACK, row_name[r]);
-        if(r == ROW_BOX) popup_toggle(FR_X + at_right(344), y + 16, box_on(), s ? OS_WHITE : OS_BLACK);
+        char const *v = plug_name[plug_mode()];
+        if(r == ROW_PLUG) os_text(FR_X + at_right(368) - os_text_width(OSF_MENU, v), y + 15, OSF_MENU, s ? OS_WHITE : OS_BLACK, v);
         else dsubimage(FR_X + at_right(295), y, &img_link_pics, 0, 96 * r + (s ? 48 : 0), 84, 48, DIMAGE_NONE);
     }
 }
 
-static void link_open(int row)
+static void link_plug(void)
 {
-    waiting = false;
-    static char const *const yn[] = { "OK", "Cancel" };
-    if(row == ROW_UPDATE && popup_ask("Start OS Update?", yn, 2, link_draw) != 0) return;
-    os_screen(row == ROW_UPDATE ? cg_usb_update : cg_usb_flash);
+    static char const *const what[] = { "Ask", "Nothing", "Remote (cg100-remote)" };
+    int m = popup_choose_at("When plugged in", what, 3, plug_mode(), link_draw);
+    if(m < 0 || m == plug_mode()) return;
+    set_v[SI_OSSAVE] = (set_v[SI_OSSAVE] & ~PLUG_BITS) | (m == PLUG_REMOTE ? 4 : m == PLUG_NOTHING ? 2 : 0);
+    calc_save_settings();
 }
 
 bool link_run(int go)
@@ -141,11 +195,18 @@ bool link_run(int go)
     if(go >= 0) lsel = go;
     key_wait_release();
     int shown = -1;
+    state_look(true);
     while(1) {
-        int st = state_now();
-        if(waiting && st) { link_draw(); dupdate(); link_open(lsel); shown = -1; continue; }
-        if(st != shown) { link_draw(); dupdate(); shown = st; }
-        int k = key_wait_timeout(250);
+        if(waiting && say != SAY_OUT) {
+            waiting = false;
+            casio_session(CG_USB_FLASH, link_draw);
+            state_look(true);
+            shown = -1;
+            continue;
+        }
+        if(say != shown) { link_draw(); dupdate(); shown = say; }
+        int k = os_key_wait_watch(moved != steady ? 40 : 250);
+        state_look(false);
         if(k < 0) continue;
         shown = -1;
         if(waiting && (k == K_BACK || k == K_AC)) { waiting = false; continue; }
@@ -155,13 +216,11 @@ bool link_run(int go)
         else if(n >= 0) lsel = n;
         if(k == K_UP || k == K_DOWN) waiting = false;
         if(k != K_OK && k != K_EXE && n < 0) continue;
-        if(lsel == ROW_BOX) {
-            set_v[SI_OSSAVE] ^= BOX_OFF;
-            calc_save_settings();
-            continue;
-        }
-        if(cg_usb_cable() < 0) popup_message("Not on this OS version", "(02.00 and 02.20 only)", link_draw);
-        else if(st) link_open(lsel);
-        else waiting = true;
+        waiting = false;
+        if(lsel == ROW_PLUG) link_plug();
+        else if(lsel == ROW_UPDATE) link_update(link_draw);     /* (it waits for the cable itself) */
+        else if(cg_usb_cable() < 0) popup_message("Not on this OS version", "(02.00 and 02.20 only)", link_draw);
+        else waiting = true;                                    /* (at once with the cable in: above) */
+        state_look(true);
     }
 }

@@ -238,7 +238,7 @@ void giac_close(void)
 }
 bool giac_idle(uint32_t *when) { *when = used; return vars_raw && !running; }
 void giac_look_again(void) { failed = PART_OK; }
-void giac_new_files(void) { looked = false; failed = PART_OK; }
+void giac_new_files(void) { looked = false; failed = PART_OK; giac_file_again(); }
 /* CG100+ itself has changed that file since it was looked at last (an upload over the cable to CG100+, the Memory app's Delete) */
 static void see(void)
 {
@@ -291,6 +291,7 @@ int giac_state(void)
 {
     see();
     giac_look_again();
+    giac_file_again();
     if(giac_file_there()) {
         int n = 0, why = map(&n);
         if(!why) unmap(n);

@@ -61,15 +61,15 @@ with tempfile.TemporaryDirectory() as st:
         v[AT] = board
         for k, x in more.items(): v[12 + SI.index(k)] = x
         s = 0x5a
-        for x in v[:-4]: s = (s * 31 + x) & 0xffffffff
-        open(cfg, 'wb').write(bytes(v[:-4]) + struct.pack('<I', s))
+        for x in v[:92]: s = (s * 31 + x) & 0xffffffff
+        open(cfg, 'wb').write(bytes(v[:92]) + struct.pack('<I', s))         # (as a file of before: without the values past the 80th)
     put(1)
     check('a file from before with Edexcel: Edexcel', shown(run(ROW, SIM_STORE=st)) == 'Edexcel')
     for bad in (3, 7, 255):
         put(bad, SI_LOWER=0)
         r = run(ROW, SIM_STORE=st)
         check('saved %d is no board: AQA' % bad, r['rc'] == 0 and shown(r) == 'AQA', j(r))
-        r = run(ROW + 'DOWN DOWN DOWN DOWN DOWN', SIM_STORE=st)
+        r = run(ROW + 'DOWN DOWN DOWN DOWN DOWN DOWN', SIM_STORE=st)
         check('... and the other settings are kept', r['rc'] == 0 and open(cfg, 'rb').read()[12 + SI.index('SI_LOWER')] == 0, j(r))
 for bad in (3, 9, 255): check('board %d in memory: as AQA' % bad, run('SQRT', bad)['img'] == run('SQRT', AQA)['img'])
 for w in ('gcse', '8300', 'exam board'):

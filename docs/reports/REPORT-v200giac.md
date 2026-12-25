@@ -105,6 +105,21 @@ HwBigF for it (EXE there opens the USB screen), and has five new checks for giac
   written down in the format's description.
 - **The SDK has the same `lib/`.** Changed here: `files.c`, `cg.h`, `codemap.c`, `codemap.h`, `cg100.cmake`, `coldlink.py`, `partsjson.py`; a comment in `usbguard.S`.
 
+## The second merge with main (25 Dec)
+
+Other jobs landed first, and some changed the same places. Both sides' work and tests are kept. What had to be brought together, not only put side by side:
+
+- **USB.** Main's sessions with the cable (V200CABLE) no longer show Casio's pop-up and start from an empty page. After one, CG100+ looks at giac's file again, as before. HwBigF uses the
+  new call and draws its screen again afterwards. `v200usbtest` has main's checks and the five for giac's file; the ones for an add-in's own file ask HwBigF, as above.
+- **Version, TOOLS:** OS Update is main's (Casio's own), Exact Maths is the last item.
+- **Sizes.** `sizetest` counts CG100+ without giac's file, which is a program of its own and changes only when giac does.
+- **Found by main's new USB suite, mended:** without giac's file every opening of the search asked the OS for it again, one call each time. That is time for nothing, and with Remote on it
+  took the calculator off the computer. "Not there" is kept now until the file may have come: after a cable session, after CG100+'s own file calls touched it, or when the Exact Maths
+  page is opened.
+- **`giacparttest`** presses a key now and then while it copies: on a dimmed screen the key wait rests now (V200POWER), and its calls go in there.
+- **HwBigF's two frames** in `v1hw_ref` are recorded again: it has 16 bytes more static data, which is the start of `_uram` on its screen. Nothing else in them changed.
+- **Compiler flags:** `giac_fb.c` is in the symbolic maths' part, so it has that part's new ones.
+
 ## For Criftal
 
 Nothing seen.

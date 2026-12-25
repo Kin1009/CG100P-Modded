@@ -1,5 +1,6 @@
 /* V200CORE: opening and closing the parts (parts.h) */
 #include "parts.h"
+#include "unlz.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -92,39 +93,18 @@ static int index_of(late_t const *p)
     return -1;
 }
 
-/* coldlink.py's word_sum: over the packed bytes, whole words, then the bytes left */
+/* coldlink.py's word_sum: over the packed bytes, whole words, then the bytes left. Turned by one bit, for that is one instruction */
+__attribute__((optimize("O2")))
 static uint32_t sum(uint8_t const *p, int n)
 {
     uint32_t s = 0x43472B;
     uint32_t const *w = (uint32_t const *)p;
-    for(; n >= 4; n -= 4) s = (s << 5 | s >> 27) + *w++;
-    for(p = (uint8_t const *)w; n > 0; n--) s = (s << 5 | s >> 27) + *p++;
+    #define ADD(v) s = (s << 1 | s >> 31) + (v)
+    for(; n >= 32; n -= 32) { ADD(*w++); ADD(*w++); ADD(*w++); ADD(*w++); ADD(*w++); ADD(*w++); ADD(*w++); ADD(*w++); }
+    for(; n >= 4; n -= 4) ADD(*w++);
+    for(p = (uint8_t const *)w; n > 0; n--) ADD(*p++);
+    #undef ADD
     return s;
-}
-
-/* An LZ4 block of n bytes unpacked (lib/host/lzpack.c made it, coldlink.py tried it, and sum() says it is that one) */
-__attribute__((optimize("O2")))
-static int unlz(uint8_t *out, uint8_t const *z, int n)
-{
-    uint8_t *o = out;
-    uint8_t const *end = z + n;
-    while(1) {
-        int t = *z++, l = t >> 4, b;
-        if(l == 15) do l += b = *z++; while(b == 255);
-        if(l > 24 && z - o >= l + 32) { memcpy(o, z, l); o += l; z += l; }     /* (not when they are nearly on top of each other) */
-        else for(; l; l--) *o++ = *z++;
-        if(z >= end) return (int)(o - out);
-        uint8_t const *from = o - (z[0] | z[1] << 8);
-        z += 2;
-        l = t & 15;
-        if(l == 15) do l += b = *z++; while(b == 255);
-        l += 4;
-        if(l > 24 && o - from >= l) { memcpy(o, from, l); o += l; }
-        else {
-            if(l & 1) *o++ = *from++;
-            for(l >>= 1; l; l--) { o[0] = from[0]; o[1] = from[1]; o += 2; from += 2; }
-        }
-    }
 }
 
 /* Is anything running in it, or in a part that calls it? The stubs count the calls (coldlink.py, stubs) */
@@ -206,6 +186,13 @@ static int open_part(int i)
     part_t const *q = &part_list[i];
     uint32_t size = ((uint32_t)q->len + PAGE - 1) & ~(uint32_t)(PAGE - 1);
     uint32_t at = (uint32_t)(q->len + (q->zlen >> 8) + 64 - q->zlen + 3) & ~3u, all = at + (uint32_t)q->zlen;
+    /* V200DIM: the variables of every part at the first opening of any, side by side while the memory is still empty. Taken one by one,
+       those of a part opened late lay in the place A-level Maths had left, and its 1.5 MB fitted nowhere any more: "Not enough memory" */
+    static bool all_vars;
+    if(!all_vars) {
+        all_vars = true;
+        for(int k = 0; k < PARTS_MAX && part_list[k].pack; k++) if(k != i) vars(k);
+    }
     if(!vars(i)) return PART_MEMORY;
     uint8_t *raw = room((all > size ? all : size) + PAGE - 1, i);
     if(!raw) return PART_MEMORY;
@@ -279,13 +266,13 @@ void parts_look_again(void)
 {
     for(int i = 0; i < PARTS_MAX; i++) if(part_seen[i] == 2) part_seen[i] = 0;
     memset(part_failed, 0, sizeof part_failed);
-    if(giac_seen == 2) giac_seen = 0;
     giac_look_again();
 }
 /* One search of storage for all of them */
 static void look(void)
 {
     file_find_t *f = malloc(PARTS_MAX * sizeof *f);
+    cg_file_watch = GIAC_PART_FILE;             /* (from now on) */
     int n = f ? file_find("CG*.CGP", f, PARTS_MAX) : -1;
     for(int k = -1; k < 0 || (k < PARTS_MAX && part_list[k].pack); k++) {
         uint8_t *seen = k < 0 ? &giac_seen : &part_seen[k];
@@ -303,6 +290,9 @@ bool part_there_(late_t const *p, char const *name)
     if(!part_seen[i]) look();
     return part_seen[i] == 1;
 }
+/* most have no giac: "not there" is kept when a search opens (parts_look_again), or each one would ask the OS, which also takes a computer
+   off the cable. It is asked again after what can bring the file: a cable, and CG100+'s own file calls (giac_run.c, see) */
+void giac_file_again(void) { if(giac_seen == 2) giac_seen = 0; }
 bool giac_file_there(void)
 {
     if(!giac_seen) look();

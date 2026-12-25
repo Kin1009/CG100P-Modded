@@ -6,6 +6,7 @@
    In the simulator the parts are in the program; SIM_NOPART=python,pyplus (names) hides them. */
 #pragma once
 #include <stdbool.h>
+#include <stdlib.h>
 #include "coldstr.h"
 
 enum { PART_OK, PART_MISSING, PART_OTHER, PART_DAMAGED, PART_MEMORY };
@@ -46,7 +47,18 @@ typedef struct { int32_t n; char const *const *text; void const *raw; } part_kep
 void parts_make_room(uint32_t size);
 void *parts_alloc(uint32_t size);                       /* the same, and the block (kfree it); NULL: there is no more */
 extern uint32_t parts_turn;                             /* counts openings: who was used last */
+void giac_file_again(void);                             /* it may have come: look the next time */
 bool giac_file_there(void);                             /* giac's file (giac_run.h) is there: part_there_ of the part that runs in place */
+/* malloc, and if there is no memory left, parts that are only open go first (V200SMOOTH: with all of them open, the symbolic maths found
+   no 300 KB: "Memory ERROR" on a plain question) */
+static inline void *part_malloc(size_t size)
+{
+    void *p = malloc(size);
+#ifdef __sh__                                           /* (on a PC there are no parts, and the CAS's test programs are built without parts.c) */
+    if(!p) { parts_make_room((uint32_t)size); p = malloc(size); }
+#endif
+    return p;
+}
 
 #if defined CG_COLD || defined CG_LATE_TEST
 #define PART_OPEN(name) ({ extern late_t const late_##name; part_open_(&late_##name, #name); })

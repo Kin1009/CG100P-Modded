@@ -119,7 +119,7 @@ enum {
     SI_REGION,
     /* V200COUNTRY: 1: Language or Country was changed here and the OS has not saved it yet: the next off is its own,
        with its message (os_save_due). Not a row. Appended.
-       V200KINFIX: + 2: Link's "Pop-up on HOME" is off (usblink.c: CG100P.CFG has no value left for it) */
+       V200KINFIX, V200CABLE: + 2, + 4: Link's "When plugged in" is Nothing, Remote (usblink.c: CG100P.CFG has no value left for it) */
     SI_OSSAVE,
     /* V200ANIM: SI_MENUANIM is a choice now: 0 Off, 1 Slide (what On was; a new CG100+, or a file from before the
        setting: this), 2 Fade, 3 Zoom, 4 Push, 5 CRT (menuanim.h). Animation Speed: 0 Fast, 1 Normal, 2 Relaxed. Appended */
@@ -135,6 +135,12 @@ enum {
        1 Fade (the default), 2 Pulse, 3 Solid; Shape: 0 Casio, 1 Thin, 2 Block, 3 Outline, 4 Underline. + on only. Past the 80th value:
        in the file's second part (settings.c, cfg2_t). Appended */
     SI_CARET, SI_CARETBLINK, SI_CARETSHAPE,
+    /* V200SMOOTH: Graph Lines (0 Smooth, the default; 1 Casio, OS 02.20's own pixels): every graph's and drawing's lines
+       (lines.h). System > Display Settings, and last in each graph app's Settings. + on only. Appended */
+    SI_LINES,
+    /* V200DIM: Behind Menus (theme.h BM_*): 0 Automatic, the default: Darken in a theme, Casio's dots in Light; 1 Casio;
+       2 Darken; 3 Darken More. System > Display Settings. + on only. Appended */
+    SI_BEHIND,
     SI_COUNT
 };
 

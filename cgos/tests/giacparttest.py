@@ -89,8 +89,8 @@ arenas = [p for p in struct.unpack('>16I', peek(o, 'arenas')[0]) if p]
 o = A.drv('load=' + state(), *['peek=%x:28' % p for p in arenas])
 LD1_START, LD1_END = next((a[5], a[6]) for p in arenas for a in [struct.unpack('>7I', peek(o, p)[0])] if a[5] == 0x8c200000)      # the heap that parts use
 ROOM = LD1_END - 0x40000                # (its end: nothing in these runs gets that far)
-def copy(a, to, n):                     # by CG100+'s own file functions
-    return press('SHIFT SHIFT') + [s for at in range(0, n, 131072) for s in (call('file_read_part', a, at, ROOM, min(131072, n - at)), call('file_write_part_exact', to, at, ROOM, min(131072, n - at), n))]
+def copy(a, to, n):                     # by CG100+'s own file functions. A key now and then: on a dimmed screen (V200POWER) the cursor rests, and so does the key wait
+    return [s for at in range(0, n, 131072) for s in (*(press('SHIFT SHIFT') if at % 393216 == 0 else ()), call('file_read_part', a, at, ROOM, min(131072, n - at)), call('file_write_part_exact', to, at, ROOM, min(131072, n - at), n))]
 
 def asked_twice():
     s = [pic() for _ in range(3)]
