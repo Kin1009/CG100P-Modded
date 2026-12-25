@@ -34,8 +34,10 @@ COST = {
     ('Python getkey()', 'rest'): (159.1, 15421, 0),
     ('Python sleep()', 'idle'): (82.1, 6274, 3450),
     ('Python sleep()', 'rest'): (82.2, 3571, 0),
-    ('menu slides in', 'idle'): (60.0, 195863, 1503722),
-    ('bar glides', 'idle'): (180.0, 135347, 430533),
+    # (V200TEAR: a step a refresh, its rows whole and by the DMA, in step with the panel: more pixels for the bar, which are sent asleep, and
+    # a nap before some; awake for a quarter less than before: 195863 and 135347)
+    ('menu slides in', 'idle'): (72.5, 147353, 1156485),
+    ('bar glides', 'idle'): (166.7, 95797, 733920),
     ('Calculate, cable in', 'idle'): (5.6, 1288, 132),
     ('Calculate, cable in', 'rest'): (4.1, 330, 0),
     ('off', 'idle'): (2.0, 254, 0),
@@ -94,7 +96,7 @@ J = {
     'dyna, + off': (plain, P.DYNA + [VANILLA, 'wait=40000', PICK, 'meter=dimmed:5000']),
     'cursor': (plain, P.keys('1', '1', 'PLUS') + ['press=2', 'wait=150', pic('cur1'), 'wait=40000', PICK, 'meter=dimmed:5000', pic('cur2'), 'press=3', 'wait=300', PICK]),
     'cursor, + off': (plain, P.keys('1', '1', 'PLUS', '2') + [VANILLA, 'wait=40000', PICK, 'meter=dimmed:5000']),
-    'geometry': (plain, P.GEOM + ['wait=9100', pic('g1'), 'meter=blink:1000', pic('g2'), 'wait=1000', pic('g3'), 'wait=1000', pic('g4'),
+    'geometry': (plain, P.GEOM + ['wait=8700', pic('g1'), 'meter=blink:1000', pic('g2'), 'wait=1000', pic('g3'), 'wait=1000', pic('g4'),
                                   'press=RIGHT', 'wait=600', 'press=LEFT', 'wait=600', pic('g5')]),
 }
 J['sum'] = (plain, SUM + ['press=EXE', 'wait=5000', PICK, 'wait=32000', PICK, 'meter=work:3000', pic('sum'), 'press=1', 'wait=300', PICK, 'meter=lit:3000',

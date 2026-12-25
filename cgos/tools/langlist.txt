@@ -4591,7 +4591,7 @@ row	250	495	catalog.c:4010	function functions composite inverse domain range fg 
 row	250	528	catalog.c:4014	recurrence relation sequence next term periodic k u defined
 row	250	477	catalog.c:4015	logs log logarithm logarithms laws terms base simplify
 row	250	125	compsci.c:56	floating point
-row	250	71	conic.c:277	%s\xbb%sd
+row	250	71	conic.c:278	%s\xbb%sd
 row	250	90	conic_graph.c:765	Rcos (-)=P
 row	250	64	conic_graph.c:765	Rcos =P
 row	250	140	conic_graph.c:766	Rcos (-(3)\xbb2)=P
@@ -6199,9 +6199,9 @@ row	250	535	fn_prob.c:30	Can't Solve!\nAdjust initial value or bounds.\nThen try
 row	250	36	fn_solve.c:100	Int/
 row	250	436	fn_solve.c:781	The commas are already there:\n\xe6\x9e moves over them
 row	250	30	fn_stat.c:83	Sxy
-row	250	39	g3d.c:315	Xst=
-row	250	39	g3d.c:315	Yst=
-row	250	39	g3d.c:315	Zst=
+row	250	39	g3d.c:316	Xst=
+row	250	39	g3d.c:316	Yst=
+row	250	39	g3d.c:316	Zst=
 row	250	141	g3d_graph.c:599	Enter %s-Value:
 row	250	71	geom.c:2646 geom.c:2646 geom_box.inc:372	Slide by
 row	250	177	geom.c:2646	Right (a minus: left)
@@ -6487,11 +6487,11 @@ row	250	105	mytheme.c:594	Save Theme?
 row	250	227	numineq.c:553	A coefficient must be real
 row	250	224	numineq.c:702 x_eqx.c:5839	The first coefficient is 0
 row	250	222	numineq.c:702	The numbers are too large
-row	250	86	offfx.c:74 offfx.c:285 offstyle.c:389 +1	ocbp @%0
-row	250	86	offfx.c:188 offfx.c:191 offfx.c:207	off-black
-row	250	79	offfx.c:190 offfx.c:207	off-still
-row	250	66	offfx.c:207	off-crt
-row	250	97	offfx.c:225	start-anim
+row	250	86	offfx.c:74 offfx.c:289 offstyle.c:389 +1	ocbp @%0
+row	250	86	offfx.c:192 offfx.c:195 offfx.c:211	off-black
+row	250	79	offfx.c:194 offfx.c:211	off-still
+row	250	66	offfx.c:211	off-crt
+row	250	97	offfx.c:229	start-anim
 row	250	58	offstyle.c:230	No file
 row	250	101	offstyle.c:230	File too big
 row	250	193	offstyle.c:230	Longer than 2 seconds
