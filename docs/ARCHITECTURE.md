@@ -173,3 +173,42 @@ each other), and no code twice. Solve a Question opens in 299 ms the first time 
 opens its own file, 177 ms (11). A Chemistry form 45 (63). HOME after a start 720 ms (718), the rest within 10 ms.
 
 `tests/partsmeasure.py` makes these numbers.
+
+# The USB cable: one owner
+
+`lib/cable.c` says who has the cable. Nothing else powers the USB module, and nothing else enters Casio's OS (`cg_os_run()` is the one door).
+
+| state | the module | who may change it |
+|---|---|---|
+| **out** | off | the cable goes in |
+| **in**: plugged in, nobody has it | off: a computer sees nothing | the person chooses; or our link, if the setting says so |
+| **link**: CG100+'s own link (`cg100-remote`, the rig) | on, its interrupt answered | the cable goes out, an OS call, a session, the setting |
+| **Casio**: one of Casio's sessions: USB Flash, OS Update (Screen Receiver has its place) | Casio's code has it, inside one `cg_os_run()` | the session ends |
+
+The rules:
+
+1. **Nothing is attached before a choice.** On HOME the cable opens CG100+'s own Select Connection Mode. Link > When plugged in has the three answers: Ask
+   (the default), Nothing, Remote. Remote is our link, on every screen, and then no box opens: never two owners.
+2. **The pull-up is on only while somebody answers.** gint's `gint_world_switch()` powers the USB module when it comes back from the OS and puts its registers
+   back as they were, and `usb_close()` leaves the pull-up bit set in them. So after the link had been open once, every file call and every battery reading
+   (one in 10 s) plugged in a device that nobody answered. Now the bit is cleared before `usb_close()`, `cg_os_run()` checks it after every call,
+   and the module's clock goes off at the next key wait.
+3. **The link opens only from a key wait**, never while CG100+ starts, restarts, saves or leaves; at least 100 ms after it was closed, so that a computer sees it go.
+4. **Casio's screens are Casio's whole screen.** Casio draws 384 x 216 from the panel's first row; CG100+'s frame is in the middle, 4 rows lower, or fills the glass, in
+   a theme. So the choice is CG100+'s own box, over the screen it belongs to; then an empty page is put up exactly where Casio draws, in Casio's
+   colours, and Casio's code goes on from it. Its pop-up is skipped: the function is copied to RAM with that one call answered.
+5. Every opening, closing, session and change of the cable is noted in RAM with its time: `cg100-remote log` prints it.
+
+A session is `cg_usb_session(kind)` (`lib/usbflash.h`); a new kind is a line in its table and a row in `cgos/src/usblink.c`.
+
+## The ways that were compared
+
+| | **A: nothing before the choice; our link by a setting** | B: our link waits until HOME's box is answered | C: as it was, never closed during an enumeration |
+|---|---|---|---|
+| a computer sees before the choice | **nothing** | nothing on HOME, our link everywhere else | our link, always |
+| owners at once | **one** | one on HOME | two: the box closes the link under the computer |
+| `cg100-remote`, the rig | set Remote once, then as before | as before, after 2 s on HOME | as before |
+| Casio Unlocked (the installer) | only ever looked for the link to say "leave CG100+ first": not needed any more | the same | keeps saying it |
+| a student with a cable | the calculator charges quietly | a device their computer has no driver for | the same |
+
+The link is a developer's tool: the installer sends nothing over it. So it is what has to be asked for, not USB Flash.

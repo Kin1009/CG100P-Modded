@@ -21,6 +21,7 @@
      type "tlog":   answers with a text: how long switching off, on and
                   saving took (cg_remote_tlog(); CG100+: cgos/src/tlog.c),
                   or "tlog none"
+     type "usblog": answers with a text: who had the cable, when (cable.c)
      type "batlog": answers with a message of application "cg", type "batlog":
                   the add-in's battery log (cg_remote_batlog(); CG100+:
                   cgos/src/batlog.c has the layout), or the text "batlog none"
@@ -30,7 +31,7 @@
                   the add-in restarts by itself if the rig goes quiet for 2
                   minutes or the link goes away
      V110FIXES: "shot" sends what the panel shows (a theme's colours too), and "fs" / "fsr"
-     list, read and remove files (remotefs.c). When the link may be open: linkplan.h.
+     list, read and remove files (remotefs.c). When the link may be open: cable.c, linkplan.h.
    keys.c merges the remote keys into every keyboard reading. */
 #include "cg.h"
 
@@ -41,13 +42,10 @@
 #include <stdlib.h>
 #include <gint/defs/timeout.h>
 #include <gint/clock.h>
-#include <gint/intc.h>
-#include <gint/mpu/usb.h>
 #include "backlight.h"
 #include "putrecv.h"
-#include "linkplan.h"
+#include "cable.h"
 #include "remotefs.h"
-#include "usbflash.h"
 
 /* RIG1: the build id, from build.sh (build-cg/cg_build.h) */
 #if __has_include("cg_build.h")
@@ -78,184 +76,28 @@ __attribute__((weak)) int cg_remote_batlog(uint8_t const **data)
 static uint32_t g_sandbox_heard;    /* cg_ms() of the last message while in the sandbox */
 #define SANDBOX_QUIET_MS 120000
 
-static bool g_open;             /* the USB module is powered: the link open, with or without a host */
-/* BAT1: the link was asked for (cg_remote_start): open while a cable is in, looked for while none is */
-static bool g_want;
-static uint32_t g_check;        /* cg_ms() of the next look (cg_remote_idle) */
-static uint32_t g_since;        /* when it was opened */
-/* V110FIXES (linkplan.h) */
-static int g_hold;              /* cg_remote_hold calls not released: the link stays closed */
-static bool g_was;              /* ... and it was open before the first */
-static bool g_heard;            /* a message came since the cable went in, the last at g_heard_at */
-static uint32_t g_heard_at;
-static int g_closes;            /* times it was closed with nobody talking, since then */
-static bool g_out;              /* no cable at the last look */
-#define REMOTE_PROBE_MS  10000  /* no cable: look again after this long */
-#define REMOTE_LOOK_MS   1000   /* open: is the cable still in, has a host come */
+/* (the link itself, open or closed: cable.c) */
 #define REMOTE_IO_MS     2000   /* a host that stops reading: give the message up */
 static char g_putlast[64] = "putstat none";
 static bool g_putlast_read;
 uint8_t cg_remote_rows[12];   /* same layout as the matrix rows in keys.c */
 
-static bool link_open(void);
-
-bool cg_remote_start(void)
+/* cable.c, before the link opens */
+void cg_remote_opening(void)
 {
-    g_want = true;
-    g_check = cg_ms() + REMOTE_LOOK_MS;
-    /* no cable by the port the OS reads: nothing to open (it was opened every 10 s to look) */
-    if(cg_usb_cable() == 0) { g_out = true; return false; }
-    return link_open();
+    if(g_putlast_read) return;
+    g_putlast_read = true;
+    char t[64];
+    int n = file_read("PUTLAST.TXT", t, sizeof t - 1);
+    if(n > 0) { t[n] = 0; memcpy(g_putlast, t, n + 1); }
+    put_state(g_putlast);
 }
 
-extern void usb_pipe_init_transfers(void);  /* gint */
-static void link_close(void)
+/* Out to the loader, which starts the add-in again: off the bus first, so that the computer sees it go */
+static void leave(void)
 {
-    if(g_open) {
-        cg_mark(CG_MARK_LINK);
-        /* usb_close() waits, for ever, for every transfer to end: one cut off by the host going away
-           never does. Everything here is sent and waited for in place, so none is ours any more */
-        usb_pipe_init_transfers();
-        /* V200REAL: off the bus first. gint's usb_close() only turned the module's clock off: "connected" and its
-           interrupts stayed in the state every world switch brings back, so each file call after it plugged the
-           calculator in and out again, with nobody to answer the computer */
-        intc_priority(INTC_USB, 0);
-        SH7305_USB.INTENB0.word = 0;
-        SH7305_USB.BRDYENB = 0;
-        SH7305_USB.BEMPENB = 0;
-        SH7305_USB.SYSCFG.DPRPU = 0;
-        SH7305_USB.SYSCFG.USBE = 0;
-        usb_close();
-        cg_mark(0);
-    }
-    g_open = false;
-    memset(cg_remote_rows, 0, sizeof cg_remote_rows);
-}
-
-/* The OS is about to run (a file, the battery, PowerOff): the USB module must be off, whether a host
-   has configured it yet or not. Every cg_remote_hold is followed by one cg_remote_release; they nest */
-void cg_remote_hold(void)
-{
-    if(g_hold++) return;
-    g_was = g_open;
-    link_close();
-}
-
-void cg_remote_release(void)
-{
-    if(g_hold <= 0 || --g_hold || !g_was) return;
-    uint32_t now = cg_ms();
-    if(cg_link_recent(g_heard, g_heard_at, now, CG_LINK_USED_MS)) { g_check = now; return; }    /* (at the next key wait) */
-    g_check = now + cg_link_wait(g_closes++);
-}
-
-/* VBUS, read from the USB module (valid while it is powered: the link open) */
-static bool vbus(void)
-{
-    return SH7305_USB.INTSTS0.VBSTS != 0;
-}
-
-/* BAT1: from cg_idle(), so only while the add-in waits for keys */
-void cg_remote_idle(void)
-{
-    if(!g_want || g_hold)
-        return;
-    uint32_t now = cg_ms();
-    if((int32_t)(now - g_check) < 0) {
-        /* waiting to open an unused link again: a cable pulled out and put back starts afresh */
-        static uint32_t look;
-        if(g_open || (int32_t)(now - look) < REMOTE_LOOK_MS) return;
-        look = now;
-        int c = cg_usb_cable();
-        if(c == 0) g_out = true;
-        if(c != 1 || !g_out) return;
-    }
-    int cable = cg_usb_cable();         /* 1, 0, or -1: not known on this OS */
-    if(g_open) {
-        g_check = now + REMOTE_LOOK_MS;
-        if(!vbus()) {                       /* no cable (or it was pulled out) */
-            link_close();
-            g_out = true;
-            g_check = now + REMOTE_PROBE_MS;
-        }
-        else if(!usb_is_open() && (int32_t)(now - g_since) >= CG_LINK_HOST_MS) {
-            link_close();                   /* a charger, or a host that never came */
-            g_check = now + cg_link_wait(g_closes++);
-        }
-        return;
-    }
-    if(cable == 0) { g_out = true; g_check = now + REMOTE_LOOK_MS; return; }
-    if(cable == 1 && g_out) { g_out = false; g_heard = false; g_closes = 0; }
-    else if(g_closes && (int32_t)(now - key_last_at) < CG_LINK_KEYS_MS) { g_check = now + REMOTE_LOOK_MS; return; }
-    /* V200SNAP: opening it takes a while: not in the second after a key (or after ON), unless it is in use */
-    if(key_last_at && !cg_link_recent(g_heard, g_heard_at, now, CG_LINK_USED_MS) && (int32_t)(now - key_last_at) < 1000) return;
-    if(!link_open()) {
-        g_check = now + REMOTE_PROBE_MS;
-        return;
-    }
-    g_check = cg_ms() + REMOTE_LOOK_MS;
-    if(cable == 1) return;
-    /* the port is not known: open for a moment to read VBUS */
-    sleep_us(10000);
-    if(!vbus()) {
-        link_close();
-        g_check = cg_ms() + REMOTE_PROBE_MS;
-    }
-}
-
-/* sys.c: the key wait looks at the link every tick (else it sleeps as with no cable: a message's
-   interrupt wakes it) */
-bool cg_remote_busy(void)
-{
-    uint32_t now = cg_ms();
-    return g_open && (cg_link_recent(g_heard, g_heard_at, now, CG_LINK_BUSY_MS)
-        || (int32_t)(now - g_since) < CG_LINK_ENUM_MS || cg_files_sandbox);
-}
-
-static bool link_open(void)
-{
-    if(g_open)
-        return true;
-    if(g_hold)
-        return false;
-    if(!g_putlast_read) {
-        g_putlast_read = true;
-        char t[64];
-        int n = file_read("PUTLAST.TXT", t, sizeof t - 1);
-        if(n > 0) { t[n] = 0; memcpy(g_putlast, t, n + 1); }
-        put_state(g_putlast);
-    }
-    cg_clock_os();          /* CLK1: the USB link only ever runs at the OS's clock */
-    usb_interface_t const *interfaces[] = { &usb_ff_bulk, NULL };
-    /* Does not wait for a host: with no cable this returns at once */
-    cg_mark(CG_MARK_LINK);
-    g_open = (usb_open(interfaces, GINT_CALL_NULL) == 0);
-    cg_mark(0);
-    g_since = cg_ms();
-    return g_open;
-}
-
-void cg_remote_stop(void)
-{
-    g_want = false;
-    link_close();
-}
-
-/* CLK1: the USB module is powered (the link is open, with or without a host) */
-bool cg_remote_open(void)
-{
-    return g_open;
-}
-
-/* V200KINFIX: somebody talks over the link (the rig, the installer), or its replay has the calculator */
-bool cg_remote_used(void)
-{
-    return cg_files_sandbox || cg_link_recent(g_heard, g_heard_at, cg_ms(), CG_LINK_USED_MS);
-}
-
-bool cg_remote_connected(void)
-{
-    return g_open && usb_is_open();
+    cg_remote_stop();
+    exit(3);
 }
 
 /* A message to the host, in one or more pieces, given up when the host stops reading (gint's own
@@ -278,9 +120,7 @@ static void out_end(void)
     timeout_t tm = timeout_make_ms(REMOTE_IO_MS);
     if(!g_bad && usb_commit_sync_timeout(usb_ff_bulk_output(), &tm) != 0) g_bad = true;
     if(!g_bad) return;
-    link_close();                   /* (its transfers dropped) */
-    g_heard = false;
-    g_check = cg_ms() + cg_link_wait(g_closes++);
+    cg_cable_lost();                /* (its transfers dropped) */
 }
 static void say(char const *t)
 {
@@ -386,20 +226,18 @@ void cg_remote_poll(void)
     /* RIG1: a sandbox nobody looks after any more (the rig stopped, or the
        cable came out): restart, so what was typed in it is dropped and the
        student's files are read again */
-    if(cg_files_sandbox && (!g_open || !usb_is_open()
+    if(cg_files_sandbox && (!cg_remote_connected()
             || (int32_t)(cg_ms() - g_sandbox_heard) > SANDBOX_QUIET_MS))
-        exit(3);
-    if(!g_open || !usb_is_open())
+        leave();
+    if(!cg_remote_connected())
         return;
 
     usb_fxlink_header_t h;
-    while(g_open && usb_fxlink_handle_messages(&h)) {
+    while(cg_remote_open() && usb_fxlink_handle_messages(&h)) {
         bool ours = !strncmp(h.application, "cg", 16);
         if(cg_files_sandbox)
             g_sandbox_heard = cg_ms();
-        g_heard = true;
-        g_heard_at = cg_ms();
-        g_closes = 0;
+        cg_cable_heard();
 
         if(ours && !strncmp(h.type, "keys", 16) && h.size <= 8) {
             uint8_t codes[8];
@@ -463,7 +301,7 @@ void cg_remote_poll(void)
             if(h.size > 0)
                 usb_fxlink_drop_transaction();
             say("restarting");
-            exit(3);                 /* gint returns 3 to MPM, which starts us again */
+            leave();                 /* gint returns 3 to MPM, which starts us again */
         }
         else if(ours && !strncmp(h.type, "ver", 16)) {
             if(h.size > 0)
@@ -508,6 +346,13 @@ void cg_remote_poll(void)
                 usb_fxlink_drop_transaction();
             char const *t;
             say(cg_remote_tlog(&t) > 0 && t ? t : "tlog none");
+        }
+        else if(ours && !strncmp(h.type, "usblog", 16)) {
+            if(h.size > 0)
+                usb_fxlink_drop_transaction();
+            char *t = malloc(CG_CABLE_NOTES * 72);
+            say(t && cg_cable_text(t, CG_CABLE_NOTES * 72) > 0 ? t : "usblog none");
+            free(t);
         }
         else if(ours && !strncmp(h.type, "fs", 16)) {
             char in[128];

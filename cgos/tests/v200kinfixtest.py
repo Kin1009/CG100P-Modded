@@ -162,35 +162,76 @@ for w in ('usb', 'usb flash', 'flash', 'drive', 'computer', 'transfer', 'cable')
     check('search "%s" finds USB Flash' % w, 'USB Flash' in ' '.join(texts(run('CATALOG ' + WORD(w))[1])), texts(run('CATALOG ' + WORD(w))[1]))
 o, log = run('CATALOG %s OK' % WORD('usb flash'))
 check('search, OK: asks for the cable at once', 'Plug in the USB cable' in texts(log), texts(log))
-for usb, word in (('0', 'Not connected'), ('1', 'Cable in'), ('2', 'Connected')):
-    check('state: ' + word, word in texts(run('LEFT OK', SIM_USB=usb)[1]))
+BOX = 'TEXT 43 45 Select Connection Mode'
+def state(**e): return texts(run('LEFT OK', **e)[1])[1]
+def picks(n, st): return run('LEFT OK 3 %d BACK BACK' % n, SIM_STORE=st)
+check('state: no cable', state(SIM_USB='0') == 'Not connected', state(SIM_USB='0'))
+check('state: a cable, whatever is at its other end', state(SIM_USB='1') == state(SIM_USB='2') == 'Plugged in', state(SIM_USB='2'))
 o, log = run('LEFT OK OK', SIM_USB='1')
-check('USB Flash, cable in: the OS\'s box at once, then Link again', 'USBFLASH' in log and texts(log)[-5:][0] == 'Link', texts(log))
+check('USB Flash, cable in: Casio\'s at once, no question, then Link again', log.count('USBFLASH') == 1 and BOX not in log and texts(log)[-6:][0] == 'Link', texts(log))
 o, log = run('LEFT OK OK')
 check('... no cable: "Plug in the USB cable", nothing opened', 'USBFLASH' not in log and 'Plug in the USB cable' in texts(log))
 o, log = run('LEFT OK OK PAUSE=9000', SIM_USB_AT='4000')
 check('... and it opens by itself when the cable goes in', log.count('USBFLASH') == 1, log[-300:])
 check('... BACK stops waiting, still in Link', 'Not connected' in texts(run('LEFT OK OK BACK')[1]))
-o, log = run('LEFT OK DOWN OK', SIM_USB='1')
-check('OS Update asks first', 'Start OS Update?' in texts(log) and 'USBUPDATE' not in log)
-check('... Cancel: nothing', 'USBUPDATE' not in run('LEFT OK DOWN OK 2', SIM_USB='1')[1])
-check('... OK: the OS\'s own', run('LEFT OK DOWN OK 1', SIM_USB='1')[1].count('USBUPDATE') == 1)
+for usb in ('0', '1'):
+    o, log = run('LEFT OK DOWN OK', SIM_USB=usb)
+    check('OS Update, cable %s: Casio\'s own at once, as in its System' % usb, log.count('USBUPDATE') == 1 and 'USBFLASH' not in log and texts(log)[-6:][0] == 'Link', texts(log))
 t = texts(run('LEFT OK OK', SIM_USB='-1')[1])
 check('an OS that is not known: said, nothing opened', 'Not on this OS version' in t, t)
+check('... OS Update there: from Casio\'s System app', 'OS Update: leave CG100+' in texts(run('LEFT OK DOWN OK', SIM_USB='-1')[1]))
 check('BACK: HOME, Link lit', (pic(run('LEFT OK BACK')[0]) == pic(run('LEFT')[0])).all())
+
+# HOME's question (V200CABLE: CG100+'s own box over HOME; nothing of Casio's, and nothing on the cable, before the answer)
 o, log = run('PAUSE=9000', SIM_USB_AT='3000')
-check('HOME: the cable goes in: the OS\'s box, once', log.count('USBFLASH') == 1, log[-200:])
-check('... not for a cable that was in already', 'USBFLASH' not in run('PAUSE=9000', SIM_USB='1')[1])
-check('... not while the rig or the installer talks', 'USBFLASH' not in run('PAUSE=9000', SIM_USB_AT='3000', SIM_USB_USED='1')[1])
-check('... not in an app', 'USBFLASH' not in run('1 PAUSE=9000', SIM_USB_AT='3000')[1])
-check('... nor back on HOME after it', 'USBFLASH' not in run('1 PAUSE=9000 HOME PAUSE=9000', SIM_USB_AT='3000')[1])
-check('... not with + off', 'USBFLASH' not in run('PAUSE=9000', SIM_USB_AT='3000', **V)[1])
-with tempfile.TemporaryDirectory() as st:
-    run('LEFT OK 3 HOME PAUSE=9000', SIM_STORE=st)
-    check('Pop-up on HOME off: kept, and nothing opens', 'USBFLASH' not in run('PAUSE=9000', SIM_STORE=st, SIM_USB_AT='3000')[1])
-    run('LEFT OK 3 HOME PAUSE=9000', SIM_STORE=st)
-    check('... on again', 'USBFLASH' in run('PAUSE=9000', SIM_STORE=st, SIM_USB_AT='3000')[1])
-r = open('../../lib/remote.c').read()
-check('src: the cable link is opened from every screen as before (lib/remote.c does not know Link)', 'link_run' not in r and 'in_link' not in r and 'g_want = true;' in r)
+check('HOME: the cable goes in: "Select Connection Mode", once, nothing started', log.count(BOX) == 1 and 'USBFLASH' not in log, log[-200:])
+check('... 1: USB Flash, HOME again after it, no second box', [run('PAUSE=9000 1 PAUSE=9000', SIM_USB_AT='3000')[1].count(w) for w in (BOX, 'USBFLASH', 'USBUPDATE')] == [1, 1, 0])
+check('... 2: OS Update', [run('PAUSE=9000 2 PAUSE=9000', SIM_USB_AT='3000')[1].count(w) for w in (BOX, 'USBFLASH', 'USBUPDATE')] == [2, 0, 1]
+      or [run('PAUSE=9000 2 PAUSE=9000', SIM_USB_AT='3000')[1].count(w) for w in (BOX, 'USBFLASH', 'USBUPDATE')] == [1, 0, 1])
+for k in ('BACK', 'AC'):
+    o, log = run('PAUSE=9000 %s PAUSE=60000' % k, SIM_USB_AT='3000')
+    check('... %s: HOME, and it stays away' % k, log.count(BOX) == 1 and 'USB' not in log.replace('USB Flash', '') and (pic(o) == pic(run('PAUSE=100')[0])).all(), log[-200:])
+o, log = run('PAUSE=9000', SIM_USB_AT='3000,6000')
+check('... the cable pulled out: the box goes with it', log.count(BOX) == 1 and (pic(o) == pic(run('PAUSE=100')[0])).all())
+o, log = run('PAUSE=20000', SIM_USB_AT='3000,6000,12000')
+check('... in again: asked again', log.count(BOX) == 2, log.count(BOX))
+o, log = run('PAUSE=9000', SIM_USB_AT='3000,3040,3080,3130,3170')
+check('... a plug that bounces: once', log.count(BOX) == 1, log.count(BOX))
+o, log = run('PAUSE=9000 BACK PAUSE=9000', SIM_USB_AT='3000,12000,12050')
+check('... a loose contact later: not again', log.count(BOX) == 1, log.count(BOX))
+check('... not for a cable that was in already', BOX not in run('PAUSE=9000', SIM_USB='1')[1])
+check('... not in an app', BOX not in run('1 PAUSE=9000', SIM_USB_AT='3000')[1])
+check('... nor back on HOME after it', BOX not in run('1 PAUSE=9000 HOME PAUSE=9000', SIM_USB_AT='3000')[1])
+check('... not with + off', BOX not in run('PAUSE=9000', SIM_USB_AT='3000', **V)[1])
+
+# When plugged in: Ask, Nothing, Remote
+t = texts(run('LEFT OK 3')[1])
+check('When plugged in: three answers', [w for w in t if w in ('Ask', 'Nothing', 'Remote (cg100-remote)')][-3:] == ['Ask', 'Nothing', 'Remote (cg100-remote)'], t)
+for n, name in ((2, 'Nothing'), (3, 'Remote')):
+    with tempfile.TemporaryDirectory() as st:
+        picks(n, st)
+        t = texts(run('LEFT OK', SIM_STORE=st)[1])
+        check('%s: kept, said in its row' % name, name in t, t)
+        check('... no box on HOME', BOX not in run('PAUSE=9000', SIM_STORE=st, SIM_USB_AT='3000')[1])
+        w = [texts(run('LEFT OK', SIM_STORE=st, SIM_USB=u)[1])[1] for u in '012']
+        check('... the state it says', w == (['Not connected', 'Plugged in', 'Plugged in'] if n == 2 else ['Not connected', 'Remote: not connected yet', 'Remote: connected']), w)
+        check('... USB Flash and OS Update as ever', [run('LEFT OK %d' % k, SIM_STORE=st, SIM_USB='1')[1].count(x) for k, x in ((1, 'USBFLASH'), (2, 'USBUPDATE'))] == [1, 1])
+        picks(1, st)
+        check('... Ask again: asked again', BOX in run('PAUSE=9000', SIM_STORE=st, SIM_USB_AT='3000')[1])
+
+# Casio's screens start from an empty page: 384 x 216 in its place, the status bar of the screen it came from, no colour of a theme
+def page(keys, **e):
+    with tempfile.TemporaryDirectory() as d:
+        f = os.path.join(d, 'page')
+        run(keys, SIM_USB_PAGE=f, **e)
+        return np.fromfile(f, '<u2').reshape(224, 396) if os.path.exists(f) else np.zeros((224, 396), '<u2')
+for look, e in (('light', {}), ('dark', {'SIM_THEME': 'dark'}), ('femboy', {'SIM_THEME': 'Femboy Dark'}), ('Full Screen', {'SIM_FULL': '1'}), ('dark, Full Screen', {'SIM_FULL': '1', 'SIM_THEME': 'dark'})):
+    for where, keys, env in (('HOME', 'PAUSE=9000 1', {'SIM_USB_AT': '3000'}), ('Link', 'LEFT OK OK', {'SIM_USB': '1'}), ('My files', 'SQRT DOWN DOWN OK TOOLS 3 EXE', {'SIM_USB': '1'}),
+                             ('Version', 'TAN DOWN OK TOOLS OK', {'SIM_USB': '1'})):
+        p = page(keys, **env, **e)
+        check('page, %s, from %s: white, nothing on it, under a status bar' % (look, where), (p[4 + 24:4 + 216, 6:390] == 0xffff).all() and 20 < (p[4:28, 6:390] != 0).sum() < 4000,
+              [(p[28:220, 6:390] != 0xffff).sum(), (p[4:28, 6:390] != 0).sum()])
+r = open('../../lib/remote.c').read() + open('../../lib/cable.c').read()
+check('src: the cable link does not know Link: it asks cg_link_wanted()', 'link_run' not in r and 'in_link' not in r and 'if(!cg_link_wanted()) {' in r)
 print('passed %d of %d' % (passed, total))
 sys.exit(passed != total)

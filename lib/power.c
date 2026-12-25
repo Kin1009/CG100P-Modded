@@ -172,6 +172,7 @@ uint32_t cg_power_events_addr(char const *version, int api, uint8_t const *rom)
 
 #ifndef CG_POWER_HOST
 #include "cg.h"
+#include "cable.h"
 #include <gint/kmalloc.h>
 #include <gint/cu.h>
 #include <gint/gint.h>
@@ -260,10 +261,10 @@ bool cg_power_off_with(int message)
             ram = NULL;
         }
     }
-    gint_world_switch(GINT_CALL(off_in_os, ram ? (void *)ram : (void *)a, message ? 1 : 0, (void *)ev));
+    cg_os_run(GINT_CALL(off_in_os, ram ? (void *)ram : (void *)a, message ? 1 : 0, (void *)ev));
     if(cg_power_wake) cg_power_wake();  /* BOOT2: before anything else */
     if(ram) {
-        gint_world_switch(GINT_CALL((void *)SET_LEVEL, (int)*OS_LEVEL_USER));
+        cg_os_run(GINT_CALL((void *)SET_LEVEL, (int)*OS_LEVEL_USER));
         kfree(ram);
     }
     cg_remote_release();

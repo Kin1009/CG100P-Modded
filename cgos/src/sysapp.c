@@ -22,6 +22,7 @@
 #include "website.h"
 #include "mytheme.h"
 #include "country.h"
+#include "usblink.h"
 #include "menuanim.h"
 #include "offstyle.h"
 #include <stdlib.h>
@@ -771,8 +772,7 @@ static os_next_t version_page(void)
                a page of its own with where the source is */
             static popitem_t const t[3] = { { "OS Update", NULL, 0 }, { "Licence", NULL, 0 }, { "Supporters", NULL, 0 } };
             int p = sys_list("Tools", t, os_extras ? 3 : 1, draw_version);
-            if(p == 0)
-                popup_message("OS Update: leave CG100+", "and use the OS's System app", draw_version);
+            if(p == 0) link_update(draw_version);       /* V200CABLE: Casio's own, as Link's */
             else if(p > 0) {
                 sup_top = 0;
                 if(text_page(p == 1 ? draw_licence : draw_supporters) == GO_HOME) return GO_HOME;

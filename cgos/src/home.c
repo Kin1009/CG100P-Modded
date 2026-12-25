@@ -466,15 +466,14 @@ static int home_pick(void)
             if(other) { if(sel >= CELLS) sel = 0; if(scroll > MAX_SCROLL) scroll = MAX_SCROLL; keep_visible(); was = -1; continue; }
         }
     wait:;
-        /* V200KINFIX: a cable put in while HOME is showing opens the OS's box, as on Casio's HOME */
-        bool cable = link_watched();
-        int k = cable ? os_key_wait_watch(1000) : key_wait();
-        if(cable && link_watch(false) && k < 0) {
-            if(python_leave(draw_screen)) link_box();
+        /* V200KINFIX: a cable put in while HOME is showing: "Select Connection Mode", as on Casio's HOME */
+        int k = link_watched() ? os_key_wait_watch(link_look()) : key_wait();
+        if(k < 0) {
+            if(!link_watched() || !link_watch(false)) goto wait;
+            if(python_leave(draw_screen)) link_box(draw_screen);
             was = -1;
             continue;
         }
-        if(k < 0) goto wait;
         if((k == K_OK || k == K_EXE) && cell_item(sel) == LINK_CELL) {
             if(python_leave(draw_screen)) link_run(-1);
             link_watch(true);

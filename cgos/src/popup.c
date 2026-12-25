@@ -90,6 +90,7 @@ extern bopti_image_t img_calc_status_deg, img_calc_status_gra, img_status_list, 
                      img_eq_status_abi, img_dist_status;
 void os_status(bopti_image_t const *img)
 {
+    anim_status();              /* V200ANIMALL */
     os_strip(0, img, OS_W);
     if(ev_angle != 0 /* ANGLE_RAD */ && (img == &img_status_list || img == &img_stat_status || img == &img_eq_status_abi
                          || img == &img_dist_status))
@@ -273,6 +274,7 @@ void (*popup_art)(int i, int y, bool sel);
 int (*popup_key)(int k);        /* V110PYTHON: os.h */
 int popup_exit_also;
 bool popup_ask_letters;
+bool (*popup_ask_off)(void);
 bool popup_art_rule;            /* V110FILES: popup_art draws only a rule (Large Text: os.h) */
 
 static uint32_t const toggle_off_bits[17] = { 0x07fffe00, 0x1c000380, 0x300000c0, 0x63e00060,
@@ -898,8 +900,11 @@ int popup_ask(char const *title, char const *const *items, int n, void (*behind)
         popup_ask_draw(title, items, n, sel);
         dupdate();
         os_hotkeys = true;          /* V110KEYS (measured): not a digit after SHIFT or ALPHA */
-        int k = key_wait();
+        int k;
+        do k = popup_ask_off ? os_key_wait_watch(150) : key_wait();
+        while(k < 0 && !(popup_ask_off && popup_ask_off()));
         os_hotkeys = false;
+        if(k < 0) { sel = -1; break; }
         if(k == K_UP) sel = list_step(k, sel, n);
         if(k == K_DOWN) sel = list_step(k, sel, n);
         if(k == K_OK || k == K_EXE) break;
