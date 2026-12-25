@@ -31,7 +31,7 @@ void cg_remote_poll(void);
 
 static uint32_t now = 1000, on_at;
 static bool cable, computer, module_on, pending, reading = true, pipe_mode;
-static int opens, hosts, bad, hang, onbus, sent, max_gap_open;     /* (onbus: V200REAL, closed with the calculator still on the bus) */
+static int opens, hosts, bad, hang, sent, max_gap_open;
 static bool counted;
 fake_usb_t SH7305_USB;
 static uint16_t kept;                           /* gint's copy of SYSCFG */
@@ -102,14 +102,12 @@ int usb_open(usb_interface_t const **i, int cb)
     SH7305_USB.SYSCFG.word = 0x491;
     look();
     SH7305_USB.INTSTS0.VBSTS = cable;
-    SH7305_USB.INTENB0.word = 0x9000;
     return 0;
 }
 void usb_pipe_init_transfers(void) { pending = false; }
 void usb_close(void)
 {
     if(pending) { hang++; pending = false; }
-    if(SH7305_USB.SYSCFG.DPRPU || SH7305_USB.INTENB0.word) onbus++;
     look();                     /* (rule 2: the pull-up is off before it) */
     module_on = false;
     kept = SH7305_USB.SYSCFG.word;
@@ -248,7 +246,7 @@ static void run(uint32_t ms, uint32_t key, uint32_t save, uint32_t batt, uint32_
 }
 static void say_all(void)
 {
-    printf("opens %d host %d bad %d hang %d onbus %d sent %d gap %d up %d ghosts %d quick %d unasked %d two %d\n", opens, hosts, bad, hang, onbus, sent, max_gap_open,
+    printf("opens %d host %d bad %d hang %d sent %d gap %d up %d ghosts %d quick %d unasked %d two %d\n", opens, hosts, bad, hang, sent, max_gap_open,
            configured(), ghosts, quick, unasked, two);
 }
 

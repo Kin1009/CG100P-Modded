@@ -43,7 +43,7 @@ gcsecardtest 121 0 23
 gcsestattest 61 4 4 image
 giac1test 0 1 0 image giac
 gint1test 36 51 0 image private
-groupstest 75 0 13
+groupstest 76 0 14
 gt4test 35 74 6 image
 gt5test 9 19 2 image
 gttest2 2 97 11 image
@@ -174,7 +174,7 @@ v110idletest 0 54 0 image emulator
 v110implicittest 72 8 46 image
 v110keystest 54 1430 116 image
 v110learntest 116 5 17 image
-v110linktest 47 0 16
+v110linktest 46 0 17
 v110maths1test 118 0 8
 v110maths2test 119 0 9
 v110maths3test 80 0 7

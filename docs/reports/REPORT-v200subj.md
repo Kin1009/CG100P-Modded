@@ -145,7 +145,7 @@ Frames recorded again, each looked at first: Database (four rows, as Casio's wit
 The six languages: every new text goes through the translation table, and the rows fit. CG100+'s own words are English in all of them until the translation job, as everywhere else.
 
 The job began on v200real's branch and has all of it and main merged in (to v200g3dbox, 25 Dec), and the file format went over early. Two places both sides had changed:
-the cable's code is main's (v200cable goes off the bus first in the same way; v200real's check of it stays), and a 3D graph without memory both says so and leaves its line in the log.
+the cable's code is main's (v200cable goes off the bus first in the same way), and a 3D graph without memory both says so and leaves its line in the log.
 
 ## For Criftal
 
