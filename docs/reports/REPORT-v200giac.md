@@ -124,6 +124,8 @@ Other jobs landed first, and some changed the same places. Both sides' work and 
 - **`v200powertest`,** "the point blinks": its pictures were taken 0.1 s before the blink changes, so a small shift in time failed it. They are taken in the middle now; the checks are the same.
 - **Compiler flags:** `giac_fb.c` is in the symbolic maths' part, so it has that part's new ones.
 
+**Note acted on** (25 Dec 03:08): the toolchain has a new gint, cu-365cb60. All four builds were made again with it, and the suites run on those.
+
 ## For Criftal
 
 Nothing seen.
