@@ -70,11 +70,14 @@ Then HOME, TOOLS, pick the add-in, EXE.
     cg100-remote hold=RIGHT:800 wait=500 # hold a key, pause
     cg100-remote keys                    # the key names
 
-Works in every add-in built on the base while it runs with the cable in (cg_init() opens
+Works in every add-in built on the base while it runs with the cable in (its first key wait opens
 the link; DEL at launch or `cg_remote = false` skips it). The link stays open only while a
-cable is in: with none it is closed (the USB module draws current) and looked for again every
-10 s, so a cable plugged in later connects within about 10 s (BAT1). It cannot start an add-in or copy
+cable is in: with none it is closed (the USB module draws current). It cannot start an add-in or copy
 a new build: launching (HOME, TOOLS, EXE) and USB flash drive mode are still done by hand.
+
+**In CG100+, choose it once: HOME > Link > When plugged in > Remote** (2.0.0; it is kept). With the default, Ask, the cable is for
+USB Flash and OS Update, and a computer sees nothing before one of them is picked. `cg100-remote log` also prints who had the
+cable, and when. How it all fits: [ARCHITECTURE.md](ARCHITECTURE.md), "The USB cable: one owner".
 
 ## What the base gives an add-in (lib/cg.h)
 

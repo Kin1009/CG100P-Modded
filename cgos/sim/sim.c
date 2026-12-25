@@ -417,6 +417,7 @@ static void panel_frame(void)
    takes n ms (15); SIM_ANIMKEY=n: a key goes down during the nth step (as a next key written !KEY does at once).
    V200GLIDE, a held key's steps: they wait for the clock themselves; SIM_DRAWMS=n: the program takes n ms to draw a frame while
    a key repeats, SIM_PUTPX=n: n pixels go to the panel in a ms; "LATE n": a repeat came n ms after it was due; "FRAME ms done": the
+   "JUMP x0 y0 x1 y1 rows pixels app held typed graph": a frame that changed the panel at once, without a step (v200animalltest.py);
    steps have sent all of it, and "FRAME MISSED n" when n pixels of the panel are not the frame's */
 #include "menuanim.h"
 #include "caret.h"
@@ -424,6 +425,7 @@ extern int anim_frame(uint16_t const *f, int y0, int y1) __attribute__((weak));
 extern void anim_keep(uint16_t const *f) __attribute__((weak));
 extern void anim_keep_box(int x0, int y0, int x1, int y1, uint16_t const *px, int stride) __attribute__((weak));
 extern bool anim_on(void) __attribute__((weak));
+extern bool anim_viewed;
 static uint16_t anim_pan[DWIDTH * DHEIGHT];
 static int anim_n, anim_steps;
 static void anim_shot(void)
@@ -502,7 +504,14 @@ static void sim_anim(void)
     if(held_ms) sim_now += env_ms("SIM_DRAWMS");
     if(caret_frame && part_x1) caret_frame_part((uint16_t *)f, part_y0, part_y1, part_x0, part_x1);     /* V200CARET: as theme.c */
     else if(caret_frame) caret_frame((uint16_t *)f);
+    int jump[6] = { DWIDTH, -1, -1, -1, 0, 0 };     /* V200ANIMALL: what changes: x0 y0 x1 y1, its rows, its pixels */
+    if(anim_on && anim_on() && getenv("SIM_ANIMLOG")) for(int y = 0; y < DHEIGHT; y++) {
+        int n = 0;
+        for(int x = 0; x < DWIDTH; x++) if(anim_pan[DWIDTH * y + x] != f[DWIDTH * y + x]) { n++; if(x < jump[0]) jump[0] = x; if(x > jump[2]) jump[2] = x; }
+        if(n) { if(jump[1] < 0) jump[1] = y; jump[3] = y; jump[4]++; jump[5] += n; }
+    }
     int r = anim_frame(f, part_x1 ? part_y0 : 0, part_x1 ? part_y1 : DHEIGHT - 1);
+    if(jump[4] && !anim_steps) fprintf(stderr, "JUMP %d %d %d %d %d %d %d %d %d %d\n", jump[0], jump[1], jump[2], jump[3], jump[4], jump[5], os_cur_app, held_ms, m2_line_live || m2_blink_shown() || (caret_away && caret_away()), anim_viewed);
     bool cut = r == ANIM_CUT;
     if(cut && caret_frame) { caret_restore(); caret_frame(NULL); }
     if(anim_keep && r != ANIM_DONE && r != ANIM_LATER) anim_keep(f);
@@ -641,19 +650,30 @@ void cg_remote_release(void) {}
 int cg_usb_cable(void)
 {
     char const *s = getenv("SIM_USB"), *at = getenv("SIM_USB_AT");
-    if(at) return cg_ms() >= (uint32_t)atoi(at);
+    if(at) {                /* (in,out,in: at each time the cable changes over) */
+        int in = 0;
+        for(char const *p = at; p; p = strchr(p, ','), p = p ? p + 1 : NULL) if(cg_ms() >= (uint32_t)atoi(p)) in = !in;
+        return in;
+    }
     return s ? atoi(s) == 2 ? 1 : atoi(s) : 0;
 }
-
-bool cg_usb_update(void)
+/* (ours is opened only with When plugged in > Remote; SIM_USB=2: a computer answers it) */
+cg_cable_t cg_cable_state(void)
 {
-    if(textlog) fprintf(stderr, "USBUPDATE (the OS's OS Update)\n");
-    return true;
+    return cg_usb_cable() != 1 ? CG_CABLE_OUT : cg_remote_connected() ? CG_CABLE_LINKED : CG_CABLE_ASKING;
 }
 
-bool cg_usb_flash(void)
+/* V200CABLE: the page it starts from as a frame of its own; the session is Casio's: only said */
+bool cg_usb_session(cg_usb_kind_t kind)
 {
-    if(textlog) fprintf(stderr, "USBFLASH (the OS's Select Connection Mode)\n");
+    if(cg_usb_cable() < 0) return false;
+    if(textlog) fprintf(stderr, kind == CG_USB_UPDATE ? "USBUPDATE (Casio's OS Update)\n" : "USBFLASH (Casio's USB Flash)\n");
+    char const *page = getenv("SIM_USB_PAGE");
+    if(page) {
+        FILE *f = fopen(page, "wb");
+        if(f) { fwrite(gint_vram, 2, DWIDTH * DHEIGHT, f); fclose(f); }
+    }
+    if(kind != CG_USB_FLASH) return true;
     char const *f = getenv("SIM_USB_FILE");
     char const *colon = f ? strrchr(f, ':') : NULL;
     if(!colon) return true;
@@ -1026,20 +1046,11 @@ static bool th_role(uint16_t c)
     for(unsigned i = 0; i < sizeof r / sizeof r[0]; i++) if(r[i] == c) return true;
     return false;
 }
-/* V103THEME2: a pixel of the dimmed screen behind a popup (theme.c dim_row tints it with its dots):
-   dots both sides (one at the frame's edge), or a dot one side and above or below */
-static bool th_dimmed(int x, int y)
-{
-    uint16_t const *v = gint_vram + DWIDTH * y + x;
-    if(*v == TH_T_DIM) return true;
-    bool l = x > FR_X && v[-1] == TH_T_DIM, r = x + 1 < FR_X + FR_W && v[1] == TH_T_DIM;
-    if((l && (r || x + 1 == FR_X + FR_W)) || (r && x == FR_X)) return true;
-    return (l || r) && ((y > 0 && v[-DWIDTH] == TH_T_DIM) || (y < DHEIGHT - 1 && v[DWIDTH] == TH_T_DIM));
-}
 /* 0 the page, 1 a lit row, 2 a bar's rows, 3 dimmed, 4 the grid, 5 the active tab (THEME2), 6 a black page (V103THEME) */
 static int th_class(uint16_t raw, int x, int y)
 {
-    if(raw == TH_T_DIM || th_dimmed(x, y)) return 3;
+    if(raw == TH_T_DIM || raw == TH_T_DIM2) return 3;       /* V200DIM: behind a popup */
+    if(raw == TH_T_SHADOW || raw == TH_T_EDGE) return 7;    /* ... its shadow and outline: on no surface */
     if(raw == TH_T_GRID) return 4;
     if(raw == TH_T_SEL || raw == TH_T_SEL_INK) return 1;
     if(raw == TH_T_BLK || raw == TH_T_BLK_INK) return 6;     /* V103THEME: a black page */
@@ -1156,7 +1167,7 @@ static void dump(void)
             }
             theme_check(gint_vram, shown);
             theme_blue_untag();         /* V103THEME2 */
-            for(int i = 0; i < DWIDTH * DHEIGHT; i++) gint_vram[i] = theme_untag(gint_vram[i]);
+            for(int i = 0; i < DWIDTH * DHEIGHT; i++) gint_vram[i] = theme_untag_at(i);
         }
         else fb = shown;
     }
@@ -1870,6 +1881,7 @@ int main(int argc, char **argv)
     /* V110FILES: SIM_GRAPHCOL=1 Colour-blind Safe, SIM_LARGE=1 Large Text (v110a11ytest.py) */
     if(getenv("SIM_GRAPHCOL")) set_v[SI_GRAPHCOL] = 1;
     if(getenv("SIM_LARGE")) set_v[SI_LARGETEXT] = 1;
+    if(getenv("SIM_BEHIND")) set_v[SI_BEHIND] = atoi(getenv("SIM_BEHIND"));  /* V200DIM: Behind Menus (theme.h BM_*) */
     if(getenv("SIM_LINES")) set_v[SI_LINES] = atoi(getenv("SIM_LINES"));     /* V200SMOOTH: 0 Smooth, 1 Casio (the suites': run.sh) */
     if(getenv("SIM_MENUANIM")) set_v[SI_MENUANIM] = atoi(getenv("SIM_MENUANIM"));
     if(getenv("SIM_CARET")) set_v[SI_CARET] = atoi(getenv("SIM_CARET"));
@@ -1910,7 +1922,7 @@ int main(int argc, char **argv)
                    p->bg, p->ink, p->bar, p->bar_ink, p->sel, p->sel_ink, p->accent, p->muted, p->hi, p->dim, p->bezel,
                    p->red, p->green, p->magenta, p->cyan, p->yellow, p->ic1, p->ic2, p->ic3, p->extras);
         }
-        printf("TAGS %04x %04x %04x %04x %04x %04x %04x\n", TH_T_DIM, TH_T_SEL, TH_T_SEL_INK, TH_T_INK, TH_T_GRID, TH_T_BLK, TH_T_BLK_INK);
+        printf("TAGS %04x %04x %04x %04x %04x %04x %04x %04x %04x %04x\n", TH_T_EDGE, TH_T_DIM2, TH_T_SHADOW, TH_T_DIM, TH_T_SEL, TH_T_SEL_INK, TH_T_INK, TH_T_GRID, TH_T_BLK, TH_T_BLK_INK);
         theme_set(1);
         for(int i = 1; i < theme_count; i++) { theme_set(i); printf("GRID %d %04x\n", i, theme_map(TH_T_GRID, false)); }
         theme_set(0);

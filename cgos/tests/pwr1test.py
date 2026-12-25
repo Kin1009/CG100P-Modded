@@ -520,8 +520,8 @@ case('src: the old dark loop stays as the fallback (other OS, rig replay)', 'key
 pw = open(os.path.join(ROOT, 'lib', 'power.c')).read()
 # V101TLB: lib/tlb is gone; the code pages stay mapped through the call (lib/codemap.c), nothing to repair after
 case('src: the call is one world switch with the link closed around it, nothing to repair after',
-     re.search(r'gint_world_switch\(GINT_CALL\(off_in_os, ram \? \(void \*\)ram : \(void \*\)a, message \? 1 : 0, \(void \*\)ev\)\);\s*if\(cg_power_wake\)', pw)
-     is not None and 0 < pw.find('cg_remote_hold') < pw.find('gint_world_switch(GINT_CALL(off_in_os') and 'gtlb' not in pw and 'return cg_power_off_with(1);' in pw)
+     re.search(r'cg_os_run\(GINT_CALL\(off_in_os, ram \? \(void \*\)ram : \(void \*\)a, message \? 1 : 0, \(void \*\)ev\)\);\s*if\(cg_power_wake\)', pw)
+     is not None and 0 < pw.find('cg_remote_hold') < pw.find('cg_os_run(GINT_CALL(off_in_os') and 'gtlb' not in pw and 'return cg_power_off_with(1);' in pw)
 def code_only(path):
     s = open(path, errors='replace').read()
     return re.sub(r'/\*.*?\*/|//[^\n]*', '', s, flags=re.S)

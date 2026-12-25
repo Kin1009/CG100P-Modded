@@ -310,6 +310,7 @@ static bool finer(void) { return g3_in_steps() && kept && !settled && (kept_is !
 static void show(void (*scr)(void), bool same)
 {
     again = same;
+    anim_view();                /* V200ANIMALL: it turns in its place */
     scr();
     if(again) os_update_rows(FR_Y + 23, FR_Y + FR_H - 1, FR_X, FR_X + FR_W - 1);
     else dupdate();

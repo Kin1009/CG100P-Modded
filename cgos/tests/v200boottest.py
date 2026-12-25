@@ -357,21 +357,26 @@ def main():
     for w in ('cold', 'long'):
         check('the cable in at ON, %s: Casio\'s HOME, as after a normal start' % w, same(C['left', w][0], C['normal', 'cold'][0]) and same(C['left', w][0], WORK + '/home-normal.png'), C)
 
-    # CG100+ started so, and one opened from HOME's list: the cable goes in: the OS's own pop-up over it, the same picture; the HOME key
-    # in it does as little as over one opened from the list, BACK is CG100+'s HOME again; an off, ON, and CG100+ left: HOME
+    # CG100+ started so, and one opened from HOME's list: the cable goes in: CG100+'s own box (V200CABLE; none of the OS's), the same picture;
+    # the HOME key in it does as little as over one opened from the list, BACK is CG100+'s HOME again; an off, ON, and CG100+ left: HOME.
+    # And USB Flash chosen in it: Casio's page, the same after both starts
     def popup(k):
-        st, p = '%s/in-%s.state' % (WORK, k), ['%s/in-%s-%d.png' % (WORK, k, i) for i in range(4)]
+        st, p = '%s/in-%s.state' % (WORK, k), ['%s/in-%s-%d.png' % (WORK, k, i) for i in range(5)]
         for x in p:
             if os.path.exists(x): os.remove(x)
         o = drv(fl[k], 'slice=5', 'cold', 'wait=5000', *([] if k == 'left' else ['launch=CGOS.g3a', 'wait=2500']), 'save=' + st)
+        f = subprocess.run([cable, fl[k], 'load=' + st, 'slice=5', 'wait=5000', 'EXE', 'wait=8000', 'shot=' + p[4]],
+                           capture_output=True, timeout=3600, cwd=WORK, env=dict(os.environ, CG_CABLE='1', CG_EMU_CORE='old')).stdout.decode('latin1')
         r = subprocess.run([cable, fl[k], 'load=' + st, 'slice=5', 'bp=800E9310', 'bp=%x' % HOME, 'wait=5000', 'shot=' + p[0], 'HOME', 'wait=1500', 'BACK', 'wait=2500', 'shot=' + p[1], 'save=' + st],
                            capture_output=True, timeout=3600, cwd=WORK, env=dict(os.environ, CG_CABLE='1', CG_EMU_CORE='old')).stdout.decode('latin1')
         o += drv(fl[k], 'load=' + st, 'slice=5', 'wait=1000', 'SHIFT', 'press=AC', 'wait=3000', 'press=ON', 'wait=1500', 'shot=' + p[2], *EXIT, 'shot=' + p[3])
-        return p, r, o
+        return p, r, o, f
     a, b = [j.result() for j in [pool.submit(popup, k) for k in ('left', 'normal')]]
-    check('the cable going in on CG100+: the OS\'s pop-up, once, as over a CG100+ opened from the list',
-          same(a[0][0], b[0][0]) and not same(a[0][0], a[0][1]) and re.search(r'hits 800e9310 1\b', a[1], re.I) and 'FAULT' not in a[1] + a[2], a[1:])
+    check('the cable going in on CG100+: its own box and not the OS\'s, as over a CG100+ opened from the list',
+          same(a[0][0], b[0][0]) and not same(a[0][0], a[0][1]) and re.search(r'hits 800e9310 0\b', a[1], re.I) and 'FAULT' not in a[1] + a[2], a[1:])
     check('... HOME and BACK in it: CG100+\'s HOME, no second one of the OS\'s', same(a[0][1], b[0][1]) and re.search(r'hits %x 0\b' % HOME, a[1], re.I), a[1:])
+    check('... USB Flash chosen in it: Casio\'s page, the same as in a CG100+ opened from the list',
+          same(a[0][4], b[0][4]) and not same(a[0][4], a[0][0]) and not same(a[0][4], a[0][1]) and 'FAULT' not in a[3] + b[3], (a[3][-300:], b[3][-300:]))
     check('... then an off and ON, and CG100+ left: Casio\'s HOME', same(a[0][2], b[0][2]) and same(a[0][3], WORK + '/home-normal.png'), a[1:])
 
     # ---- safety: nothing leaves it dark or stuck ----
