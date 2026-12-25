@@ -8,7 +8,9 @@ import v200poweremu as P
 A = P.A
 VERBOSE = '-v' in sys.argv
 COST = {
-    ('HOME, no key yet', 'idle'): (63.0, 4167, 0),
+    # (V200GINT: 4167 at the job, +123 with V200TEAR, +264 with V200REAL's watchdog, +62 both together with V200SUBJ, +9 with their gint: 7 us a tick,
+    # and only until the first key: REPORT-v200gint.md)
+    ('HOME, no key yet', 'idle'): (62.6, 4629, 0),
     ('HOME', 'idle'): (1.1, 477, 0),               # (Link's pop-up: HOME looks for the cable every second)
     ('Calculate, cursor', 'idle'): (2.1, 1064, 132),
     ('Calculate, cursor', 'rest'): (1.0, 123, 0),
