@@ -21,6 +21,7 @@ showing the last one. Now each one waits until the two can't meet. In an emulato
 - **To see which it is: the add-in Tear** (`./build.sh tear`, `tear/Tear.g3a`). Its first page says "Says its line: yes" or "no". RIGHT shows moving bars, RIGHT again a
   moving list; OK switches between *in step* and *not in step*. There is no setting in CG100+.
 - **Speed:** a held key moves at the same pace or a little faster. Without animations a key's picture is there up to 3 ms later.
+- **A lost key, found on the way and fixed:** now and then a second press of the same key did nothing. More below.
 - **Power:** the processor is awake about a quarter less during animations.
 
 ![Before: six torn pictures](../shots/v200tear/before.png)
@@ -66,6 +67,15 @@ Read from the OS's own code and from what it sends at start-up (02.20, in the em
 Weighed and not taken: the tearing-effect signal (wire unknown); waiting for the start of every refresh (8 ms a key on average, this is 1 to 3); a fixed pace without
 asking (it can't know where the refresh is, so it only moves the tear).
 
+## A key that was lost
+
+The last test run found it, on OS 02.00: of five OK presses in the welcome tour one did nothing, at half of the paces tried. The fault is older than this job. A key wait
+reads the keyboard, then sleeps. A key let go in the instant between the two was seen by neither, so the same key pressed again looked as if it was still held. An
+animation now ends just when a normal tap does, which made it happen far more often in the emulator (10 of 100 presses, none of 100 before).
+
+Fixed in `lib/keys.c`: no key was down as the sleep began, so one that is down after it is a new press. After it 0 of 200 presses are lost. `gint1test.py` has the case; the old
+code fails it.
+
 ## How it was checked
 
 **Torn pictures**, 60 Hz, two runs each, shown changed / torn before, and torn now:
@@ -103,12 +113,13 @@ asking (it can't know where the refresh is, so it only moves the tear).
 **Power** (`v200powertest.py`), a second of a menu sliding in: awake 196 to 147 ms; HOME's selector gliding: 135 to 96 ms. The selector sends more pixels than it did (whole
 rows, by DMA while the processor sleeps) and the menu has a few more wake-ups. A waiting screen costs what it did.
 
-**Size:** the core is 2.6 KB larger (1,819,608 bytes of 2,097,152). No new compiler warnings.
+**Size:** the core is 2.6 KB larger (about 1,819,700 bytes of 2,097,152). No new compiler warnings.
 
 **New suite: `v200teartest.py`**, 235 checks, 3 minutes: the torn count on five screens, three that don't answer, the pace, the 96 page runs. It needs the emulator, so GitHub skips it.
 
 **Changed in other suites, because an animation has one step a refresh now, not two:** `v200animtest.py` asks for 3 steps a row at 50 ms, was 4; for 5 steps in the short list, was 8;
-and lets the first step of a selector's change of shape come further. `v200powertest.py` has the new costs of the two animations.
+and lets the first step of a selector's change of shape come further. `v200powertest.py` has the new costs of the two animations. HwBig's pictures in `v1hwtest.py` were taken again: one address
+in them is 32 bytes further.
 
 ## Not covered
 
@@ -124,6 +135,6 @@ menus, and whether the first start is still clean.
 
 - **casio-cg50**, branch `v200tear` (from v110colour): the emulator's screen can be scanned (`emu_go/panelscan.go`), and logs what it is sent (`paneltrace.go`). Off unless asked for. The
   suite needs that branch.
-- **cg100-sdk**: `lib/panel.c` (new), `lib/cg.h` and `lib/sys.c` are to be copied there. An add-in that uses `dupdate()` gets it without a change.
+- **cg100-sdk**: `lib/panel.c` (new), `lib/cg.h`, `lib/sys.c` and `lib/keys.c` (the lost key) are to be copied there. An add-in that uses `dupdate()` gets it without a change.
 
 Inbox: there were no notes.
