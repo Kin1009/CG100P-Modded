@@ -58,10 +58,20 @@ lines for the error log in another order. It is merged here, main's order kept, 
 - With the new gint in a toolchain of its own: v200realtest 45, v200usbtest 158, v110linktest 46, v101crashtest 54, v200crashtest 69, v200snaptest 52, v110idletest 54, partstest 240. All
   pass. In v200realtest the computer that sends each question twice now gets its answers.
 - gint's own 96 start-up tests; all four CG100+ builds, no errors.
-- **The trial**, on the 1.0.x OS image: with the loader that is on the calculator, with the new one, with a computer that sends every fifth question twice, and that once more with
+- **The trial**, on the 1.0.x OS image, on this build: with the loader that is on the calculator, with the new one, with a computer that sends every fifth question twice, and that once more with
   the emulator's strict cache. Ten calculator minutes in 3D Graph while turning it, the cable out and in three times, 3D Graph again, Spreadsheet, Memory, Statistics, Python, off
   and on, out to Casio's HOME. The same screens in all four, 14 connections without an error, no new record.
 - A first try of it proved nothing: "What do you study?" took the keys, and the computer never got through. It was run again with that answered.
+
+## Two results written down anew
+
+The first full run had 244 of 246 suites at baseline. The other two:
+
+- **v1hwtest, HwBig's four pictures:** the add-in prints memory addresses, and gint's own variables are 16 bytes more (`_uram 8C29ABC0` is `8C29ABD0`). Nothing else in the pictures differs.
+- **v200powertest, HOME before the first key:** awake for 4,629 µs a second; the limit was 4,584. The new gint is 9 of it: the same commit with the old one has 4,619. The rest came with last
+  night's landings, each below the limit by itself: v200dim's build has 4,170, v200tear's 4,293 (a check for a lost key), v200real's 4,557 (the watchdog), and all of them together are over it. It
+  is 7 µs more a tick, 0.05 % of the processor, and only until the first key after a start. So the number in the table is new, and nothing was
+  taken out. Every other screen is as it was.
 
 ## Branches
 
