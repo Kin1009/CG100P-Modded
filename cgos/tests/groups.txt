@@ -25,7 +25,7 @@ macros: M2_HOST CG_COLD CG_PARTS CG_LATE_TEST CG_CODEMAP_TEST
 latetest: +cgos/src/* +cgos/mpy* +cgos/assets/* +cgos/sim/* +cgos/tools/*
 v200stoptest: cgos/src/busy.c cgos/src/keywait.c cgos/src/eval.* cgos/src/giac_fb.* cgos/src/bigint.*
 v200g3dtest: cgos/src/g3d* cgos/src/eval.* cgos/src/busy.c
-v200usbtest: cgos/src/usblink.* cgos/src/home.c cgos/src/keywait.c
+v200usbtest: cgos/src/usblink.* cgos/src/home.c cgos/src/keywait.c cgos/src/cudb.c cgos/src/sysapp.c
 partscachetest:
 partstest:
 partsgiactest: cgos/src/giac_fb.*

@@ -88,7 +88,8 @@ extern volatile bool cg_abort_meant;
    cg_remote is set to false first; cg_quit() closes it. Key presses arrive
    through keys_update() / key_wait() like real ones.
    BAT1: the USB module draws current while open, so the link is only open
-   while a cable is in. V110FIXES: lib/linkplan.h has when. */
+   while a cable is in. V110FIXES: lib/linkplan.h has when. V200CABLE: and only from a
+   key wait, if cg_link_wanted() (lib/cable.h: who has the cable). */
 extern bool cg_remote;
 bool cg_remote_start(void);
 /* One block of cg100-remote's LZ format; returns the unpacked size or -1 */

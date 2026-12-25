@@ -16,8 +16,8 @@ The calculator only reads both, apart from Delete.
 is not there yet, so it is there to find the first time the calculator is plugged in.
 
 **Putting files there.** In My files, TOOLS > Add files (or OK on the empty list) says "Plug the USB cable into
-this calculator and a computer". When the cable goes in, CG100+ opens the OS's own Select Connection Mode;
-choose USB Flash and the calculator is a USB drive on the computer. Drag files into "My files", eject the
+this calculator and a computer". When the cable goes in, CG100+ starts the OS's own USB Flash (EXE starts it if the cable was
+in already), and the calculator is a USB drive on the computer. Drag files into "My files", eject the
 calculator on the computer (or unplug it after ending the connection there), and My files comes straight back
 with the new files listed. On an OS that CG100+ does not know (only 02.20 is), Add files gives the steps from
 HOME instead: plug in at HOME, choose USB Flash, drag the files in, eject, open My files again.

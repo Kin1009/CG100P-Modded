@@ -61,8 +61,11 @@ void cg_remote_release(void);
    OS not known) and the OS's USB Flash (the simulator: SIM_USB_FILE=host:name
    puts that file in My files as a drag would, and TEXTLOG says it ran) */
 int cg_usb_cable(void);
-bool cg_usb_flash(void);
-bool cg_usb_update(void);
+/* V200CABLE (lib/usbflash.h, lib/cable.h) */
+typedef enum { CG_USB_FLASH, CG_USB_UPDATE, CG_USB_RECEIVER } cg_usb_kind_t;
+bool cg_usb_session(cg_usb_kind_t kind);
+typedef enum { CG_CABLE_OUT, CG_CABLE_IN, CG_CABLE_ASKING, CG_CABLE_LINKED, CG_CABLE_CASIO } cg_cable_t;
+cg_cable_t cg_cable_state(void);
 bool cg_remote_used(void);
 uint32_t cg_ms(void);
 uint32_t cg_us(void);
