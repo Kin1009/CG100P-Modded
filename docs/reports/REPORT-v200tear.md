@@ -113,7 +113,7 @@ code fails it.
 **Power** (`v200powertest.py`), a second of a menu sliding in: awake 196 to 147 ms; HOME's selector gliding: 135 to 96 ms. The selector sends more pixels than it did (whole
 rows, by DMA while the processor sleeps) and the menu has a few more wake-ups. A waiting screen costs what it did.
 
-**Size:** the core is 2.6 KB larger (about 1,819,700 bytes of 2,097,152). No new compiler warnings.
+**Size:** the core is 2.7 KB larger, and well under its limit of 2,097,152 bytes. No new compiler warnings.
 
 **New suite: `v200teartest.py`**, 235 checks, 3 minutes: the torn count on five screens, three that don't answer, the pace, the 96 page runs. It needs the emulator, so GitHub skips it.
 
