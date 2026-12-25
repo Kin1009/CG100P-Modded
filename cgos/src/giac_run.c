@@ -236,6 +236,7 @@ void giac_close(void)
     for(int i = 0; i < CHUNKS; i++) if(chunk[i].raw) chunk_free(i);
     cur = 0;
 }
+uint32_t giac_held(void) { return giac_mem[2]; }
 bool giac_idle(uint32_t *when) { *when = used; return vars_raw && !running; }
 void giac_look_again(void) { failed = PART_OK; }
 void giac_new_files(void) { looked = false; failed = PART_OK; giac_file_again(); }

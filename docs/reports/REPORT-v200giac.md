@@ -117,10 +117,10 @@ Other jobs landed first, and some changed the same places. Both sides' work and 
   took the calculator off the computer. "Not there" is kept now until the file may have come: after a cable session, after CG100+'s own file calls touched it, or when the Exact Maths
   page is opened.
 - **`giacparttest`** presses a key now and then while it copies: on a dimmed screen the key wait rests now (V200POWER), and its calls go in there.
-- **HwBigF's two frames** in `v1hw_ref` are recorded again: it has 16 bytes more static data, which is the start of `_uram` on their screens.
-- **"Memory ERROR" on opening 3D Graph,** after Solve a Question, Chemistry and Computer Science with a dark theme: `v200g3dboxtest` found it on the merged build. Idle parts are closed
-  for a graph's own memory, but were not for the app's pictures, asked for before it; main had a little room left there and this build had not. They are now, and for the unpacker's own
-  memory. A better path, for a job of its own: some 300 other places call `malloc` and give up at once. The one place under them all (`malloc` itself) could close idle parts first.
+- **HwBig's and HwBigF's frames** in `v1hw_ref` are recorded again: `lib/` has some more static data, which moves the start of `_uram` on their screens.
+- **Memory.** Main's `malloc` closes idle parts by itself now (V200REAL, `memroom.c`). giac's memory counts there too (`parts_idle`): it is given back like a part's while no sum runs.
+  Before that landed, the merged build said "Memory ERROR" on opening 3D Graph after several other apps; `v200g3dboxtest` found it.
+- **A long sum and the watchdog** (V200REAL, 20 s without a look at the keys): giac's sums are left alone by it, as main has it; AC stops them as before.
 - **`v200powertest`,** "the point blinks": its pictures were taken 0.1 s before the blink changes, so a small shift in time failed it. They are taken in the middle now; the checks are the same.
 - **Compiler flags:** `giac_fb.c` is in the symbolic maths' part, so it has that part's new ones.
 

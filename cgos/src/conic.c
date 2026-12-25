@@ -21,7 +21,6 @@
 #include "vars.h"
 #include "catalog.h"
 #include "inflate.h"
-#include "parts.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -69,7 +68,7 @@ static uint8_t *art;                   /* inflated: the cells, then the masks */
 bool conic_open(void)
 {
     if(art) return true;
-    art = part_malloc(conic_rawlen);
+    art = malloc(conic_rawlen);
     if(!art) return false;
     if(zinflate(art, conic_rawlen, conic_z, conic_zlen) != conic_rawlen) { free(art); art = NULL; return false; }
     return true;

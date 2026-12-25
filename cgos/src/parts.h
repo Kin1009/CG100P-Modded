@@ -49,6 +49,10 @@ void *parts_alloc(uint32_t size);                       /* the same, and the blo
 extern uint32_t parts_turn;                             /* counts openings: who was used last */
 void giac_file_again(void);                             /* it may have come: look the next time */
 bool giac_file_there(void);                             /* giac's file (giac_run.h) is there: part_there_ of the part that runs in place */
+/* V200REAL: for memroom.c (a malloc that would fail does the same by itself) and for the error log */
+bool parts_close_one(void);                             /* the one used least recently that nothing runs in; false: there is none */
+uint32_t parts_idle(void);                              /* the bytes that would free */
+int parts_open_names(char *t, int size);                /* the files' titles of those that are open, and " (in use)" */
 /* malloc, and if there is no memory left, parts that are only open go first (V200SMOOTH: with all of them open, the symbolic maths found
    no 300 KB: "Memory ERROR" on a plain question) */
 static inline void *part_malloc(size_t size)
