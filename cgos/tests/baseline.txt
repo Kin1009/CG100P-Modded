@@ -189,7 +189,7 @@ v110maths2test 119 119
 imp2test 306 306
 sertest 16 16
 v200holdtest 190 190
-py129test 130 130
+py129test 132 132
 pycmptest 797 797
 py129libtest 88 88
 py129safetest 64 64
@@ -211,8 +211,9 @@ purehunttest 514 514
 packstest 49 49
 v200edgestest 764 764
 roundhalftest 28939 28939
-partstest 240 240
-partsgiactest 162 162
+partstest 243 243
+partsgiactest 165 165
+giacparttest 53 53
 noparttest 96 96
 v200cstest 1933 1933
 latecalltest 15 15
@@ -221,7 +222,7 @@ v200powertest 139 139
 v200crashtest 69 69
 v200kinfixtest 140 140
 memfilestest 262 262
-v200usbtest 158 158
+v200usbtest 163 163
 v200stoptest 314 314
 v200g3dtest 203 203
 v200g3dboxtest 225 225
@@ -230,7 +231,7 @@ v200aqafmtest 208 208
 v200disctest 1550 1550
 v200fmoptstest 156 156
 v200notefindtest 48 48
-groupstest 76 76
+groupstest 78 78
 v200carettest 307 307
 v200caretemutest 14 14
 v200dimtest 1210 1210
