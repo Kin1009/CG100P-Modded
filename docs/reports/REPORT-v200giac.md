@@ -126,6 +126,9 @@ Other jobs landed first, and some changed the same places. Both sides' work and 
 
 **Note acted on** (25 Dec 03:08): the toolchain has a new gint, cu-365cb60. All four builds were made again with it, and the suites run on those.
 
+**One check is below its baseline, and not by this job:** `v200powertest`, "HOME, no key yet": awake 4,629 µs a second, and 4,624 is the most it allows. Main measures 4,628.5 with the
+new gint too, and so does the branch that brings that gint in. All suites were at their baselines with the gint before it. The limit was left alone: whoever owns it should say whether the new gint may cost that.
+
 ## For Criftal
 
 Nothing seen.
