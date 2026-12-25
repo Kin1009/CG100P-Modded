@@ -236,9 +236,9 @@ _Static_assert(CG_WAKE_TIMEOUT == CU_WAKE_TIMEOUT && CG_WAKE_KEY == CU_WAKE_KEY
 
 void cg_idle_for(int ms)
 {
+#if defined(GINT_CU) && GINT_CU >= 1
     static bool looked;
     if(!looked && (ms < 0 || ms >= 100) && !any_down()) { looked = true; cg_panel_learn(); }      /* V200TEAR */
-#if defined(GINT_CU) && GINT_CU >= 1
     if(!g_cu || g_timer < 0) {
         idle_tick();
         return;
@@ -246,6 +246,8 @@ void cg_idle_for(int ms)
     cg_clock_wait();
     cg_remote_idle();
     bool down = any_down(), kw_ok = cu_keywake_available(), armed;
+    extern bool key_all_up;                 /* (keys.c) */
+    key_all_up = !down;
     /* V110FIXES: every tick only while a host talks; a link nobody uses sleeps as with no cable (a
        message's interrupt ends the sleep) */
     ms = cg_idle_plan(&g_kw, ms, down, kw_ok, cg_remote_busy(),
