@@ -115,6 +115,9 @@
 - v200g3dtest.py (V200G3D): 3D Graph: a formula read once for a grid against the evaluator (`sim --grid`), the quick picture against the full one
   (`SIM_G3QUICK=0..3`: with every point to the fewest; `e` after it: with the edges); in cgemu the first picture, held turning, the
   bar, AC, memory. A minute on an idle PC; `v200g3dtest.py grid same` is the simulator's part
+- v200g3dboxtest.py (V200G3DBOX): 3D Graph with little memory: draw, back, another Z=, draw. The box and the surface are there or "Memory ERROR" is, never
+  an empty box: in the simulator (`SIM_G3ROOM=BYTES`: no block over that), in cgemu after apps that leave their parts open and with the heap eaten up.
+  A minute and a half; `v200g3dboxtest.py sim` is the simulator's part, `CG_G3DBOX_G3A=` tries another build
 - v200countrytest.py (V200COUNTRY): System > Country. Every case in the private references `ref/v200country/cases.txt`
   ("us|keys": HOME, the Catalog and its lists, the Country page and switching) is compared with the real OS's frame in
   that country (skipped without them); then the setting (an older CG100P.CFG stays on United Kingdom, a new one takes the

@@ -2838,7 +2838,7 @@ page title	19 characters	68	sysapp.c:720 sysapp.c:773	Licence
 page title	19 characters	99	sysapp.c:741 sysapp.c:773	Supporters
 popup title	300	105	cudb.c:1053 cudb.c:1231	Send to List
 popup title	300	71	explorer.c:427 explorer.c:606	New File
-popup title	300	202	g3d_graph.c:889	\xe6\x9e > Draw Cross Section
+popup title	300	202	g3d_graph.c:896	\xe6\x9e > Draw Cross Section
 popup title	300	259	gt_graph.c:2738	\xe6\x9e > Pre-set Windows > Square
 popup title	300	105	onboard.c:300 sysapp.c:435	Power Mode:
 popup title	300	38	sci.c:1982	Sign
@@ -6248,7 +6248,7 @@ row	250	30	fn_stat.c:83	Sxy
 row	250	39	g3d.c:315	Xst=
 row	250	39	g3d.c:315	Yst=
 row	250	39	g3d.c:315	Zst=
-row	250	141	g3d_graph.c:592	Enter %s-Value:
+row	250	141	g3d_graph.c:599	Enter %s-Value:
 row	250	71	geom.c:2646 geom.c:2646 geom_box.inc:372	Slide by
 row	250	177	geom.c:2646	Right (a minus: left)
 row	250	159	geom.c:2646	Up (a minus: down)
