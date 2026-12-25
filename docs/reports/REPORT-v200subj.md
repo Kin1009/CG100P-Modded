@@ -98,7 +98,7 @@ On the way: CG100+'s busy ring stood on HOME's status bar for 5 s after the welc
 | CGPHYS.CGP Physics | 73,824 | | together | 4,127,856 |
 
 A-level Maths alone is 2.7 MB, everything 4.1 MB. All files together are 91 KB more than before, 72 of them because Further Maths and A-level Maths no longer share their
-packing. (With Behind Menus merged in from main: the core 1,837,088, together 4,131,952.) No code is there twice. What the sciences share (the engine of the forms) is in the core.
+packing. (With what main got meanwhile, Behind Menus, the cable and the 3D box: `cgos/tests/sizes.txt`.) No code is there twice. What the sciences share (the engine of the forms) is in the core.
 
 **Discrete stays a file of its own**, part of the subject Further Maths: it needs Computer Science's screens, which the rest of Further Maths doesn't.
 **Probability with letters stays in A-level Maths' file**: Edexcel's A-level asks it.
@@ -144,7 +144,8 @@ Frames recorded again, each looked at first: Database (four rows, as Casio's wit
 
 The six languages: every new text goes through the translation table, and the rows fit. CG100+'s own words are English in all of them until the translation job, as everywhere else.
 
-The inbox note of 24 Dec 20:05 is done: the job began on v200real's branch and has all of it and main merged in, and the file format went over early.
+The job began on v200real's branch and has all of it and main merged in (to v200g3dbox, 25 Dec), and the file format went over early. Two places both sides had changed:
+the cable's code is main's (v200cable goes off the bus first in the same way; v200real's check of it stays), and a 3D graph without memory both says so and leaves its line in the log.
 
 ## For Criftal
 

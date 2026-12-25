@@ -174,8 +174,7 @@ v110idletest 0 54 0 image emulator
 v110implicittest 72 8 46 image
 v110keystest 54 1430 116 image
 v110learntest 116 5 17 image
-v110linktest 32 0 2
-v110linktest 46 0 16
+v110linktest 47 0 16
 v110maths1test 118 0 8
 v110maths2test 119 0 9
 v110maths3test 80 0 7
