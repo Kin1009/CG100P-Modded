@@ -6,6 +6,7 @@
    inflated at every start (v110implicit's tabs, v110daily's HOME cells) made the start
    in CG100+ slower than v103power's limits. */
 #include "inflate.h"
+#include "parts.h"
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
@@ -296,7 +297,7 @@ static int inflate_with(zs_t *s, uint8_t *out, int outmax, uint8_t const *in, in
 
 static int inflate_z(uint8_t *out, int outmax, uint8_t const *in, int inlen, bool check)
 {
-    zs_t *s = malloc(sizeof *s);
+    zs_t *s = part_malloc(sizeof *s);
     if(!s) return -1;
     int n = inflate_with(s, out, outmax, in, inlen, check, false);
     free(s);

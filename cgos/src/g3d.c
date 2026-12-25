@@ -20,6 +20,7 @@
 #include "vars.h"
 #include "catalog.h"
 #include "inflate.h"
+#include "parts.h"
 #include "undo.h"
 #include "art.h"
 
@@ -91,7 +92,7 @@ void g3_status(void) { os_status(&img_status_list); keypad_mod_icon(FR_X + 16, F
 
 static bool art_open(void)
 {
-    tabs_work = malloc(sizeof *tabs_work + g3_rawlen);
+    tabs_work = part_malloc(sizeof *tabs_work + g3_rawlen);
     art = (uint8_t *)(tabs_work + 1);
     if(tabs_work && zinflate(art, g3_rawlen, g3_z, g3_zlen) == g3_rawlen) return true;
     free(tabs_work);
