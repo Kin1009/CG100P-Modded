@@ -131,6 +131,7 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_CASIOTIMES] = { "Casio's times", NULL, T_VALUE },
     [SI_OLDEXE]     = { "Old Calculations", "Copy\nWork Out Again=Redo", T_LIST },     /* V200STOP */
     [SI_LINES]      = { "Graph Lines", "Smooth\nCasio", T_LIST },     /* V200SMOOTH */
+    [SI_BEHIND]     = { "Behind Menus", "Automatic\nCasio\nDarken\nDarken More", T_LIST },     /* V200DIM */
 };
 
 /* Each app's list, Casio's order (OS 02.20 frames) */
@@ -865,6 +866,7 @@ static srow_t const sys_rows[] = {
     { "Smooth Cursor", "Cursor Settings", "caret smooth typing glide animation animations", W_CG, SP_DISPLAY, SI_CARET },
     { "Blink", "Cursor Settings", "cursor caret blinking fade pulse solid typing", W_CG, SP_DISPLAY, SI_CARETBLINK },
     { "Shape", "Cursor Settings", "cursor caret block outline underline thin bar typing", W_CG, SP_DISPLAY, SI_CARETSHAPE },
+    { "Behind Menus", "Display Settings", "dim dimmed darken dark darker shadow background grid dots menu popup", W_CG, SP_DISPLAY, SI_BEHIND },    /* V200DIM */
     { "Exam Board", "Calculate Settings", "exam board aqa edexcel pearson specification gcse 8300 1ma1", W_CG, SP_CALC, SI_BOARD },   /* V110EDEXCEL */
     { "Old Calculations", "Calculate Settings", "copy history redo repeat rerun again work out", W_CG, SP_CALC, SI_OLDEXE },   /* V200STOP */
     /* CG100+ (its page) and Level stay last: left out of search while the Advanced tube adds nothing (adv_count) */

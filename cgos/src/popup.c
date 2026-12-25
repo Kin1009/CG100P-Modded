@@ -133,6 +133,7 @@ void popup_dim(void)
     m2_blink_drop();            /* INP2: nothing blinks behind a popup */
     anim_popup();               /* V110MYTHEME */
     if(theme_cur) { theme_popup_dim(); return; }    /* (what is lit behind it stays lit, dimmed: V110POLISH) */
+    if(theme_behind_style() != BM_CASIO) { theme_dim_plain(); return; }     /* V200DIM: Behind Menus */
     /* Content rows only: the status bar stays as it is. One checkerboard
        over the whole frame */
     for(int y = 24; y < FR_H; y++) {
@@ -392,7 +393,7 @@ static void draw_rows(char const *title, popitem_t const *items, int n, int sel,
     /* The screen behind the popup (drawn without dupdate), dimmed, then the panel */
     int page = !strncmp(title, "Settings", 8) ? LANG_SETTINGS : !strncmp(title, "Catalog", 7) ? LANG_CATALOG : LANG_APP;
     if(rows != ROWS_ALL) goto list;
-    if(!popup_keep_under || OS_SLOW) {
+    if(!popup_keep_under || (OS_SLOW && behind)) {
         pop_dy = 0;
         if(behind) behind();
         popup_dim();
@@ -748,6 +749,7 @@ int popup_list_top(char const *title, popitem_t const *items, int n, int sel, in
     if(top < 0) top = 0;
     popup_typed = -1;
     key_wait_release();
+    bool drawn = false;
     int after_mod = 0, mod_was = 0;     /* V110AUDITGRAPH (measured): a digit after SHIFT or ALPHA picks no row.
                                            V110KEYS (measured): a letter badge's key does after ALPHA (2), whose letter it is */
     while(1) {
@@ -763,8 +765,10 @@ int popup_list_top(char const *title, popitem_t const *items, int n, int sel, in
         if(was >= 0 && (top != was_top || ((items[sel].flags ^ items[was].flags) & POP_VALUE))) was = ROWS_LIST;
         /* (art that draws outside its own row: the whole panel again, not the screen behind) */
         if(popup_art_whole && was != ROWS_ALL) { was = ROWS_ALL; popup_keep_under = true; }
+        if(!behind && drawn) popup_keep_under = true;       /* V200DIM: (over what is on the screen: that is dimmed already) */
         draw_rows(title, items, n, sel, top, behind, OS_SLOW ? ROWS_ALL : was);
         popup_keep_under = false;
+        drawn = true;
         was = sel; was_top = top;
         int k = key_wait();
         after_mod = mod_was;

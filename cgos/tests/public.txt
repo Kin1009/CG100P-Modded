@@ -215,6 +215,7 @@ v200carettest 305 0 109
 v200countrytest 53 0 3 emulator
 v200crashtest 69 0 629
 v200cstest 1933 0 4
+v200dimtest 1186 24 50 image
 v200disctest 1550 0 15
 v200edgestest 669 86 224 image
 v200fmoptstest 156 0 13
@@ -230,6 +231,7 @@ v200paperstest 97 0 6
 v200powertest 0 1 0 image
 v200qpicstest 412 0 12
 v200realtest 0 45 0 image
+v200smoothtest 346 8 10 image
 v200snaptest 26 26 7 image emulator
 v200stoptest 230 17 11 image emulator
 v200timetest 90 0 4

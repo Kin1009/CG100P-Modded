@@ -196,6 +196,13 @@ static int open_part(int i)
     part_t const *q = &part_list[i];
     uint32_t size = ((uint32_t)q->len + PAGE - 1) & ~(uint32_t)(PAGE - 1);
     uint32_t at = (uint32_t)(q->len + (q->zlen >> 8) + 64 - q->zlen + 3) & ~3u, all = at + (uint32_t)q->zlen;
+    /* V200DIM: the variables of every part at the first opening of any, side by side while the memory is still empty. Taken one by one,
+       those of a part opened late lay in the place A-level Maths had left, and its 1.5 MB fitted nowhere any more: "Not enough memory" */
+    static bool all_vars;
+    if(!all_vars) {
+        all_vars = true;
+        for(int k = 0; k < PARTS_MAX && part_list[k].pack; k++) if(k != i) vars(k);
+    }
     if(!vars(i)) return PART_MEMORY;
     uint8_t *raw = room((all > size ? all : size) + PAGE - 1, i);
     if(!raw) return PART_MEMORY;
