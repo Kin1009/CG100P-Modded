@@ -336,7 +336,7 @@ static void describe(int i)
     draw_list();
     popup_dim();
     db_panel(DBI_CDLG, 26, 46);
-    db_blit(DBI_CD00 + i, 29, 49, 0, -1);
+    db_over(DBI_CD00 + i, 29, 49);
     if(lang_cur) description_words(i);
     dupdate();
     key_wait_release();

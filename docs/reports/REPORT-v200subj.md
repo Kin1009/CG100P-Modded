@@ -98,7 +98,7 @@ On the way: CG100+'s busy ring stood on HOME's status bar for 5 s after the welc
 | CGPHYS.CGP Physics | 73,824 | | together | 4,127,856 |
 
 A-level Maths alone is 2.7 MB, everything 4.1 MB. All files together are 91 KB more than before, 72 of them because Further Maths and A-level Maths no longer share their
-packing. No code is there twice. What the sciences share (the engine of the forms) is in the core.
+packing. (With Behind Menus merged in from main: the core 1,837,088, together 4,131,952.) No code is there twice. What the sciences share (the engine of the forms) is in the core.
 
 **Discrete stays a file of its own**, part of the subject Further Maths: it needs Computer Science's screens, which the rest of Further Maths doesn't.
 **Probability with letters stays in A-level Maths' file**: Edexcel's A-level asks it.

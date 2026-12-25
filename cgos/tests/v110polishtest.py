@@ -75,6 +75,11 @@ def rgb(c):
     return np.array([(c >> 11) << 3, ((c >> 5) & 63) << 2, (c & 31) << 3])
 
 
+def wlum(v):                                    # (a theme is dark where its page is darker than its ink: theme.c)
+    v = np.asarray(v) / 255
+    return float(np.where(v <= .04045, v / 12.92, ((v + .055) / 1.055) ** 2.4) @ [.2126, .7152, .0722])
+
+
 def lum(a):
     v = (np.asarray(a, float) / 255) ** 2.2
     return v[..., 0] * .2126 + v[..., 1] * .7152 + v[..., 2] * .0722
@@ -223,16 +228,18 @@ for t, s, A, P in par(popjob, [(t, s) for t in THEMES for s in POPS]):
     corner = ((xx < 7) | (xx > w - 8)) & ((yy < 7) | (yy > h - 8))
     cin, cfr = corner & wht & par2, corner & blk & ~par2 & (a[y0:y1 + 1, x0:x1 + 1] > 200).all(2)
     side = ((xx < 3) | (xx > w - 4)) & ~corner & (yy > 8) & (yy < h - 9)
-    line = side & blk & (np.minimum(xx, w - 1 - xx) < 2)
+    line = side & blk & ((xx < 2) | (xx == w - 4) | (xx == w - 3))
+    shade = side & blk & (xx >= w - 2)          # (V200DIM: Casio's shadow, 2 px past the outline)
     inside = np.zeros((h, w), bool)
     inside[8:h - 8, 4:w - 4] = True
     cols = {tuple(c) for c in T[line].tolist()}
     page = {tuple(c) for c in T[side & wht].tolist()}
     fr = np.array(sorted(cols)[0]) if cols else np.zeros(3, int)
     pg = np.array(sorted(page)[0]) if page else fr
-    check('popup: %s / %s: the panel\'s frame is one colour, its inside the page, its corners only the two' % (t, s),
-          len(cols) == 1 and len(page) <= 1 and (np.abs(pg - rgb(p['bg'])).max() <= 8 or not page)
-          and np.abs(T[cin] - pg).max(initial=0) <= 10 and np.abs(T[cfr] - fr).max(initial=0) <= 10 and (cfr.sum() > 8 or s.startswith('Periodic')),
+    sh = np.zeros(3, int) if wlum(rgb(p['bg'])) < wlum(rgb(p['ink'])) else fr       # (black in a dark theme, in a light one the ink, as Casio's)
+    check('popup: %s / %s: the panel\'s outline is one colour, its shadow darker, its inside the page, its corners only these' % (t, s),
+          len(cols) == 1 and np.abs(T[shade] - sh).max(initial=0) <= 8 and len(page) <= 1 and (np.abs(pg - rgb(p['bg'])).max() <= 8 or not page)
+          and np.abs(T[cin] - pg).max(initial=0) <= 10 and np.minimum(np.abs(T[cfr] - fr).max(1), np.abs(T[cfr] - sh).max(1)).max(initial=0) <= 10 and (cfr.sum() > 8 or s.startswith('Periodic')),
           (sorted(cols)[:4], sorted(page)[:4], T[cin][np.abs(T[cin] - pg).max(1) > 10][:3].tolist(), T[cfr][np.abs(T[cfr] - fr).max(1) > 10][:3].tolist()))
     # the lit row: Light's black rows inside the panel
     rows = [y for y in range(8, h - 8) if blk[y, 4:w - 14].mean() > .5]

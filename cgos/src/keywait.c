@@ -1188,22 +1188,29 @@ int os_key_wait(void)
         else blink = false;
         if(!late_quiet && t > LATE_MS) t = LATE_MS;
         int k = taken(key_wait_timeout(t));
+        uint8_t down = 0;       /* V200DIM: a key that came this very moment is the wait's: "seen" here, a short tap was lost */
         if(k == -1 && !late_quiet) {                    /* (coldstr.h: the search's and the formulas' tables) */
             uint8_t now[12];
             keys_raw(now);
-            watch_from(now);
-            by_now = TR_APP;
-            late_step();
-            if(watch_take()) return wait_leave(K_SHIFT);
-            continue;
+            for(int r = 0; r < 12; r++) down |= now[r];
+            if(!down) {
+                watch_from(now);
+                by_now = TR_APP;
+                late_step();
+                if(watch_take()) return wait_leave(K_SHIFT);
+                continue;
+            }
         }
-        if(k == -1 && blink) {
+        if(k == -1 && blink && !down) {
             if(soft) { caret_blink((int)(cg_ms() - bt)); continue; }
             m2_blink_set(!m2_blink.off);
             bt = cg_ms();
             continue;
         }
-        if(k == -1) { os_idle_step(); continue; }
+        if(k == -1) {
+            if(!down || os_idle_next() == 0) os_idle_step();
+            continue;
+        }
         if(k == -2) continue;
         if((k = wait_done(k)) == K_SWALLOWED) { if(wait_start()) return wait_leave(K_SHIFT); continue; }    /* V110DAILY */
         return k;
