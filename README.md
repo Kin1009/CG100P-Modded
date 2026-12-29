@@ -1,3 +1,8 @@
+> **This branch has none of Kin's changes.** `cg100p-modded-mega` is a copy of [CG100+](https://github.com/PointOfPressure/cg100-plus) by PointOfPressure as it was on 25 December 2026. Everything below is upstream's own description of it.
+>
+> - [`modded-snapshot`](https://github.com/Kin1009/CG100P-Modded/tree/modded-snapshot): [Kin](https://github.com/Kin1009)'s modded version from that time (eActivity, a password and more).
+> - [Kin1009/cg100-plus, `casio-latest`](https://github.com/Kin1009/cg100-plus/tree/casio-latest): the current modded version. **Look there first.**
+
 <div align="center">
 
 # CG100+
@@ -6,7 +11,7 @@
 
 <img src="docs/img/home.png" width="600" alt="HOME screen">
 
-[Install](https://casio-unlocked.pages.dev) · [Build](#build) · [Developing](docs/DEVELOPING.md) · [Contributing](AGENTS.md) · [Discord](https://discord.gg/RHapgDBtj7)
+[Install](https://casio.sayer.dev) · [Build](#build) · [Developing](docs/DEVELOPING.md) · [Contributing](AGENTS.md) · [Discord](https://discord.gg/RHapgDBtj7)
 
 </div>
 
@@ -14,13 +19,13 @@ CG100+ redraws CASIO's OS 02.20 for the fx-CG100 / Graph Math+, so the apps, men
 On top of that it adds exact answers, written Working and A-level tools, inside the apps you already use. Turn the + off
 in Settings and it behaves like the stock calculator. For revision and homework.
 
-**`main` is 2.0.0, in progress.** The released version is the one [Casio Unlocked](https://casio-unlocked.pages.dev) installs.
+**`main` is 2.0.0, in progress.** The released version is the one [Casio Unlocked](https://casio.sayer.dev) installs.
 
 ## Install
 
 You need an fx-CG100 / Graph Math+ and a Windows or Linux computer.
 
-1. Get [Casio Unlocked](https://casio-unlocked.pages.dev). It jailbreaks the calculator and puts CG100+ on it.
+1. Get [Casio Unlocked](https://casio.sayer.dev). It jailbreaks the calculator and puts CG100+ on it.
 2. On the calculator: HOME, TOOLS, CG100+, EXE.
 3. To update later, plug the calculator in and use the same app.
 
