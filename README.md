@@ -54,7 +54,7 @@ There is no download of this branch. [Casio Unlocked](https://casio.sayer.dev) i
 </tr>
 </table>
 
-## From CG100+
+## What it does
 
 - **Exact answers** (fractions, surds, π) and **Show Working** on results.
 - **Calculus and algebra**: differentiate, integrate, simplify, expand, factorise, binomial and Maclaurin series.
