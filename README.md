@@ -6,7 +6,7 @@
 
 <img src="docs/img/home.png" width="600" alt="HOME screen">
 
-[Install](https://casio-unlocked.pages.dev) · [Build](#build) · [Developing](docs/DEVELOPING.md) · [Contributing](AGENTS.md) · [Discord](https://discord.gg/RHapgDBtj7)
+[Official CG100+](https://casio.sayer.dev) · [Build](#build) · [Developing](docs/DEVELOPING.md) · [Contributing](AGENTS.md) · [Discord](https://discord.gg/RHapgDBtj7)
 
 </div>
 
@@ -14,15 +14,24 @@ CG100+ redraws CASIO's OS 02.20 for the fx-CG100 / Graph Math+, so the apps, men
 On top of that it adds exact answers, written Working and A-level tools, inside the apps you already use. Turn the + off
 in Settings and it behaves like the stock calculator. For revision and homework.
 
-**`main` is 2.0.0, in progress.** The released version is the one [Casio Unlocked](https://casio-unlocked.pages.dev) installs.
+## This branch
+
+**`modded-snapshot`** is an older snapshot of [Kin](https://github.com/Kin1009)'s modded CG100+: upstream as of 25 December 2026, with Kin's additions. It is kept for reference. **The current modded version is on [Kin1009/cg100-plus, `casio-latest`](https://github.com/Kin1009/cg100-plus/tree/casio-latest).**
+
+Added here on top of upstream ([guide](docs/csaio/README.md)):
+
+- **eActivity**, a second add-in (`EACT.g3a`): pages that mix text, calculations, pictures and the work of other apps ([how to use it](docs/csaio/eactivity.md)).
+- **A password** for CG100+, a new System screen and a Link app for USB ([how](docs/csaio/system-link-password.md)).
+- **Simultaneous > Any**, for equations of any kind in up to 6 letters, and whole-number answers with every digit ([maths](docs/csaio/maths.md)).
+- **Periodic Table** on HOME, constants and formulae in CATALOG, a picture for each Question type.
+- **Femboy Dark**, longer popup messages and long file names.
+- **Memory** as a file explorer with a text editor.
+
+> **This merged version has not been run on a real calculator.** It was checked in the PC simulator only.
 
 ## Install
 
-You need an fx-CG100 / Graph Math+ and a Windows or Linux computer.
-
-1. Get [Casio Unlocked](https://casio-unlocked.pages.dev). It jailbreaks the calculator and puts CG100+ on it.
-2. On the calculator: HOME, TOOLS, CG100+, EXE.
-3. To update later, plug the calculator in, open Link on its HOME, and use the same app.
+There is no download of this branch. [Casio Unlocked](https://casio.sayer.dev) installs the official CG100+, not this one. To try this version, [build it](#build).
 
 ## Screens
 
@@ -45,7 +54,7 @@ You need an fx-CG100 / Graph Math+ and a Windows or Linux computer.
 </tr>
 </table>
 
-## What it adds
+## From CG100+
 
 - **Exact answers** (fractions, surds, π) and **Show Working** on results.
 - **Calculus and algebra**: differentiate, integrate, simplify, expand, factorise, binomial and Maclaurin series.
@@ -56,7 +65,7 @@ You need an fx-CG100 / Graph Math+ and a Windows or Linux computer.
 - **Themes**, light and dark, and Full Screen.
 - **giac**: on calculators with the 15 MB storage unlock, Bernard Parisse's giac does the maths CG100+'s own engine can't.
 
-New in 2.0.0 so far:
+New in upstream 2.0.0 at that time, with what this branch adds:
 
 - **eActivity**: pages that mix text, calculations, pictures and the work of other apps. It is a second add-in, `EACT.g3a` ([how to use it](docs/csaio/eactivity.md)).
 - A password for CG100+, a Link app for USB, and a new System screen ([guide](docs/csaio/README.md)).
@@ -73,7 +82,7 @@ New in 2.0.0 so far:
 
 Linux x86_64, with curl, git, cmake, make, gcc, python3 with Pillow, and libpng:
 
-    git clone https://github.com/PointOfPressure/cg100-plus && cd cg100-plus
+    git clone -b modded-snapshot https://github.com/Kin1009/CG100P-Modded && cd CG100P-Modded
     tools/get-toolchain.sh          # the compiler and fxSDK, prebuilt, and gint-cu, built from source
     ./build.sh cgos                 # cgos/CGOS.g3a
     ./build.sh eactivity            # eactivity/EACT.g3a
@@ -107,7 +116,8 @@ To contribute, read [AGENTS.md](AGENTS.md). With a coding agent (Claude Code, Co
 
 ## Credits and licence
 
-- [PointOfPressure](https://github.com/PointOfPressure), maintainer. [Criftal](https://github.com/Criftal), main contributor:
+- [Kin](https://github.com/Kin1009): the additions on this branch.
+- [PointOfPressure](https://github.com/PointOfPressure), maintainer of CG100+. [Criftal](https://github.com/Criftal), main contributor:
   AQA Paper 3 statistics, checked against real papers and mark schemes. bash-zip, contributor.
 - [gint](https://git.planet-casio.com/Lephenixnoir/gint) and the [fxSDK](https://git.planet-casio.com/Lephenixnoir/fxsdk) by
   Lephenixnoir, with the fx-CG100 port from [cgdoom-cg100](https://github.com/cheparukhin/cgdoom-cg100) by Sasha Cheparukhin.
