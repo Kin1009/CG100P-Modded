@@ -65,11 +65,8 @@ There is no download of this branch. [Casio Unlocked](https://casio.sayer.dev) i
 - **Themes**, light and dark, and Full Screen.
 - **giac**: on calculators with the 15 MB storage unlock, Bernard Parisse's giac does the maths CG100+'s own engine can't.
 
-New in upstream 2.0.0 at that time, with what this branch adds:
+New in upstream 2.0.0 at that time:
 
-- **eActivity**: pages that mix text, calculations, pictures and the work of other apps. It is a second add-in, `EACT.g3a` ([how to use it](docs/csaio/eactivity.md)).
-- A password for CG100+, a Link app for USB, and a new System screen ([guide](docs/csaio/README.md)).
-- Simultaneous > Any, for equations of any kind in up to 6 letters, and whole-number answers with every digit.
 - Dyna Graph, 3D Graph, Conic Graphs, Geometry, Financial and Python.
 - Search from HOME (CATALOG) for every app, tool, formula and setting.
 - Edexcel beside AQA: its formula booklet, tables and wording.
